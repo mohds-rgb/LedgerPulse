@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
-import '../domain/group_balance_calculator.dart';
 import '../domain/group_split_calculator.dart';
 
 class GroupRepository {
@@ -331,6 +330,7 @@ class GroupRepository {
       }
       final entryRef = groupRef.collection('approvedEntries').doc(_uuid.v4());
       final balanceDeltas = <String, BigInt>{};
+      final balanceSnapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
       void addDelta(String memberId, BigInt delta) {
         balanceDeltas[memberId] = (balanceDeltas[memberId] ?? BigInt.zero) + delta;
       }
@@ -379,6 +379,8 @@ class GroupRepository {
         final toBalanceRef = groupRef.collection('balances').doc(toId);
         final fromBalanceDoc = await transaction.get(fromBalanceRef);
         final toBalanceDoc = await transaction.get(toBalanceRef);
+        balanceSnapshots[fromId] = fromBalanceDoc;
+        balanceSnapshots[toId] = toBalanceDoc;
         final fromRaw = fromBalanceDoc.data()?['balanceMinor'] ?? 0;
         final toRaw = toBalanceDoc.data()?['balanceMinor'] ?? 0;
         if (fromRaw is! int || toRaw is! int) {
@@ -396,12 +398,10 @@ class GroupRepository {
       }
 
       // Read all balance documents before writing any transaction documents.
-      final balanceSnapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
       for (final id in balanceDeltas.keys) {
-        if (data['type'] == 'settlement') {
-          if (balanceSnapshots.containsKey(id)) continue;
+        if (!balanceSnapshots.containsKey(id)) {
+          balanceSnapshots[id] = await transaction.get(groupRef.collection('balances').doc(id));
         }
-        balanceSnapshots[id] = await transaction.get(groupRef.collection('balances').doc(id));
       }
       for (final item in balanceDeltas.entries) {
         final snapshot = balanceSnapshots[item.key]!;
