@@ -213,7 +213,7 @@ class GroupRepository {
       'createdBy': user.uid,
       'amountMinor': amountMinor,
       'currencyCode': currencyCode,
-      'description': description.trim().substring(0, description.trim().length.clamp(0, 160)),
+      'description': _boundedText(description, 160),
       'paidByMemberId': user.uid,
       'splitAmounts': splits,
       'status': 'pending',
@@ -244,7 +244,7 @@ class GroupRepository {
       'createdBy': user.uid,
       'amountMinor': amountMinor,
       'currencyCode': currencyCode,
-      'description': description.trim().substring(0, description.trim().length.clamp(0, 160)),
+      'description': _boundedText(description, 160),
       'fromMemberId': fromMemberId,
       'toMemberId': toMemberId,
       'status': 'pending',
@@ -326,4 +326,16 @@ class GroupRepository {
       });
     }
   }
+}
+
+
+String _boundedText(String value, int maxLength) {
+  final trimmed = value.trim();
+  return trimmed.length > maxLength ? trimmed.substring(0, maxLength) : trimmed;
+}
+
+String _displayName(User user) {
+  final candidate = user.displayName?.trim();
+  final fallback = (user.email ?? 'Member').split('@').first;
+  return _boundedText(candidate == null || candidate.isEmpty ? fallback : candidate, 80);
 }
