@@ -188,11 +188,19 @@ class AppDatabase extends _$AppDatabase {
         localizedName.trim().isEmpty || symbol.trim().isEmpty || minorUnitScale < 0 || minorUnitScale > 6) {
       throw ArgumentError('Currency details or minor-unit precision are invalid.');
     }
-    await into(currencies).insert(CurrenciesCompanion.insert(
-      code: normalized, name: name.trim(), localizedName: localizedName.trim(),
-      symbol: symbol.trim(), minorUnitScale: minorUnitScale,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    await transaction(() async {
+      await into(currencies).insert(CurrenciesCompanion.insert(
+        code: normalized, name: name.trim(), localizedName: localizedName.trim(),
+        symbol: symbol.trim(), minorUnitScale: minorUnitScale,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+      ));
+      final saved = await getCurrency(normalized);
+      await _enqueueSyncEvent(
+        entityType: 'currency',
+        entityId: normalized,
+        payload: _currencyToMap(saved),
+      );
+    });
   }
 
   Future<void> addManualExchangeRate({required String baseCurrencyCode,
@@ -211,12 +219,21 @@ class AppDatabase extends _$AppDatabase {
     if (!known.contains(base) || !known.contains(quote)) {
       throw StateError('Both currencies must exist before recording an exchange rate.');
     }
-    await into(exchangeRates).insert(ExchangeRatesCompanion.insert(
-      id: const Uuid().v4(), baseCurrencyCode: base, quoteCurrencyCode: quote,
-      numerator: numerator, denominator: denominator, source: source.trim(),
-      effectiveAt: effectiveAt.millisecondsSinceEpoch,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    await transaction(() async {
+      final id = const Uuid().v4();
+      await into(exchangeRates).insert(ExchangeRatesCompanion.insert(
+        id: id, baseCurrencyCode: base, quoteCurrencyCode: quote,
+        numerator: numerator, denominator: denominator, source: source.trim(),
+        effectiveAt: effectiveAt.millisecondsSinceEpoch,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+      ));
+      final saved = await (select(exchangeRates)..where((row) => row.id.equals(id))).getSingle();
+      await _enqueueSyncEvent(
+        entityType: 'exchange_rate',
+        entityId: id,
+        payload: _exchangeRateToMap(saved),
+      );
+    });
   }
 
   Future<List<ManualExchangeRate>> listManualExchangeRates() =>
@@ -276,6 +293,29 @@ class AppDatabase extends _$AppDatabase {
               (event) => event.entityType == type && event.entityId == id,
             );
 
+        for (final row in await select(currencies).get()) {
+          if (const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(row.code)) {
+            continue;
+          }
+          if (!alreadyQueued('currency', row.code)) {
+            await _enqueueSyncEvent(
+              entityType: 'currency',
+              entityId: row.code,
+              payload: _currencyToMap(row),
+            );
+          }
+        }
+        for (final row in await (select(exchangeRates)
+              ..orderBy([(row) => OrderingTerm.asc(row.createdAt), (row) => OrderingTerm.asc(row.id)]))
+            .get()) {
+          if (!alreadyQueued('exchange_rate', row.id)) {
+            await _enqueueSyncEvent(
+              entityType: 'exchange_rate',
+              entityId: row.id,
+              payload: _exchangeRateToMap(row),
+            );
+          }
+        }
         for (final row in await select(financialAccounts).get()) {
           if (!alreadyQueued('account', row.id)) {
             await _enqueueSyncEvent(
@@ -457,7 +497,7 @@ class AppDatabase extends _$AppDatabase {
       }
 
       if (!{'account', 'category', 'budget', 'budget_allocation', 'transaction',
-        'transfer', 'transaction_revision'}.contains(entityType)) {
+        'transfer', 'transaction_revision', 'currency', 'exchange_rate'}.contains(entityType)) {
         throw FormatException('Unsupported remote entity type: $entityType');
       }
       if (!{'upsert', 'delete'}.contains(operation)) {
@@ -896,6 +936,12 @@ class AppDatabase extends _$AppDatabase {
     String entityId,
   ) async {
     switch (entityType) {
+      case 'currency':
+        final row = await (select(currencies)..where((item) => item.code.equals(entityId))).getSingleOrNull();
+        return row == null ? null : _currencyToMap(row);
+      case 'exchange_rate':
+        final row = await (select(exchangeRates)..where((item) => item.id.equals(entityId))).getSingleOrNull();
+        return row == null ? null : _exchangeRateToMap(row);
       case 'account':
         final row = await (select(financialAccounts)
               ..where((item) => item.id.equals(entityId)))
@@ -961,6 +1007,55 @@ class AppDatabase extends _$AppDatabase {
     }
 
     switch (entityType) {
+      case 'currency':
+        if (_requiredSyncString(payload, 'code', maxLength: 3) != entityId ||
+            !RegExp(r'^[A-Z]{3}$').hasMatch(entityId) ||
+            const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(entityId)) {
+          throw FormatException('Remote currency code is invalid or reserved for a built-in currency.');
+        }
+        final scale = _requiredSyncInt(payload, 'minorUnitScale');
+        if (scale < 0 || scale > 6) {
+          throw FormatException('Remote currency precision is invalid.');
+        }
+        await into(currencies).insertOnConflictUpdate(CurrenciesCompanion.insert(
+          code: entityId,
+          name: _requiredSyncString(payload, 'name', maxLength: 80),
+          localizedName: _requiredSyncString(payload, 'localizedName', maxLength: 80),
+          symbol: _requiredSyncString(payload, 'symbol', maxLength: 12),
+          minorUnitScale: scale,
+          isActive: Value(_requiredSyncBool(payload, 'isActive')),
+          displayOrder: Value(_requiredSyncInt(payload, 'displayOrder')),
+          createdAt: _requiredSyncInt(payload, 'createdAt'),
+        ));
+        break;
+      case 'exchange_rate':
+        if (_requiredSyncString(payload, 'id', maxLength: 36) != entityId ||
+            !_isUuidV4(entityId)) {
+          throw FormatException('Remote exchange-rate ID does not match its event identity.');
+        }
+        final baseCode = _requiredSyncString(payload, 'baseCurrencyCode', maxLength: 3);
+        final quoteCode = _requiredSyncString(payload, 'quoteCurrencyCode', maxLength: 3);
+        if (!RegExp(r'^[A-Z]{3}$').hasMatch(baseCode) ||
+            !RegExp(r'^[A-Z]{3}$').hasMatch(quoteCode) || baseCode == quoteCode) {
+          throw FormatException('Remote exchange-rate currency pair is invalid.');
+        }
+        if (await (select(currencies)..where((row) => row.code.equals(baseCode))).getSingleOrNull() == null) {
+          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: baseCode);
+        }
+        if (await (select(currencies)..where((row) => row.code.equals(quoteCode))).getSingleOrNull() == null) {
+          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: quoteCode);
+        }
+        await into(exchangeRates).insertOnConflictUpdate(ExchangeRatesCompanion.insert(
+          id: entityId,
+          baseCurrencyCode: baseCode,
+          quoteCurrencyCode: quoteCode,
+          numerator: _requiredPositiveSyncInt(payload, 'numerator'),
+          denominator: _requiredPositiveSyncInt(payload, 'denominator'),
+          source: _requiredSyncString(payload, 'source', maxLength: 120),
+          effectiveAt: _requiredSyncInt(payload, 'effectiveAt'),
+          createdAt: _requiredSyncInt(payload, 'createdAt'),
+        ));
+        break;
       case 'account':
         if (_requiredSyncString(payload, 'id', maxLength: 36) != entityId) {
           throw FormatException('Remote account ID mismatch.');
@@ -968,6 +1063,9 @@ class AppDatabase extends _$AppDatabase {
         final currency = _requiredSyncString(payload, 'currencyCode', maxLength: 3);
         if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
           throw FormatException('Remote account currency is invalid.');
+        }
+        if (await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull() == null) {
+          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
         }
         await into(financialAccounts).insertOnConflictUpdate(
           FinancialAccountsCompanion.insert(
@@ -1004,6 +1102,9 @@ class AppDatabase extends _$AppDatabase {
         final currency = _requiredSyncString(payload, 'currencyCode', maxLength: 3);
         if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
           throw FormatException('Remote budget currency is invalid.');
+        }
+        if (await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull() == null) {
+          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
         }
         await into(budgets).insertOnConflictUpdate(
           BudgetsCompanion.insert(
@@ -1177,6 +1278,9 @@ class AppDatabase extends _$AppDatabase {
     final currency = _requiredSyncString(row, 'currencyCode', maxLength: 3);
     if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
       throw FormatException('Remote transaction currency is invalid.');
+    }
+    if (await (select(currencies)..where((item) => item.code.equals(currency))).getSingleOrNull() == null) {
+      throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
     }
     final accountId = row['accountId'] as String?;
     if (accountId != null) {
@@ -2620,6 +2724,28 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
+
+Map<String, dynamic> _currencyToMap(LedgerCurrency row) => {
+      'code': row.code,
+      'name': row.name,
+      'localizedName': row.localizedName,
+      'symbol': row.symbol,
+      'minorUnitScale': row.minorUnitScale,
+      'isActive': row.isActive,
+      'displayOrder': row.displayOrder,
+      'createdAt': row.createdAt,
+    };
+
+Map<String, dynamic> _exchangeRateToMap(ManualExchangeRate row) => {
+      'id': row.id,
+      'baseCurrencyCode': row.baseCurrencyCode,
+      'quoteCurrencyCode': row.quoteCurrencyCode,
+      'numerator': row.numerator,
+      'denominator': row.denominator,
+      'source': row.source,
+      'effectiveAt': row.effectiveAt,
+      'createdAt': row.createdAt,
+    };
 
 Map<String, dynamic> _accountToMap(FinancialAccount row) => {
       'id': row.id,
