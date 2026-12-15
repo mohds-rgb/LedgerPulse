@@ -1054,7 +1054,9 @@ class AppDatabase extends _$AppDatabase {
         if (scale < 0 || scale > 6) {
           throw FormatException('Remote currency precision is invalid.');
         }
-        await into(currencies).insertOnConflictUpdate(CurrenciesCompanion.insert(
+        // Currency definitions are immutable identifiers: changing precision
+        // would reinterpret every historical minor-unit amount.
+        await into(currencies).insert(CurrenciesCompanion.insert(
           code: entityId,
           name: _requiredSyncString(payload, 'name', maxLength: 80),
           localizedName: _requiredSyncString(payload, 'localizedName', maxLength: 80),
