@@ -9,6 +9,12 @@ const _currencyEventId = '00000000-0000-4000-8000-000000000002';
 const _rateEventId = '00000000-0000-4000-8000-000000000003';
 const _rateId = '00000000-0000-4000-8000-000000000004';
 const _rateUpdateEventId = '00000000-0000-4000-8000-000000000006';
+const _transferEventId = '00000000-0000-4000-8000-000000000010';
+const _transferId = '00000000-0000-4000-8000-000000000011';
+const _outTransactionId = '00000000-0000-4000-8000-000000000012';
+const _inTransactionId = '00000000-0000-4000-8000-000000000013';
+const _sourceAccountId = '00000000-0000-4000-8000-000000000014';
+const _destinationAccountId = '00000000-0000-4000-8000-000000000015';
 
 Map<String, dynamic> _event({
   required String eventId,
@@ -50,6 +56,51 @@ Map<String, dynamic> _ratePayload({int numerator = 3}) => {
       'source': numerator == 3 ? 'User supplied' : 'Changed source',
       'effectiveAt': 1700000000000,
       'createdAt': 1700000000001,
+    };
+
+Map<String, dynamic> _transferPayload({int destinationAmount = 150}) => {
+      'transactions': [
+        {
+          'id': _outTransactionId,
+          'type': 'transfer_out',
+          'amountMinor': 100,
+          'currencyCode': 'USD',
+          'category': 'Transfer',
+          'necessityType': 'not_applicable',
+          'note': null,
+          'occurredAt': 1700000000000,
+          'createdAt': 1700000000000,
+          'accountId': _sourceAccountId,
+          'transferId': _transferId,
+          'updatedAt': null,
+          'isDeleted': false,
+          'exchangeRateId': _rateId,
+          'exchangeRateNumerator': 3,
+          'exchangeRateDenominator': 2,
+          'exchangeRateSource': 'User supplied',
+          'exchangeRateEffectiveAt': 1700000000000,
+        },
+        {
+          'id': _inTransactionId,
+          'type': 'transfer_in',
+          'amountMinor': destinationAmount,
+          'currencyCode': 'CAD',
+          'category': 'Transfer',
+          'necessityType': 'not_applicable',
+          'note': null,
+          'occurredAt': 1700000000000,
+          'createdAt': 1700000000000,
+          'accountId': _destinationAccountId,
+          'transferId': _transferId,
+          'updatedAt': null,
+          'isDeleted': false,
+          'exchangeRateId': _rateId,
+          'exchangeRateNumerator': 3,
+          'exchangeRateDenominator': 2,
+          'exchangeRateSource': 'User supplied',
+          'exchangeRateEffectiveAt': 1700000000000,
+        },
+      ],
     };
 
 void main() {
@@ -194,6 +245,106 @@ void main() {
     expect((await database.getCurrency('CAD')).name, 'Canadian Dollar');
     expect(await database.listManualExchangeRates(), hasLength(1));
     expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000002);
+  });
+
+  test('deferred currency metadata validates a previously applied transfer',
+      () async {
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _sourceAccountId,
+        name: 'USD account',
+        accountType: 'cash',
+        currencyCode: 'USD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _destinationAccountId,
+        name: 'CAD account',
+        accountType: 'cash',
+        currencyCode: 'CAD',
+        createdAt: 1700000000000,
+      ),
+    );
+
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _transferEventId,
+        entityType: 'transfer',
+        entityId: _transferId,
+        payload: _transferPayload(),
+      ),
+      serverCreatedAtSeconds: 1700000001,
+      serverCreatedAtNanoseconds: 0,
+    );
+    expect(await database.select(database.transactions).get(), hasLength(2));
+
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _currencyEventId,
+        entityType: 'currency',
+        entityId: 'CAD',
+        clientCreatedAt: 1700000000002,
+        payload: _currencyPayload(),
+      ),
+      serverCreatedAtSeconds: 1700000002,
+      serverCreatedAtNanoseconds: 0,
+    );
+    expect((await database.getCurrency('CAD')).name, 'Canadian Dollar');
+  });
+
+  test('currency metadata is rejected if it makes a stored transfer inconsistent',
+      () async {
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _sourceAccountId,
+        name: 'USD account',
+        accountType: 'cash',
+        currencyCode: 'USD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _destinationAccountId,
+        name: 'CAD account',
+        accountType: 'cash',
+        currencyCode: 'CAD',
+        createdAt: 1700000000000,
+      ),
+    );
+
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _transferEventId,
+        entityType: 'transfer',
+        entityId: _transferId,
+        payload: _transferPayload(destinationAmount: 151),
+      ),
+      serverCreatedAtSeconds: 1700000001,
+      serverCreatedAtNanoseconds: 0,
+    );
+
+    await expectLater(
+      database.applyRemoteSyncEvent(
+        event: _event(
+          eventId: _currencyEventId,
+          entityType: 'currency',
+          entityId: 'CAD',
+          clientCreatedAt: 1700000000002,
+          payload: _currencyPayload(),
+        ),
+        serverCreatedAtSeconds: 1700000002,
+        serverCreatedAtNanoseconds: 0,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await database.getCurrency('CAD'), throwsA(anything));
+    expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000001);
+    expect(await database.select(database.transactions).get(), hasLength(2));
   });
 
   test('a later event cannot rewrite an existing manual exchange-rate record',
