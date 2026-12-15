@@ -342,7 +342,7 @@ void main() {
       ),
       throwsA(isA<FormatException>()),
     );
-    expect(await database.getCurrency('CAD'), throwsA(anything));
+    await expectLater(database.getCurrency('CAD'), throwsA(anything));
     expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000001);
     expect(await database.select(database.transactions).get(), hasLength(2));
   });
