@@ -90,7 +90,7 @@ class LedgerBackup {
       currencies: _readRows(map['currencies'] ?? const [], 'currencies'),
       exchangeRates: _readRows(map['exchangeRates'] ?? const [], 'exchangeRates'),
     );
-    backup._validate();
+    backup._validate(allowMissingCurrencyMetadata: isLegacyV2);
     return backup;
   }
 
@@ -113,7 +113,7 @@ class LedgerBackup {
       ? const JsonEncoder.withIndent('  ').convert(toMap())
       : jsonEncode(toMap());
 
-  void _validate() {
+  void _validate({bool allowMissingCurrencyMetadata = false}) {
     final accountIds = <String>{};
     final accountCurrencies = <String, String>{};
     final currencyScales = <String, int>{};
@@ -349,6 +349,19 @@ class LedgerBackup {
       _requiredInt(row, 'displayOrder');
       _requiredInt(row, 'createdAt');
     }
+    if (currencyCodes.isEmpty &&
+        !allowMissingCurrencyMetadata &&
+        (accountCurrencies.isNotEmpty ||
+            transactions.isNotEmpty ||
+            budgets.isNotEmpty ||
+            exchangeRates.isNotEmpty)) {
+      _invalid('Current backups must include currency metadata for every referenced currency.');
+    }
+    if (allowMissingCurrencyMetadata &&
+        currencyCodes.isEmpty &&
+        exchangeRates.isNotEmpty) {
+      _invalid('Legacy backups cannot contain exchange rates without currency metadata.');
+    }
     if (currencyCodes.isNotEmpty) {
       for (final currency in accountCurrencies.values) {
         if (!currencyCodes.contains(currency)) {
@@ -367,11 +380,16 @@ class LedgerBackup {
       }
     }
     final rateIds = <String>{};
+    final ratesById = <String, Map<String, dynamic>>{};
     for (final row in exchangeRates) {
       final id = _requiredString(row, 'id', 36);
-      if (!rateIds.add(id)) _invalid('Duplicate exchange-rate identifier.');
+      if (!_isUuidV4(id) || !rateIds.add(id)) {
+        _invalid('An exchange-rate identifier is invalid or duplicated.');
+      }
       final base = _requiredString(row, 'baseCurrencyCode', 3);
       final quote = _requiredString(row, 'quoteCurrencyCode', 3);
+      _validateCurrency(base);
+      _validateCurrency(quote);
       if (base == quote || (currencyCodes.isNotEmpty &&
           (!currencyCodes.contains(base) || !currencyCodes.contains(quote)))) {
         _invalid('An exchange rate references an invalid currency pair.');
@@ -382,14 +400,28 @@ class LedgerBackup {
       _requiredString(row, 'source', 120, minLength: 1);
       _requiredInt(row, 'effectiveAt');
       _requiredInt(row, 'createdAt');
+      ratesById[id] = row;
     }
     for (final pair in transferGroups.values) {
       final from = pair.singleWhere((row) => row['type'] == 'transfer_out');
       final to = pair.singleWhere((row) => row['type'] == 'transfer_in');
-      if (from['currencyCode'] != to['currencyCode'] &&
-          currencyScales.containsKey(from['currencyCode']) &&
-          currencyScales.containsKey(to['currencyCode'])) {
-        final expected = ExchangeRateMath.convertMinor(
+      if (from['currencyCode'] != to['currencyCode']) {
+        final rateId = from['exchangeRateId'] as String?;
+        final rate = rateId == null ? null : ratesById[rateId];
+        if (rate == null) {
+          _invalid('A cross-currency transfer references a missing manual exchange-rate record.');
+        }
+        if (rate!['baseCurrencyCode'] != from['currencyCode'] ||
+            rate['quoteCurrencyCode'] != to['currencyCode'] ||
+            rate['numerator'] != from['exchangeRateNumerator'] ||
+            rate['denominator'] != from['exchangeRateDenominator'] ||
+            rate['source'] != from['exchangeRateSource'] ||
+            rate['effectiveAt'] != from['exchangeRateEffectiveAt']) {
+          _invalid('A transfer rate snapshot does not match its referenced immutable rate record.');
+        }
+        if (currencyScales.containsKey(from['currencyCode']) &&
+            currencyScales.containsKey(to['currencyCode'])) {
+          final expected = ExchangeRateMath.convertMinor(
           amountMinor: from['amountMinor'] as int,
           baseScale: currencyScales[from['currencyCode']]!,
           quoteScale: currencyScales[to['currencyCode']]!,
