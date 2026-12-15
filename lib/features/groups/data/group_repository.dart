@@ -211,6 +211,9 @@ class GroupRepository {
         throw StateError('This invitation is invalid, expired, already used, or belongs to another account.');
       }
       final targetManualMemberId = data['targetManualMemberId'];
+      if (targetManualMemberId != null && targetManualMemberId is! String) {
+        throw StateError('The invitation contains an invalid participant link.');
+      }
       transaction.update(invitationRef, {
         'status': 'accepted',
         'acceptedBy': user.uid,
