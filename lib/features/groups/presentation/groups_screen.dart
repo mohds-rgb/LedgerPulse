@@ -271,9 +271,9 @@ class GroupDetailScreen extends ConsumerWidget {
                           itemBuilder: (context) => [
                             if (manual)
                               const PopupMenuItem(value: 'link', child: Text('Link to verified account')),
-                            if (myRole == 'owner' && data['role'] != 'admin')
+                            if (!manual && myRole == 'owner' && data['role'] != 'admin')
                               const PopupMenuItem(value: 'promote', child: Text('Make admin')),
-                            if (myRole == 'owner' && data['role'] == 'admin')
+                            if (!manual && myRole == 'owner' && data['role'] == 'admin')
                               const PopupMenuItem(value: 'demote', child: Text('Make member')),
                             const PopupMenuItem(value: 'remove', child: Text('Remove from group')),
                           ],
