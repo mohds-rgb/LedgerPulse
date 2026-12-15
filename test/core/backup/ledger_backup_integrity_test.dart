@@ -39,6 +39,29 @@ Map<String, dynamic> _backup({
           },
       ],
       'categories': [],
+      'currencies': [
+        {
+          'code': 'USD',
+          'name': 'US Dollar',
+          'localizedName': 'الدولار الأمريكي',
+          'symbol': r'$',
+          'minorUnitScale': 2,
+          'isActive': true,
+          'displayOrder': 1,
+          'createdAt': 1767225600000,
+        },
+        {
+          'code': 'EUR',
+          'name': 'Euro',
+          'localizedName': 'اليورو',
+          'symbol': '€',
+          'minorUnitScale': 2,
+          'isActive': true,
+          'displayOrder': 2,
+          'createdAt': 1767225600000,
+        },
+      ],
+      'exchangeRates': [],
       'transactions': [
         {
           'id': _transactionId,
@@ -80,10 +103,42 @@ void main() {
   test('keeps legacy v2 backups importable without currency metadata', () {
     final legacy = _backup()
       ..['formatVersion'] = 2
-      ..['databaseSchemaVersion'] = 3;
+      ..['databaseSchemaVersion'] = 3
+      ..['currencies'] = []
+      ..['exchangeRates'] = [];
     final parsed = LedgerBackup.fromMap(legacy);
     expect(parsed.currencies, isEmpty);
     expect(parsed.exchangeRates, isEmpty);
+  });
+
+  test('rejects duplicate manual exchange-rate IDs', () {
+    final invalid = _backup()
+      ..['exchangeRates'] = [
+        {
+          'id': '00000000-0000-4000-8000-000000000010',
+          'baseCurrencyCode': 'USD',
+          'quoteCurrencyCode': 'EUR',
+          'numerator': 9,
+          'denominator': 10,
+          'source': 'Manual',
+          'effectiveAt': 1767225600000,
+          'createdAt': 1767225600000,
+        },
+        {
+          'id': '00000000-0000-4000-8000-000000000010',
+          'baseCurrencyCode': 'USD',
+          'quoteCurrencyCode': 'EUR',
+          'numerator': 8,
+          'denominator': 10,
+          'source': 'Conflicting duplicate',
+          'effectiveAt': 1767225600000,
+          'createdAt': 1767225600001,
+        },
+      ];
+    expect(
+      () => LedgerBackup.fromMap(invalid),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('rejects malformed transfer identifiers before local restore', () {
