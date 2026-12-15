@@ -84,6 +84,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 8. **Group approval requires connectivity.** Firestore streams can display cached data, but transaction-based invitation acceptance and proposal approval require a live server connection. This phase does not implement a durable offline queue for group approvals.
 9. **No automatic invite delivery.** The app displays Group ID and Invitation ID for the inviter to share privately. It does not send email or SMS.
 10. **No actual payment settlement.** A settlement record is an approved user-entered record, not proof of a bank transfer or cash payment.
+11. **Local Firestore cache retention.** Removing a member blocks future server-authorized access, but Firestore may retain data previously synchronized to that device's local cache. This phase does not implement secure cache purging on membership revocation; do not treat remote access revocation as retroactive erasure of already downloaded data.
 
 ## Deferred verification checklist
 
