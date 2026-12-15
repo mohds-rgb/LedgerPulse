@@ -63,6 +63,21 @@ class GroupBalanceCalculator {
     };
   }
 
+  static void validateSettlement({
+    required int amountMinor,
+    required int fromBalanceMinor,
+    required int toBalanceMinor,
+  }) {
+    if (amountMinor <= 0 || amountMinor > GroupSplitCalculator.maxSafeMinor) {
+      throw ArgumentError('Settlement amount is outside the safe integer range.');
+    }
+    if (fromBalanceMinor >= 0 || toBalanceMinor <= 0 ||
+        BigInt.from(amountMinor) > -BigInt.from(fromBalanceMinor) ||
+        BigInt.from(amountMinor) > BigInt.from(toBalanceMinor)) {
+      throw ArgumentError('Settlement must reduce an existing debtor and creditor balance without overpaying either side.');
+    }
+  }
+
   static int _toSafeInt(BigInt value) {
     final max = BigInt.from(GroupSplitCalculator.maxSafeMinor);
     if (value > max || value < -max) {
