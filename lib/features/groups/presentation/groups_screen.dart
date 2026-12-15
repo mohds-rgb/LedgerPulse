@@ -1,0 +1,528 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/money/money_format.dart';
+import '../../../core/money/money_parser.dart';
+import '../../../core/providers/database_provider.dart';
+import '../../../firebase/firebase_runtime.dart';
+import '../data/group_repository.dart';
+import '../domain/group_split_calculator.dart';
+
+class GroupsScreen extends ConsumerWidget {
+  const GroupsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!FirebaseRuntime.initialized) {
+      return const Scaffold(
+        appBar: _GroupsAppBar(),
+        body: _Message(
+          title: 'Shared groups are not configured',
+          message: 'Configure Firebase before creating or joining shared groups. Personal finance data remains local.',
+          icon: Icons.cloud_off_outlined,
+        ),
+      );
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) {
+      return const Scaffold(
+        appBar: _GroupsAppBar(),
+        body: _Message(
+          title: 'Verified account required',
+          message: 'Sign in and verify your email address to use shared groups.',
+          icon: Icons.verified_user_outlined,
+        ),
+      );
+    }
+    final repository = GroupRepository();
+    return Scaffold(
+      appBar: const _GroupsAppBar(),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: repository.watchMyGroups(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const _Message(
+              title: 'Groups unavailable',
+              message: 'Access was denied or the connection is unavailable.',
+              icon: Icons.lock_outline,
+            );
+          }
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final groups = snapshot.data!.docs;
+          if (groups.isEmpty) {
+            return const _Message(
+              title: 'No shared groups yet',
+              message: 'Create a group, add people manually, or invite verified LedgerPulse accounts.',
+              icon: Icons.groups_2_outlined,
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: groups.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final doc = groups[index];
+              final data = doc.data();
+              final name = data['name'] as String? ?? 'Shared group';
+              final code = data['currencyCode'] as String? ?? 'USD';
+              return Card(
+                elevation: 0,
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
+                  title: Text(name),
+                  subtitle: Text(code + ' · Shared ledger'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => GroupDetailScreen(
+                      groupId: doc.id,
+                      groupName: name,
+                      currencyCode: code,
+                      minorUnitScale: data['minorUnitScale'] as int? ?? 2,
+                    ),
+                  )),
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _createGroup(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('Create group'),
+      ),
+    );
+  }
+}
+
+class _GroupsAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const _GroupsAppBar();
+  @override
+  Widget build(BuildContext context) => AppBar(title: const Text('Shared groups'));
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.title, required this.message, required this.icon});
+  final String title;
+  final String message;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 52),
+          const SizedBox(height: 16),
+          Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(message, textAlign: TextAlign.center),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
+  final currencies = await ref.read(databaseProvider).listCurrencies();
+  if (!context.mounted || currencies.isEmpty) return;
+  final name = TextEditingController();
+  var selected = currencies.firstWhere((item) => item.code == 'USD', orElse: () => currencies.first);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('Create shared group'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Group name')),
+            DropdownButtonFormField<String>(
+              value: selected.code,
+              decoration: const InputDecoration(labelText: 'Currency'),
+              items: currencies.map((item) => DropdownMenuItem(value: item.code, child: Text(item.code + ' · ' + item.localizedName))).toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => selected = currencies.firstWhere((item) => item.code == value));
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: name.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Create')),
+        ],
+      ),
+    ),
+  );
+  if (confirmed == true) {
+    try {
+      await GroupRepository().createGroup(name: name.text, currencyCode: selected.code, minorUnitScale: selected.minorUnitScale);
+    } catch (error) {
+      _showError(context, error);
+    }
+  }
+  name.dispose();
+}
+
+class GroupDetailScreen extends ConsumerWidget {
+  const GroupDetailScreen({
+    required this.groupId,
+    required this.groupName,
+    required this.currencyCode,
+    required this.minorUnitScale,
+    super.key,
+  });
+  final String groupId;
+  final String groupName;
+  final String currencyCode;
+  final int minorUnitScale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repository = GroupRepository();
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    return Scaffold(
+      appBar: AppBar(title: Text(groupName)),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: repository.watchMembers(groupId),
+        builder: (context, memberSnapshot) {
+          if (memberSnapshot.hasError) return const Center(child: Text('Group members are unavailable.'));
+          if (!memberSnapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final members = memberSnapshot.data!.docs;
+          final memberMap = {for (final doc in members) doc.id: doc.data()};
+          final myRole = memberMap[uid]?['role'];
+          final isManager = myRole == 'owner' || myRole == 'admin';
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _SectionTitle('Members (' + members.length.toString() + ')'),
+              ...members.map((doc) {
+                final data = doc.data();
+                final manual = data['memberKind'] == 'manual';
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(child: Icon(manual ? Icons.person_outline : Icons.verified_user_outlined)),
+                  title: Text(data['displayName'] as String? ?? 'Member'),
+                  subtitle: Text((manual ? 'Manual member' : 'LedgerPulse account') + ' · ' + (data['role'] as String? ?? 'member')),
+                );
+              }),
+              if (isManager)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _addManual(context, repository, groupId),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('Add manual member'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _invite(context, repository, groupId),
+                      icon: const Icon(Icons.mail_outline),
+                      label: const Text('Invite account'),
+                    ),
+                  ],
+                ),
+              const Divider(height: 32),
+              _SectionTitle('Pending requests'),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: repository.watchProposals(groupId),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return const Text('Could not load requests.');
+                  if (!snapshot.hasData) return const LinearProgressIndicator();
+                  if (snapshot.data!.docs.isEmpty) return const Text('No pending requests.');
+                  return Column(
+                    children: snapshot.data!.docs.map((doc) {
+                      final data = doc.data();
+                      final amount = data['amountMinor'] as int? ?? 0;
+                      return Card(
+                        elevation: 0,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(data['description'] as String? ?? 'Request', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text((data['type'] == 'settlement' ? 'Settlement · ' : 'Expense · ') + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
+                              if (isManager)
+                                Row(
+                                  children: [
+                                    TextButton(onPressed: () => _decide(context, repository, groupId, doc.id, false), child: const Text('Reject')),
+                                    const Spacer(),
+                                    FilledButton(onPressed: () => _decide(context, repository, groupId, doc.id, true), child: const Text('Approve')),
+                                  ],
+                                )
+                              else
+                                const Text('Waiting for a manager to review.'),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+              const Divider(height: 32),
+              _SectionTitle('Balances'),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: repository.watchEntries(groupId),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return const Text('Could not calculate balances.');
+                  if (!snapshot.hasData) return const LinearProgressIndicator();
+                  final balances = _balances(snapshot.data!.docs);
+                  if (balances.isEmpty) return const Text('No approved expenses or settlements yet.');
+                  return Column(
+                    children: balances.entries.map((entry) {
+                      final name = memberMap[entry.key]?['displayName'] as String? ?? 'Former member';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(name),
+                        subtitle: Text(entry.value < 0 ? 'Owes the group' : 'Is owed by the group'),
+                        trailing: Text(
+                          formatMinorAmount(entry.value, currencyCode: currencyCode, decimalDigits: minorUnitScale),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: entry.value < 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+              const Divider(height: 32),
+              _SectionTitle('Approved activity'),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: repository.watchEntries(groupId),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return const Text('Could not load approved activity.');
+                  if (!snapshot.hasData) return const LinearProgressIndicator();
+                  if (snapshot.data!.docs.isEmpty) return const Text('No approved activity yet.');
+                  return Column(
+                    children: snapshot.data!.docs.map((doc) {
+                      final data = doc.data();
+                      final settlement = data['type'] == 'settlement';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(settlement ? Icons.swap_horiz : Icons.receipt_long_outlined),
+                        title: Text(data['description'] as String? ?? (settlement ? 'Settlement' : 'Expense')),
+                        subtitle: Text(settlement ? 'Approved settlement' : 'Approved expense'),
+                        trailing: Text(formatMinorAmount(data['amountMinor'] as int? ?? 0, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: myRole == null ? null : () => _submitExpense(context, repository, groupId, members, uid, currencyCode, minorUnitScale),
+                icon: const Icon(Icons.add_card),
+                label: const Text('Submit expense for approval'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: myRole == null || members.length < 2 ? null : () => _submitSettlement(context, repository, groupId, members, uid, currencyCode, minorUnitScale),
+                icon: const Icon(Icons.payments_outlined),
+                label: const Text('Submit settlement for approval'),
+              ),
+              const SizedBox(height: 12),
+              const Text('Submitted requests do not change balances. Only an owner or admin can approve them. Approved records are immutable; corrections must be recorded as new entries.', style: TextStyle(fontSize: 12)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.value);
+  final String value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(value, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
+
+Map<String, int> _balances(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
+  final result = <String, int>{};
+  void add(String id, int amount) => result[id] = (result[id] ?? 0) + amount;
+  for (final doc in docs) {
+    final data = doc.data();
+    final amount = data['amountMinor'];
+    if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) continue;
+    if (data['type'] == 'expense') {
+      final payer = data['paidByMemberId'];
+      final raw = data['splitAmounts'];
+      if (payer is! String || raw is! Map) continue;
+      final splits = <String, int>{};
+      for (final item in raw.entries) {
+        if (item.key is String && item.value is int && (item.value as int) >= 0) splits[item.key as String] = item.value as int;
+      }
+      try {
+        GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
+      } catch (_) {
+        continue;
+      }
+      add(payer, amount);
+      for (final item in splits.entries) {
+        add(item.key, -item.value);
+      }
+    } else if (data['type'] == 'settlement') {
+      final from = data['fromMemberId'];
+      final to = data['toMemberId'];
+      if (from is String && to is String && from != to) {
+        add(from, amount);
+        add(to, -amount);
+      }
+    }
+  }
+  return {for (final item in result.entries) if (item.value != 0) item.key: item.value};
+}
+
+Future<void> _addManual(BuildContext context, GroupRepository repository, String groupId) async {
+  final controller = TextEditingController();
+  final value = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Add manual member'),
+      content: TextField(controller: controller, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Display name')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Add')),
+      ],
+    ),
+  );
+  if (value != null) {
+    try { await repository.addManualMember(groupId: groupId, displayName: value); } catch (error) { _showError(context, error); }
+  }
+  controller.dispose();
+}
+
+Future<void> _invite(BuildContext context, GroupRepository repository, String groupId) async {
+  final controller = TextEditingController();
+  final email = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Invite LedgerPulse account'),
+      content: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Verified account email')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Create invitation')),
+      ],
+    ),
+  );
+  if (email != null) {
+    try {
+      final inviteId = await repository.createInvitation(groupId: groupId, inviteeEmail: email);
+      if (context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Invitation created'),
+            content: SelectableText('Share privately:\nGroup ID: ' + groupId + '\nInvitation ID: ' + inviteId + '\nThe invitation is restricted to the specified email and expires in 7 days.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+          ),
+        );
+      }
+    } catch (error) { _showError(context, error); }
+  }
+  controller.dispose();
+}
+
+Future<void> _submitExpense(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
+  final amountController = TextEditingController();
+  final descriptionController = TextEditingController();
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Submit expense'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
+          TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+          const SizedBox(height: 8),
+          const Text('The expense is split equally across active members and requires manager approval.'),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    try {
+      final amount = parseAmountToMinor(amountController.text, decimalDigits: scale);
+      if (amount == null || amount <= 0) throw ArgumentError('Enter a valid positive amount.');
+      await repository.submitExpenseProposal(
+        groupId: groupId,
+        amountMinor: amount,
+        currencyCode: currencyCode,
+        description: descriptionController.text,
+        participantIds: members.map((member) => member.id).toList(),
+      );
+    } catch (error) { _showError(context, error); }
+  }
+  amountController.dispose();
+  descriptionController.dispose();
+}
+
+Future<void> _submitSettlement(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
+  final amountController = TextEditingController();
+  final descriptionController = TextEditingController();
+  var recipient = members.firstWhere((member) => member.id != uid).id;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('Submit settlement'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              value: recipient,
+              decoration: const InputDecoration(labelText: 'Paying to'),
+              items: members.where((member) => member.id != uid).map((member) => DropdownMenuItem(value: member.id, child: Text(member.data()['displayName'] as String? ?? 'Member'))).toList(),
+              onChanged: (value) { if (value != null) setState(() => recipient = value); },
+            ),
+            TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
+            TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
+        ],
+      ),
+    ),
+  );
+  if (confirmed == true) {
+    try {
+      final amount = parseAmountToMinor(amountController.text, decimalDigits: scale);
+      if (amount == null || amount <= 0) throw ArgumentError('Enter a valid positive amount.');
+      await repository.submitSettlementProposal(
+        groupId: groupId,
+        amountMinor: amount,
+        currencyCode: currencyCode,
+        fromMemberId: uid,
+        toMemberId: recipient,
+        description: descriptionController.text,
+      );
+    } catch (error) { _showError(context, error); }
+  }
+  amountController.dispose();
+  descriptionController.dispose();
+}
+
+Future<void> _decide(BuildContext context, GroupRepository repository, String groupId, String proposalId, bool approve) async {
+  try { await repository.decideProposal(groupId: groupId, proposalId: proposalId, approve: approve); } catch (error) { _showError(context, error); }
+}
+
+void _showError(BuildContext context, Object error) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Operation could not be completed: ' + error.toString())));
+}
