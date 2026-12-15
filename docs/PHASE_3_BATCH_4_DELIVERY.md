@@ -16,7 +16,7 @@
 - Accounts and budgets created locally must reference an active currency already present in the ledger.
 - Remote replay remains compatible with older v38 transfer events that may precede custom-currency metadata. If a transfer arrives before a custom currency definition, the immutable amounts and rate snapshot are retained; when the missing currency metadata arrives, affected cross-currency transfers are revalidated using exact integer arithmetic.
 - Cloud event archives accept the new event types and validate their entity identifiers and allowed operations.
-- Firestore Rules allow the new entity types while retaining per-user ownership, verified-email access, append-only event history, and deny-by-default behavior.
+- Firestore Rules allow the new entity types while retaining per-user ownership, verified-email access, append-only event history, and deny-by-default behavior. Currency and rate payload fields, identifiers, precision, rational values, and allowed operations are validated at the rules boundary.
 - Local backup format remains v3. Current backups with referenced currencies must include their currency metadata. Exchange-rate IDs and currency pairs are validated, and each cross-currency transfer snapshot must match its referenced manual rate record.
 
 ## Tests added or expanded
