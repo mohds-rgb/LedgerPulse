@@ -200,6 +200,8 @@ class CloudArchivedEvent {
     'transaction',
     'transfer',
     'transaction_revision',
+    'currency',
+    'exchange_rate',
   };
 
   final String documentId;
@@ -269,7 +271,12 @@ class CloudArchivedEvent {
         parents.contains(eventId) ||
         entityId.isEmpty ||
         !allowedEntityTypes.contains(entityType) ||
-        !{'upsert', 'delete'}.contains(operation) || schemaVersion != 1 ||
+        (entityType == 'currency' && !RegExp(r'^[A-Z]{3}$').hasMatch(entityId)) ||
+        (entityType == 'exchange_rate' && !_isUuidV4(entityId)) ||
+        !{'upsert', 'delete'}.contains(operation) ||
+        ((entityType == 'currency' || entityType == 'exchange_rate') &&
+            operation != 'upsert') ||
+        schemaVersion != 1 ||
         seconds < 0 || nanoseconds < 0 || nanoseconds >= 1000000000) {
       throw const FormatException('Cloud archive event envelope failed validation.');
     }
