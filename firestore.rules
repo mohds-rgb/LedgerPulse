@@ -107,7 +107,9 @@ service cloud.firestore {
 ))
                     && (request.resource.data.entityType != 'exchange_rate'
                         || isUuidV4(request.resource.data.entityId))
-                    && request.resource.data.operation in ['upsert', 'delete']
+                    && (request.resource.data.entityType in ['currency', 'exchange_rate']
+                        ? request.resource.data.operation == 'upsert'
+                        : request.resource.data.operation in ['upsert', 'delete'])
                     && validParentIds(request.resource.data)
                     && request.resource.data.schemaVersion == 1
                     && request.resource.data.clientCreatedAt is int
