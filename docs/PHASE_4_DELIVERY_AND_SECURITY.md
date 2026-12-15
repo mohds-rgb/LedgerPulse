@@ -14,7 +14,7 @@ Status: source implementation committed to `phase-4-groups-splits-settlements`. 
 - Roles are owner, admin, and member. Only the owner can promote or demote admins. Owners and admins can manage manual members and invitations. The owner cannot be removed.
 - Expenses and settlements are submitted as pending proposals. A proposal does not affect balances until an owner or admin approves it.
 - Expenses support deterministic equal splits and exact custom minor-unit allocations. The split calculator also provides a weighted allocation primitive with deterministic largest-remainder handling.
-- Settlements are recorded as proposals and affect balances only after approval.
+- Settlements are recorded as proposals and affect balances only after approval. Owners/admins can record expenses or settlements on behalf of manual participants; linked account members can submit their own requests.
 - Approved entries are immutable. Updates and deletes are denied; proposal decisions are recorded separately and the approved entry is linked to the approved proposal in the same Firestore transaction.
 - Balance calculations use integer minor units only. No floating-point arithmetic or automatic currency conversion is used.
 - Firestore query indexes are declared in `firestore.indexes.json` and registered in `firebase.json`.
