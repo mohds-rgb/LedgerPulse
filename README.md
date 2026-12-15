@@ -22,6 +22,7 @@ The project is being developed with an emphasis on reliable financial data handl
 - **Multi-currency foundation:** currency metadata, currency-aware formatting, and exact monetary conversion.
 - **Manual exchange rates:** represent rates as rational numerator/denominator values, with their direction and effective time recorded.
 - **Cross-currency transfers:** record transfers using a deliberately selected rate and preserve the applied rate and converted amount with the linked ledger entries.
+- **Currency and rate synchronization:** synchronize custom currency definitions and manual rate history through durable, validated cloud events and cloud archives.
 - **Local data and synchronization:** use a local database and a durable outbox-based synchronization design.
 
 Feature availability and completeness may change as development and verification continue.
@@ -58,7 +59,7 @@ Free-tier quotas and provider limitations still apply. Any move to a paid servic
 
 ## Current development status
 
-The project has progressed through its foundational application, local-data, synchronization, and currency work. Currency functionality—including manual rates and cross-currency transfer handling—is still undergoing integration and review.
+The project has progressed through its foundational application, local-data, synchronization, and currency work. Phase 3 currency functionality—including manual rates, cross-currency transfers, custom currency/rate synchronization, and backup integrity checks—is complete at source level. Runtime verification remains deferred to the dedicated advanced verification stage.
 
 The following verification work is intentionally deferred to a dedicated later stage:
 
