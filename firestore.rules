@@ -411,6 +411,8 @@ service cloud.firestore {
           && request.resource.data.balanceMinor == 0
           && request.resource.data.updatedAt == request.time
           && getAfter(groupMemberPath(groupId, memberId)).data.status == 'active'
+          && getAfter(groupMemberPath(groupId, memberId)).data.uid == null
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
         ) || (
           signedInVerified()
@@ -421,6 +423,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time
           && getAfter(groupMemberPath(groupId, memberId)).data.uid == request.auth.uid
           && getAfter(groupMemberPath(groupId, memberId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
         ) || (
           groupManager(groupId)
