@@ -86,6 +86,11 @@ class GroupRepository {
   Stream<QuerySnapshot<Map<String, dynamic>>> watchEntries(String groupId) =>
       _groups().doc(groupId).collection('approvedEntries')
           .orderBy('createdAt', descending: true)
+          .snapshots();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchRecentEntries(String groupId) =>
+      _groups().doc(groupId).collection('approvedEntries')
+          .orderBy('createdAt', descending: true)
           .limit(200)
           .snapshots();
 
