@@ -708,5 +708,13 @@ Future<void> _decide(BuildContext context, GroupRepository repository, String gr
 
 void _showError(BuildContext context, Object error) {
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Operation could not be completed: ' + error.toString())));
+  final String message;
+  if (error is ArgumentError) {
+    message = error.message?.toString() ?? 'Check the entered values.';
+  } else if (error is StateError || error is FormatException) {
+    message = error.toString().replaceFirst('Bad state: ', '').replaceFirst('FormatException: ', '');
+  } else {
+    message = 'The request could not be completed. Check your connection and permissions, then try again.';
+  }
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
