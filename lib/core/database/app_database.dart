@@ -1058,6 +1058,7 @@ class AppDatabase extends _$AppDatabase {
           displayOrder: Value(_requiredSyncInt(payload, 'displayOrder')),
           createdAt: _requiredSyncInt(payload, 'createdAt'),
         ));
+        await _validateStoredCrossCurrencyTransfersForCurrency(entityId);
         break;
       case 'exchange_rate':
         if (_requiredSyncString(payload, 'id', maxLength: 36) != entityId ||
@@ -1069,12 +1070,6 @@ class AppDatabase extends _$AppDatabase {
         if (!RegExp(r'^[A-Z]{3}$').hasMatch(baseCode) ||
             !RegExp(r'^[A-Z]{3}$').hasMatch(quoteCode) || baseCode == quoteCode) {
           throw FormatException('Remote exchange-rate currency pair is invalid.');
-        }
-        if (await (select(currencies)..where((row) => row.code.equals(baseCode))).getSingleOrNull() == null) {
-          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: baseCode);
-        }
-        if (await (select(currencies)..where((row) => row.code.equals(quoteCode))).getSingleOrNull() == null) {
-          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: quoteCode);
         }
         // Rate records are immutable snapshots: a later event must never
         // rewrite an existing UUID with different rational values.
@@ -1287,6 +1282,72 @@ class AppDatabase extends _$AppDatabase {
         break;
       default:
         throw FormatException('Unsupported remote entity type: $entityType');
+    }
+  }
+
+  /// Revalidates transfers that may have arrived before their custom currency
+  /// metadata. Once both scales are available, their immutable rate snapshots
+  /// must reproduce the already-stored destination minor-unit amount.
+  Future<void> _validateStoredCrossCurrencyTransfersForCurrency(
+    String currencyCode,
+  ) async {
+    final affectedRows = await (select(transactions)
+          ..where((row) =>
+              row.currencyCode.equals(currencyCode) & row.transferId.isNotNull()))
+        .get();
+    final transferIds = affectedRows
+        .map((row) => row.transferId!)
+        .toSet();
+    for (final transferId in transferIds) {
+      final pair = await (select(transactions)
+            ..where((row) => row.transferId.equals(transferId)))
+          .get();
+      if (pair.length != 2) {
+        throw FormatException('A stored transfer pair is incomplete.');
+      }
+      final outgoing = pair.where((row) => row.type == 'transfer_out').toList();
+      final incoming = pair.where((row) => row.type == 'transfer_in').toList();
+      if (outgoing.length != 1 || incoming.length != 1) {
+        throw FormatException('A stored transfer pair has invalid directions.');
+      }
+      final from = outgoing.single;
+      final to = incoming.single;
+      if (from.currencyCode == to.currencyCode) continue;
+      final base = await (select(currencies)
+            ..where((row) => row.code.equals(from.currencyCode)))
+          .getSingleOrNull();
+      final quote = await (select(currencies)
+            ..where((row) => row.code.equals(to.currencyCode)))
+          .getSingleOrNull();
+      if (base == null || quote == null) continue;
+
+      final rateId = from.exchangeRateId;
+      final numerator = from.exchangeRateNumerator;
+      final denominator = from.exchangeRateDenominator;
+      final source = from.exchangeRateSource;
+      final effectiveAt = from.exchangeRateEffectiveAt;
+      if (rateId == null || !_isUuidV4(rateId) ||
+          numerator == null || numerator <= 0 ||
+          denominator == null || denominator <= 0 ||
+          source == null || source.isEmpty ||
+          effectiveAt == null || effectiveAt > from.occurredAt ||
+          to.exchangeRateId != rateId ||
+          to.exchangeRateNumerator != numerator ||
+          to.exchangeRateDenominator != denominator ||
+          to.exchangeRateSource != source ||
+          to.exchangeRateEffectiveAt != effectiveAt) {
+        throw FormatException('A stored cross-currency transfer has an invalid rate snapshot.');
+      }
+      final expected = ExchangeRateMath.convertMinor(
+        amountMinor: from.amountMinor,
+        baseScale: base.minorUnitScale,
+        quoteScale: quote.minorUnitScale,
+        numerator: numerator,
+        denominator: denominator,
+      );
+      if (expected != to.amountMinor) {
+        throw FormatException('A stored cross-currency transfer amount does not match its rate snapshot.');
+      }
     }
   }
 
