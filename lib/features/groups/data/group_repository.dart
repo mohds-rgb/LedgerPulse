@@ -32,6 +32,7 @@ class GroupRepository {
         .where('memberUids', arrayContains: user.uid)
         .where('status', isEqualTo: 'active')
         .orderBy('createdAt', descending: true)
+        .limit(50)
         .snapshots();
   }
 
@@ -79,6 +80,7 @@ class GroupRepository {
       _groups().doc(groupId).collection('members')
           .where('status', isEqualTo: 'active')
           .orderBy('createdAt')
+          .limit(50)
           .snapshots();
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchEntries(String groupId) =>
