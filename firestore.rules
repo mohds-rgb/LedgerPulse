@@ -194,6 +194,20 @@ service cloud.firestore {
         && value == get(/databases/$(database)/documents/groups/$(groupId)).data.currencyCode;
     }
 
+    function balanceEntryIncludesMember(groupId, memberId, entryId) {
+      return isUuidV4(entryId)
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId is string
+        && (
+          (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.type == 'expense'
+            && (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.paidByMemberId == memberId
+              || getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.splitAmounts.keys().hasAny([memberId])))
+          || (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.type == 'settlement'
+            && (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.fromMemberId == memberId
+              || getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.toMemberId == memberId))
+        );
+    }
+
     match /groups/{groupId} {
       allow get, list: if activeGroupMember(groupId)
         && resource.data.status == 'active'
@@ -416,9 +430,7 @@ service cloud.firestore {
           && request.resource.data.balanceMinor >= -9007199254740991
           && request.resource.data.balanceMinor <= 9007199254740991
           && request.resource.data.updatedAt == request.time
-          && isUuidV4(request.resource.data.lastEntryId)
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.createdBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.proposalId is string
+          && balanceEntryIncludesMember(groupId, memberId, request.resource.data.lastEntryId)
         );
 
         allow update: if groupManager(groupId)
@@ -429,9 +441,7 @@ service cloud.firestore {
           && request.resource.data.balanceMinor >= -9007199254740991
           && request.resource.data.balanceMinor <= 9007199254740991
           && request.resource.data.updatedAt == request.time
-          && isUuidV4(request.resource.data.lastEntryId)
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.createdBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.proposalId is string;
+          && balanceEntryIncludesMember(groupId, memberId, request.resource.data.lastEntryId);
 
         allow delete: if false;
       }
