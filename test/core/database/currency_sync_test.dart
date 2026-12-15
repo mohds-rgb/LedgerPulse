@@ -58,7 +58,10 @@ Map<String, dynamic> _ratePayload({int numerator = 3}) => {
       'createdAt': 1700000000001,
     };
 
-Map<String, dynamic> _transferPayload({int destinationAmount = 150}) => {
+Map<String, dynamic> _transferPayload({
+  int destinationAmount = 150,
+  int rateNumerator = 3,
+}) => {
       'transactions': [
         {
           'id': _outTransactionId,
@@ -75,7 +78,7 @@ Map<String, dynamic> _transferPayload({int destinationAmount = 150}) => {
           'updatedAt': null,
           'isDeleted': false,
           'exchangeRateId': _rateId,
-          'exchangeRateNumerator': 3,
+          'exchangeRateNumerator': rateNumerator,
           'exchangeRateDenominator': 2,
           'exchangeRateSource': 'User supplied',
           'exchangeRateEffectiveAt': 1700000000000,
@@ -95,7 +98,7 @@ Map<String, dynamic> _transferPayload({int destinationAmount = 150}) => {
           'updatedAt': null,
           'isDeleted': false,
           'exchangeRateId': _rateId,
-          'exchangeRateNumerator': 3,
+          'exchangeRateNumerator': rateNumerator,
           'exchangeRateDenominator': 2,
           'exchangeRateSource': 'User supplied',
           'exchangeRateEffectiveAt': 1700000000000,
@@ -293,6 +296,65 @@ void main() {
       serverCreatedAtNanoseconds: 0,
     );
     expect((await database.getCurrency('CAD')).name, 'Canadian Dollar');
+  });
+
+  test('a remote transfer must match an existing manual rate record', () async {
+    await database.addCurrency(
+      code: 'CAD',
+      name: 'Canadian Dollar',
+      localizedName: 'الدولار الكندي',
+      symbol: r'$',
+      minorUnitScale: 2,
+    );
+    await database.into(database.exchangeRates).insert(
+      ExchangeRatesCompanion.insert(
+        id: _rateId,
+        baseCurrencyCode: 'USD',
+        quoteCurrencyCode: 'CAD',
+        numerator: 3,
+        denominator: 2,
+        source: 'User supplied',
+        effectiveAt: 1700000000000,
+        createdAt: 1700000000001,
+      ),
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _sourceAccountId,
+        name: 'USD account',
+        accountType: 'cash',
+        currencyCode: 'USD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _destinationAccountId,
+        name: 'CAD account',
+        accountType: 'cash',
+        currencyCode: 'CAD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+
+    await expectLater(
+      database.applyRemoteSyncEvent(
+        event: _event(
+          eventId: _transferEventId,
+          entityType: 'transfer',
+          entityId: _transferId,
+          payload: _transferPayload(
+            destinationAmount: 200,
+            rateNumerator: 4,
+          ),
+        ),
+        serverCreatedAtSeconds: 1700000001,
+        serverCreatedAtNanoseconds: 0,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await database.select(database.transactions).get(), isEmpty);
   });
 
   test('currency metadata is rejected if it makes a stored transfer inconsistent',
