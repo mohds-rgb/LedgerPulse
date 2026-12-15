@@ -448,22 +448,3 @@ service cloud.firestore {
     }
   }
 }
-
-            ? request.resource.data.paidByMemberId is string
-              && request.resource.data.splitAmounts is map
-              && request.resource.data.splitAmounts.size() > 0
-              && request.resource.data.splitAmounts.size() <= 50
-            : request.resource.data.fromMemberId is string
-              && request.resource.data.toMemberId is string
-              && request.resource.data.fromMemberId != request.resource.data.toMemberId);
-
-        allow update, delete: if false;
-      }
-    }
-
-    // No other cloud data paths are exposed by this client increment.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
