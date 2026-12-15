@@ -16,3 +16,7 @@
 - Currency and rate cloud synchronization is not yet implemented. Custom currencies and rates must not be treated as synchronized across devices; this is a required follow-up before multi-device currency support is declared complete.
 - Currency selection in account/budget creation screens and precision-aware display integration are scheduled for the next UI batch.
 - Operational Flutter analysis, tests, emulator verification, and APK build remain deferred under the owner's existing instruction.
+
+## Follow-up
+
+Custom currency and manual exchange-rate synchronization, originally listed as a follow-up, was implemented at source level in Phase 3 Batch 4. See `docs/PHASE_3_BATCH_4_DELIVERY.md`. Runtime verification remains deferred.
