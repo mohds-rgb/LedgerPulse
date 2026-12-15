@@ -38,11 +38,11 @@ service cloud.firestore {
     match /users/{userId}/syncEvents/{eventId} {
       allow get, list: if request.auth != null
                        && request.auth.uid == userId
-                       && request.auth.token.email.lower()_verified == true;
+                       && request.auth.token.email_verified == true;
 
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && request.auth.token.email.lower()_verified == true
+                    && request.auth.token.email_verified == true
                     && request.resource.data.keys().hasOnly([
                       'eventId',
                       'uid',
@@ -159,7 +159,7 @@ service cloud.firestore {
     // Group membership documents are the authoritative access-control records.
     function signedInVerified() {
       return request.auth != null
-        && request.auth.token.email.lower()_verified == true;
+        && request.auth.token.email_verified == true;
     }
 
     function groupMemberPath(groupId, uid) {
@@ -190,7 +190,19 @@ service cloud.firestore {
 
     function validGroupCurrency(groupId, value) {
       return value is string
-        && value.matches('^[A-Z]{3}    function balanceEntryIncludesMember(groupId, memberId, entryId) {
+        && value.matches('^[A-Z]{3}$')
+        && value == get(/databases/$(database)/documents/groups/$(groupId)).data.currencyCode;
+    }
+
+    function validGroupDisplayName(value) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= 80
+        && !value.matches('.*@.*')
+        && value.replace('[^0-9]', '').size() < 7;
+    }
+
+    function balanceEntryIncludesMember(groupId, memberId, entryId) {
       let entry = getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data;
       let proposal = getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(entry.proposalId)).data;
       return isUuidV4(entryId)
@@ -209,7 +221,6 @@ service cloud.firestore {
             && (entry.fromMemberId == memberId || entry.toMemberId == memberId))
         );
     }
-
 
     match /groups/{groupId} {
       allow get, list: if activeGroupMember(groupId)
