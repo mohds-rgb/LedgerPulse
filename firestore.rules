@@ -79,7 +79,9 @@ service cloud.firestore {
                       'budget_allocation',
                       'transaction',
                       'transfer',
-                      'transaction_revision'
+                      'transaction_revision',
+                      'currency',
+                      'exchange_rate'
                     ]
                     && request.resource.data.entityId is string
                     && request.resource.data.entityId.size() > 0
