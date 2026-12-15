@@ -62,7 +62,7 @@ Free-tier quotas and provider limitations still apply. Any move to a paid servic
 
 ## Current development status
 
-The project has progressed through its foundational application, local-data, synchronization, currency, and shared-groups work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md) for the detailed permission model and residual risks.
+The project has progressed through its foundational application, local-data, synchronization, currency, and shared-groups work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md) for the detailed permission model and [Phase 4 security review](docs/PHASE_4_SECURITY_REVIEW.md) for the money/data protection policy, static review findings, and production security gates.
 
 The following verification work is intentionally deferred to a dedicated later stage:
 
