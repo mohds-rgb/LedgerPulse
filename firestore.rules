@@ -450,6 +450,8 @@ service cloud.firestore {
             .hasOnly(['role', 'status', 'updatedAt', 'updatedBy'])
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.role in ['admin', 'member']
+          // Manual participants are records, not authenticated principals; they cannot be admins.
+          && (resource.data.memberKind != 'manual' || request.resource.data.role == 'member')
           && request.resource.data.status in ['active', 'removed']
           && (request.resource.data.role == resource.data.role || groupOwner(groupId))
           && (request.resource.data.status == resource.data.status
