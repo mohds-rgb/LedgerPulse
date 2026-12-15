@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../features/accounts/presentation/accounts_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/categories/presentation/categories_screen.dart';
+import '../features/groups/presentation/groups_screen.dart';
 import '../features/transactions/presentation/home_screen.dart';
 import '../features/sync/presentation/sync_screen.dart';
 
@@ -45,21 +46,17 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
     AccountsScreen(),
     BudgetsScreen(),
     CategoriesScreen(),
+    GroupsScreen(),
     SyncScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
+        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.space_dashboard_outlined),
@@ -80,6 +77,11 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
             icon: Icon(Icons.category_outlined),
             selectedIcon: Icon(Icons.category),
             label: 'Categories',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups),
+            label: 'Groups',
           ),
           NavigationDestination(
             icon: Icon(Icons.cloud_sync_outlined),
