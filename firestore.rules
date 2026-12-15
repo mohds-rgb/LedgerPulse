@@ -277,7 +277,7 @@ service cloud.firestore {
 
       allow update: if groupManager(groupId)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'memberUids', 'activeMemberCount', 'lastMemberChangeId', 'updatedAt'])
+          .hasOnly(['name', 'memberUids', 'activeMemberCount', 'lastMemberChangeId', 'lastMemberChangeBy', 'updatedAt'])
         && validGroupDisplayName(request.resource.data.name)
         && request.resource.data.memberUids is list
         && request.resource.data.memberUids.size() <= 50
@@ -288,10 +288,12 @@ service cloud.firestore {
         && (
           (request.resource.data.activeMemberCount == resource.data.activeMemberCount
             && request.resource.data.memberUids == resource.data.memberUids
-            && request.resource.data.get('lastMemberChangeId', '') == resource.data.get('lastMemberChangeId', ''))
+            && request.resource.data.get('lastMemberChangeId', '') == resource.data.get('lastMemberChangeId', '')
+            && request.resource.data.get('lastMemberChangeBy', '') == resource.data.get('lastMemberChangeBy', ''))
           || (
             request.resource.data.activeMemberCount == resource.data.activeMemberCount + 1
             && request.resource.data.lastMemberChangeId is string
+            && request.resource.data.lastMemberChangeBy == request.auth.uid
             && (!exists(groupMemberPath(groupId, request.resource.data.lastMemberChangeId))
               || get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'removed')
             && getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'active'
@@ -308,6 +310,7 @@ service cloud.firestore {
           || (
             request.resource.data.activeMemberCount == resource.data.activeMemberCount - 1
             && request.resource.data.lastMemberChangeId is string
+            && request.resource.data.lastMemberChangeBy == request.auth.uid
             && exists(groupMemberPath(groupId, request.resource.data.lastMemberChangeId))
             && get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'active'
             && getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'removed'
@@ -326,13 +329,14 @@ service cloud.firestore {
           && resource.data.status == 'active'
           && request.auth.uid != resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['memberUids', 'activeMemberCount', 'lastMemberChangeId', 'updatedAt'])
+            .hasOnly(['memberUids', 'activeMemberCount', 'lastMemberChangeId', 'lastMemberChangeBy', 'updatedAt'])
           && request.resource.data.memberUids is list
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
           && request.resource.data.activeMemberCount == resource.data.activeMemberCount + 1
           && request.resource.data.activeMemberCount <= 50
           && request.resource.data.lastMemberChangeId == request.auth.uid
+          && request.resource.data.lastMemberChangeBy == request.auth.uid
           && !exists(groupMemberPath(groupId, request.auth.uid))
           && !resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.memberUids.hasAny([request.auth.uid])
@@ -343,7 +347,7 @@ service cloud.firestore {
           && resource.data.status == 'active'
           && request.auth.uid != resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['memberUids', 'lastMemberChangeId', 'updatedAt'])
+            .hasOnly(['memberUids', 'lastMemberChangeId', 'lastMemberChangeBy', 'updatedAt'])
           && request.resource.data.memberUids is list
           && request.resource.data.memberUids.size() <= 50
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
@@ -442,7 +446,8 @@ service cloud.firestore {
           groupManager(groupId)
           && resource.data.role != 'owner'
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['role', 'status', 'updatedAt'])
+            .hasOnly(['role', 'status', 'updatedAt', 'updatedBy'])
+          && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.role in ['admin', 'member']
           && request.resource.data.status in ['active', 'removed']
           && (request.resource.data.role == resource.data.role || groupOwner(groupId))
