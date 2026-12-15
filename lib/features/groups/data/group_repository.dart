@@ -54,6 +54,7 @@ class GroupRepository {
     batch.set(group, {
       'ownerUid': user.uid,
       'memberUids': [user.uid],
+      'activeMemberCount': 1,
       'name': normalizedName,
       'currencyCode': code,
       'minorUnitScale': minorUnitScale,
@@ -104,7 +105,9 @@ class GroupRepository {
       throw ArgumentError('Member name must contain 1 to 80 characters.');
     }
     final id = _uuid.v4();
-    await _groups().doc(groupId).collection('members').doc(id).set({
+    final groupRef = _groups().doc(groupId);
+    final batch = _firestore.batch();
+    batch.set(groupRef.collection('members').doc(id), {
       'uid': null,
       'displayName': name,
       'memberKind': 'manual',
@@ -113,6 +116,11 @@ class GroupRepository {
       'createdBy': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
+    batch.update(groupRef, {
+      'activeMemberCount': FieldValue.increment(1),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
     return id;
   }
 
@@ -125,6 +133,10 @@ class GroupRepository {
     if (email.length > 254 ||
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       throw ArgumentError('Enter a valid invitation email address.');
+    }
+    final groupSnapshot = await _groups().doc(groupId).get();
+    if (!groupSnapshot.exists || (groupSnapshot.data()?['activeMemberCount'] as int? ?? 50) >= 50) {
+      throw StateError('This group has reached its 50-member limit.');
     }
     final id = _uuid.v4();
     await _groups().doc(groupId).collection('invitations').doc(id).set({
@@ -363,18 +375,27 @@ class GroupRepository {
     final groupRef = _groups().doc(groupId);
     final memberRef = groupRef.collection('members').doc(memberId);
     final current = await memberRef.get();
-    final currentUid = current.data()?['uid'];
+    final currentData = current.data();
+    if (currentData == null) throw StateError('Group member does not exist.');
+    final currentUid = currentData['uid'];
+    final previousStatus = currentData['status'];
     final batch = _firestore.batch();
     batch.update(memberRef, {
       'role': role,
       'status': status,
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    if (status == 'removed' && currentUid is String) {
-      batch.update(groupRef, {
-        'memberUids': FieldValue.arrayRemove([currentUid]),
+    if (previousStatus != status) {
+      final groupUpdate = <String, dynamic>{
+        'activeMemberCount': FieldValue.increment(status == 'active' ? 1 : -1),
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      };
+      if (currentUid is String) {
+        groupUpdate['memberUids'] = status == 'active'
+            ? FieldValue.arrayUnion([currentUid])
+            : FieldValue.arrayRemove([currentUid]);
+      }
+      batch.update(groupRef, groupUpdate);
     }
     await batch.commit();
   }
