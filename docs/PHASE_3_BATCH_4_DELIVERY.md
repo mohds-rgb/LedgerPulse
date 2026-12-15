@@ -27,10 +27,11 @@
 - Safe handling of out-of-order currency metadata.
 - Deferred transfer validation when currency metadata arrives later.
 - Rejection of inconsistent deferred transfer amounts.
-- Protection against rewriting an existing manual exchange-rate UUID.
+- Protection against changing an existing currency's minor-unit precision or rewriting a manual exchange-rate UUID.
+- Cross-checking transfer snapshots against rate records whether the transfer or rate event arrives first.
 - Local backup round-trip for custom currencies and rates.
-- Backup validation for duplicate rate IDs and transfer-to-rate snapshot consistency.
-- Cloud archive acceptance of currency/rate events and rejection of delete operations.
+- Backup validation for missing currency metadata, duplicate rate IDs, and transfer-to-rate snapshot consistency, while preserving legacy v2 imports.
+- Cloud archive acceptance of currency/rate events and rejection of delete operations and built-in currency redefinitions.
 
 ## Compatibility and boundaries
 
