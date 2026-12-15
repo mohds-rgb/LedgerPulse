@@ -232,7 +232,7 @@ service cloud.firestore {
         && request.resource.data.memberUids is list
         && request.resource.data.memberUids.size() <= 50
         && request.resource.data.updatedAt == request.time
-        || (activeGroupMember(groupId)
+        || (signedInVerified()
           && request.auth.uid != resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['memberUids', 'updatedAt'])
