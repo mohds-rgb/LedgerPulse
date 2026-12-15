@@ -540,40 +540,98 @@ Future<void> _invite(BuildContext context, GroupRepository repository, String gr
 Future<void> _submitExpense(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
+  final splitControllers = <String, TextEditingController>{
+    for (final member in members) member.id: TextEditingController(text: '0'),
+  };
+  var equalSplit = true;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Submit expense'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
-          TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
-          const SizedBox(height: 8),
-          const Text('The expense is split equally across active members and requires manager approval.'),
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('Submit expense'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
+              TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<bool>(
+                value: equalSplit,
+                decoration: const InputDecoration(labelText: 'Split method'),
+                items: const [
+                  DropdownMenuItem(value: true, child: Text('Split equally')),
+                  DropdownMenuItem(value: false, child: Text('Enter exact shares')),
+                ],
+                onChanged: (value) => setState(() => equalSplit = value ?? true),
+              ),
+              if (!equalSplit) ...[
+                const SizedBox(height: 8),
+                const Text('Enter each member share. The total must equal the expense exactly.'),
+                ...members.map((member) => TextField(
+                  controller: splitControllers[member.id],
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: (member.data()['displayName'] as String? ?? 'Member') + ' (' + currencyCode + ')',
+                  ),
+                )),
+              ] else
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('The amount is split across all active members. Any remainder is allocated deterministically in member-ID order.'),
+                ),
+              const SizedBox(height: 8),
+              const Text('A manager must approve the request before it affects balances.'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
-      ],
     ),
   );
   if (confirmed == true) {
     try {
       final amount = parseAmountToMinor(amountController.text, decimalDigits: scale);
       if (amount == null || amount <= 0) throw ArgumentError('Enter a valid positive amount.');
+      Map<String, int> splits;
+      if (equalSplit) {
+        splits = GroupSplitCalculator.equal(
+          amountMinor: amount,
+          memberIds: members.map((member) => member.id),
+        );
+      } else {
+        splits = {
+          for (final member in members)
+            member.id: parseAmountToMinor(
+              splitControllers[member.id]!.text,
+              decimalDigits: scale,
+            ) ?? (throw ArgumentError('Enter a valid share for every member.')),
+        };
+        GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
+      }
+      if (!splits.containsKey(uid)) {
+        throw ArgumentError('Your own share must be included in the split.');
+      }
       await repository.submitExpenseProposal(
         groupId: groupId,
         amountMinor: amount,
         currencyCode: currencyCode,
         description: descriptionController.text,
         participantIds: members.map((member) => member.id).toList(),
+        exactSplitAmounts: splits,
       );
-    } catch (error) { _showError(context, error); }
+    } catch (error) {
+      _showError(context, error);
+    }
   }
   amountController.dispose();
   descriptionController.dispose();
+  for (final controller in splitControllers.values) {
+    controller.dispose();
+  }
 }
 
 Future<void> _submitSettlement(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
