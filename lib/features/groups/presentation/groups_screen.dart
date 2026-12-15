@@ -365,7 +365,7 @@ class GroupDetailScreen extends ConsumerWidget {
               const Divider(height: 32),
               _SectionTitle('Approved activity'),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: repository.watchEntries(groupId),
+                stream: repository.watchRecentEntries(groupId),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) return const Text('Could not load approved activity.');
                   if (!snapshot.hasData) return const LinearProgressIndicator();
