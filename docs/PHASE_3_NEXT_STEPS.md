@@ -15,6 +15,7 @@
 - Existing ledgers linked by older builds receive any missing custom currency/rate metadata events even when their initial snapshot was already marked complete.
 - Older v38 cross-currency transfer events can be replayed before custom-currency metadata arrives. Their stored amounts and rate snapshots are retained, then revalidated when the missing currency definitions arrive.
 - Currency definitions are immutable by code, including minor-unit precision. Exchange-rate records are immutable by UUID; a new rate is a new record, and an existing identifier is never silently rewritten.
+- Transfer snapshots are checked against the matching rate record, and their converted amount is checked once both currency precisions are available.
 - No automatic rates, floating-point monetary calculations, or historical revaluation were introduced.
 
 ## Verification milestone — still pending
