@@ -362,7 +362,7 @@ class GroupDetailScreen extends ConsumerWidget {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(name),
-                        subtitle: Text(entry.value < 0 ? 'Owes the group' : 'Is owed by the group'),
+                        subtitle: Text(entry.value < 0 ? 'Owes the group' : entry.value > 0 ? 'Is owed by the group' : 'Settled'),
                         trailing: Text(
                           formatMinorAmount(entry.value, currencyCode: currencyCode, decimalDigits: minorUnitScale),
                           style: TextStyle(fontWeight: FontWeight.w700, color: entry.value < 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary),
