@@ -223,6 +223,7 @@ class GroupRepository {
           'status': 'linked',
           'linkedAccountUid': user.uid,
           'linkedAt': FieldValue.serverTimestamp(),
+          'linkInvitationId': invitationId,
         });
         transaction.set(memberRef, {
           'uid': user.uid,
