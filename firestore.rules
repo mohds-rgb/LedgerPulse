@@ -86,6 +86,27 @@ service cloud.firestore {
                     && request.resource.data.entityId is string
                     && request.resource.data.entityId.size() > 0
                     && request.resource.data.entityId.size() <= 80
+                    && (request.resource.data.entityType != 'currency'
+                        || request.resource.data.entityId.matches('^[A-Z]{3}
+                    && validParentIds(request.resource.data)
+                    && request.resource.data.schemaVersion == 1
+                    && request.resource.data.clientCreatedAt is int
+                    && request.resource.data.payload is map
+                    && request.resource.data.serverCreatedAt == request.time;
+
+      // Event history is immutable. Corrections are new events, never edits.
+      allow update, delete: if false;
+    }
+
+    // No other cloud data paths are exposed by this client increment.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+))
+                    && (request.resource.data.entityType != 'exchange_rate'
+                        || isUuidV4(request.resource.data.entityId))
                     && request.resource.data.operation in ['upsert', 'delete']
                     && validParentIds(request.resource.data)
                     && request.resource.data.schemaVersion == 1
