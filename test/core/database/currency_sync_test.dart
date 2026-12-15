@@ -427,6 +427,20 @@ void main() {
     }
   });
 
+  test('built-in currency codes cannot be re-added as custom currencies',
+      () async {
+    await expectLater(
+      database.addCurrency(
+        code: 'USD',
+        name: 'Duplicate Dollar',
+        localizedName: 'دولار مكرر',
+        symbol: r'$',
+        minorUnitScale: 2,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('local accounts and budgets reject unknown currencies', () async {
     await expectLater(
       database.createAccount(
