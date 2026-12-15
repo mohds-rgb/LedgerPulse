@@ -282,6 +282,11 @@ class GroupDetailScreen extends ConsumerWidget {
                       icon: const Icon(Icons.mail_outline),
                       label: const Text('Invite account'),
                     ),
+                    OutlinedButton.icon(
+                      onPressed: () => _cleanupInvites(context, repository, groupId),
+                      icon: const Icon(Icons.cleaning_services_outlined),
+                      label: const Text('Clean expired invites'),
+                    ),
                   ],
                 ),
               const Divider(height: 32),
@@ -486,6 +491,19 @@ Future<void> _addManual(BuildContext context, GroupRepository repository, String
     try { await repository.addManualMember(groupId: groupId, displayName: value); } catch (error) { _showError(context, error); }
   }
   controller.dispose();
+}
+
+Future<void> _cleanupInvites(BuildContext context, GroupRepository repository, String groupId) async {
+  try {
+    final count = await repository.cleanupExpiredInvitations(groupId);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Removed ' + count.toString() + ' expired invitations.')),
+      );
+    }
+  } catch (error) {
+    _showError(context, error);
+  }
 }
 
 Future<void> _invite(BuildContext context, GroupRepository repository, String groupId) async {
