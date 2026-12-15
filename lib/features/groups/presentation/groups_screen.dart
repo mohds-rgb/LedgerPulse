@@ -387,13 +387,13 @@ class GroupDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: myRole == null ? null : () => _submitExpense(context, repository, groupId, members, uid, currencyCode, minorUnitScale),
+                onPressed: myRole == null ? null : () => _submitExpense(context, repository, groupId, members, uid, currencyCode, minorUnitScale, isManager),
                 icon: const Icon(Icons.add_card),
                 label: const Text('Submit expense for approval'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: myRole == null || members.length < 2 ? null : () => _submitSettlement(context, repository, groupId, members, uid, currencyCode, minorUnitScale),
+                onPressed: myRole == null || members.length < 2 ? null : () => _submitSettlement(context, repository, groupId, members, uid, currencyCode, minorUnitScale, isManager),
                 icon: const Icon(Icons.payments_outlined),
                 label: const Text('Submit settlement for approval'),
               ),
@@ -546,7 +546,8 @@ Future<void> _invite(BuildContext context, GroupRepository repository, String gr
   controller.dispose();
 }
 
-Future<void> _submitExpense(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
+Future<void> _submitExpense(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale, bool isManager) async {
+  var payerId = uid;
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final splitControllers = <String, TextEditingController>{
@@ -564,6 +565,16 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
             children: [
               TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
               TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+              if (isManager)
+                DropdownButtonFormField<String>(
+                  value: payerId,
+                  decoration: const InputDecoration(labelText: 'Paid by'),
+                  items: members.map((member) => DropdownMenuItem(
+                    value: member.id,
+                    child: Text(member.data()['displayName'] as String? ?? 'Member'),
+                  )).toList(),
+                  onChanged: (value) { if (value != null) setState(() => payerId = value); },
+                ),
               const SizedBox(height: 8),
               DropdownButtonFormField<bool>(
                 value: equalSplit,
@@ -631,6 +642,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
         description: descriptionController.text,
         participantIds: members.map((member) => member.id).toList(),
         exactSplitAmounts: splits,
+        payerMemberId: payerId,
       );
     } catch (error) {
       _showError(context, error);
@@ -643,10 +655,11 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
   }
 }
 
-Future<void> _submitSettlement(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale) async {
+Future<void> _submitSettlement(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale, bool isManager) async {
+  var fromMemberId = uid;
+  var recipient = members.firstWhere((member) => member.id != fromMemberId).id;
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
-  var recipient = members.firstWhere((member) => member.id != uid).id;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -655,10 +668,30 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (isManager)
+              DropdownButtonFormField<String>(
+                value: fromMemberId,
+                decoration: const InputDecoration(labelText: 'Paid by'),
+                items: members.map((member) => DropdownMenuItem(
+                  value: member.id,
+                  child: Text(member.data()['displayName'] as String? ?? 'Member'),
+                )).toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() {
+                    fromMemberId = value;
+                    if (recipient == fromMemberId) {
+                      recipient = members.firstWhere((member) => member.id != fromMemberId).id;
+                    }
+                  });
+                },
+              ),
             DropdownButtonFormField<String>(
               value: recipient,
-              decoration: const InputDecoration(labelText: 'Paying to'),
-              items: members.where((member) => member.id != uid).map((member) => DropdownMenuItem(value: member.id, child: Text(member.data()['displayName'] as String? ?? 'Member'))).toList(),
+              decoration: const InputDecoration(labelText: 'Paid to'),
+              items: members.where((member) => member.id != fromMemberId).map((member) => DropdownMenuItem(
+                value: member.id,
+                child: Text(member.data()['displayName'] as String? ?? 'Member'),
+              )).toList(),
               onChanged: (value) { if (value != null) setState(() => recipient = value); },
             ),
             TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
@@ -680,7 +713,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
         groupId: groupId,
         amountMinor: amount,
         currencyCode: currencyCode,
-        fromMemberId: uid,
+        fromMemberId: fromMemberId,
         toMemberId: recipient,
         description: descriptionController.text,
       );
