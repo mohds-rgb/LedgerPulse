@@ -265,6 +265,47 @@ class GroupRepository {
         throw StateError('This proposal has already been processed.');
       }
       if (approve) {
+        final amount = data['amountMinor'];
+        if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) {
+          throw StateError('The proposal amount is outside the safe integer range.');
+        }
+        if (data['type'] == 'expense') {
+          final payerId = data['paidByMemberId'];
+          final rawSplits = data['splitAmounts'];
+          if (payerId != data['createdBy'] || rawSplits is! Map) {
+            throw StateError('Expense proposal payer or split data is invalid.');
+          }
+          final splits = <String, int>{};
+          for (final item in rawSplits.entries) {
+            if (item.key is! String || item.value is! int || (item.value as int) < 0) {
+              throw StateError('Expense split contains an invalid member or amount.');
+            }
+            splits[item.key as String] = item.value as int;
+          }
+          GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
+          final ids = <String>{payerId as String, ...splits.keys};
+          for (final id in ids) {
+            final member = await transaction.get(groupRef.collection('members').doc(id));
+            if (!member.exists || member.data()?['status'] != 'active') {
+              throw StateError('An expense participant is no longer an active group member.');
+            }
+          }
+        } else if (data['type'] == 'settlement') {
+          final fromId = data['fromMemberId'];
+          final toId = data['toMemberId'];
+          if (fromId != data['createdBy'] || fromId is! String ||
+              toId is! String || fromId == toId) {
+            throw StateError('Settlement participants are invalid.');
+          }
+          for (final id in [fromId, toId]) {
+            final member = await transaction.get(groupRef.collection('members').doc(id));
+            if (!member.exists || member.data()?['status'] != 'active') {
+              throw StateError('A settlement participant is no longer an active group member.');
+            }
+          }
+        } else {
+          throw StateError('Unsupported proposal type.');
+        }
         final entryRef = groupRef.collection('approvedEntries').doc(_uuid.v4());
         final entry = <String, dynamic>{
           'type': data['type'],
