@@ -350,7 +350,7 @@ class GroupDetailScreen extends ConsumerWidget {
                     final memberId = data['memberId'];
                     final amount = data['balanceMinor'];
                     if (memberId is! String || memberId != document.id ||
-                        amount is! int || amount.abs() > GroupSplitCalculator.maxSafeMinor) {
+                        amount is! int || amount < -GroupSplitCalculator.maxSafeMinor || amount > GroupSplitCalculator.maxSafeMinor) {
                       return const Text('Balance data needs review before it can be displayed.');
                     }
                     balances[memberId] = amount;
