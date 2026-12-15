@@ -12,6 +12,7 @@
 - Remote currency payloads validate the code, names, symbol, precision, and metadata fields. Remote rates validate UUID identity, currency-code shape, positive numerator/denominator, source, and timestamps.
 - Currency/rate cloud events are append-only upserts. Firestore Rules and cloud archive validation reject delete operations for these entity types.
 - Exchange-rate rows are inserted without conflict-update semantics, so a later event cannot silently rewrite an existing rate UUID.
+- Transfer rate snapshots are cross-checked against a synchronized manual-rate record whenever either side arrives; when currency scales are available, exact destination-amount arithmetic is also checked.
 - Accounts and budgets created locally must reference an active currency already present in the ledger.
 - Remote replay remains compatible with older v38 transfer events that may precede custom-currency metadata. If a transfer arrives before a custom currency definition, the immutable amounts and rate snapshot are retained; when the missing currency metadata arrives, affected cross-currency transfers are revalidated using exact integer arithmetic.
 - Cloud event archives accept the new event types and validate their entity identifiers and allowed operations.
