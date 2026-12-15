@@ -262,9 +262,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid]
         && request.resource.data.activeMemberCount == 1
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 80
+        && validGroupDisplayName(request.resource.data.name)
         && request.resource.data.currencyCode is string
         && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
         && request.resource.data.minorUnitScale is int
@@ -280,9 +278,7 @@ service cloud.firestore {
       allow update: if groupManager(groupId)
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'memberUids', 'activeMemberCount', 'lastMemberChangeId', 'updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 80
+        && validGroupDisplayName(request.resource.data.name)
         && request.resource.data.memberUids is list
         && request.resource.data.memberUids.size() <= 50
         && request.resource.data.activeMemberCount is int
