@@ -8,6 +8,7 @@
 - Initial cloud snapshots enqueue custom currency definitions first, then manual rates, then accounts, budgets, and ledger records.
 - Existing linked ledgers are backfilled with missing currency/rate metadata events even when their initial snapshot was already marked complete by an older build.
 - The six built-in currencies remain deterministic local seeds and are not overwritten by cloud currency events.
+- Currency definitions are immutable by code; in particular, synchronized metadata cannot silently change a currency's minor-unit precision and reinterpret historical amounts.
 - Remote currency payloads validate the code, names, symbol, precision, and metadata fields. Remote rates validate UUID identity, currency-code shape, positive numerator/denominator, source, and timestamps.
 - Currency/rate cloud events are append-only upserts. Firestore Rules and cloud archive validation reject delete operations for these entity types.
 - Exchange-rate rows are inserted without conflict-update semantics, so a later event cannot silently rewrite an existing rate UUID.
