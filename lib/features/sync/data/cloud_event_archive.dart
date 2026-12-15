@@ -200,8 +200,6 @@ class CloudArchivedEvent {
     'transaction',
     'transfer',
     'transaction_revision',
-    'currency',
-    'exchange_rate',
   };
 
   final String documentId;
@@ -271,97 +269,7 @@ class CloudArchivedEvent {
         parents.contains(eventId) ||
         entityId.isEmpty ||
         !allowedEntityTypes.contains(entityType) ||
-        (entityType == 'currency' && !RegExp(r'^[A-Z]{3}
-        seconds < 0 || nanoseconds < 0 || nanoseconds >= 1000000000) {
-      throw const FormatException('Cloud archive event envelope failed validation.');
-    }
-
-    return CloudArchivedEvent(
-      documentId: documentId,
-      uid: uid,
-      deviceId: deviceId,
-      entityType: entityType,
-      entityId: entityId,
-      operation: operation,
-      baseEventIds: parents,
-      schemaVersion: schemaVersion,
-      clientCreatedAt: clientCreatedAt,
-      payload: _stringMap(rawPayload, 'payload'),
-      serverCreatedAtSeconds: seconds,
-      serverCreatedAtNanoseconds: nanoseconds,
-    );
-  }
-
-  Map<String, dynamic> toFirestorePreview() => {
-        ..._envelopeWithoutServerTime(),
-        'serverCreatedAt': {
-          'seconds': serverCreatedAtSeconds,
-          'nanoseconds': serverCreatedAtNanoseconds,
-        },
-      };
-
-  Map<String, dynamic> toFirestoreData(Object serverTimestamp) => {
-        ..._envelopeWithoutServerTime(),
-        'serverCreatedAt': serverTimestamp,
-      };
-
-  Map<String, dynamic> _envelopeWithoutServerTime() => {
-        'eventId': documentId,
-        'uid': uid,
-        'deviceId': deviceId,
-        'entityType': entityType,
-        'entityId': entityId,
-        'operation': operation,
-        'baseEventIds': baseEventIds,
-        'schemaVersion': schemaVersion,
-        'clientCreatedAt': clientCreatedAt,
-        'payload': payload,
-      };
-
-  Map<String, dynamic> toMap() => {
-        'documentId': documentId,
-        'data': toFirestorePreview(),
-      };
-
-  Map<String, dynamic> comparisonMap() => _envelopeWithoutServerTime();
-}
-
-Map<String, dynamic> _stringMap(Map raw, String label) {
-  final result = <String, dynamic>{};
-  for (final entry in raw.entries) {
-    if (entry.key is! String) {
-      throw FormatException('$label contains a non-string key.');
-    }
-    result[entry.key as String] = entry.value;
-  }
-  return result;
-}
-
-String _requiredString(Map<String, dynamic> map, String key, int maxLength) {
-  final value = map[key];
-  if (value is! String || value.isEmpty || value.length > maxLength) {
-    throw FormatException('Cloud archive field "$key" is invalid.');
-  }
-  return value;
-}
-
-int _requiredInt(Map<String, dynamic> map, String key) {
-  final value = map[key];
-  if (value is! int || value < -0x7FFFFFFFFFFFFFFF - 1 || value > 0x7FFFFFFFFFFFFFFF) {
-    throw FormatException('Cloud archive field "$key" is invalid.');
-  }
-  return value;
-}
-
-bool _isUuidV4(String value) => RegExp(
-      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
-    ).hasMatch(value);
-).hasMatch(entityId)) ||
-        (entityType == 'exchange_rate' && !_isUuidV4(entityId)) ||
-        !{'upsert', 'delete'}.contains(operation) ||
-        ((entityType == 'currency' || entityType == 'exchange_rate') &&
-            operation != 'upsert') ||
-        schemaVersion != 1 ||
+        !{'upsert', 'delete'}.contains(operation) || schemaVersion != 1 ||
         seconds < 0 || nanoseconds < 0 || nanoseconds >= 1000000000) {
       throw const FormatException('Cloud archive event envelope failed validation.');
     }
