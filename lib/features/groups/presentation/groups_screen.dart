@@ -623,13 +623,18 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
           memberIds: members.map((member) => member.id),
         );
       } else {
-        splits = {
-          for (final member in members)
-            member.id: parseAmountToMinor(
-              splitControllers[member.id]!.text,
-              decimalDigits: scale,
-            ) ?? (throw ArgumentError('Enter a valid share for every member.')),
-        };
+        final exactShares = <String, int>{};
+        for (final member in members) {
+          final share = parseAmountToMinor(
+            splitControllers[member.id]!.text,
+            decimalDigits: scale,
+          );
+          if (share == null) {
+            throw ArgumentError('Enter a valid share for every member.');
+          }
+          exactShares[member.id] = share;
+        }
+        splits = exactShares;
         GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
       }
       if (!splits.containsKey(uid)) {
