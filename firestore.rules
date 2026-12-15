@@ -201,6 +201,7 @@ service cloud.firestore {
         && resource.data.memberUids.hasAny([request.auth.uid]);
 
       allow create: if signedInVerified()
+        && isUuidV4(groupId)
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'memberUids', 'activeMemberCount', 'name', 'currencyCode',
           'minorUnitScale', 'status', 'createdAt', 'updatedAt'
@@ -347,7 +348,7 @@ service cloud.firestore {
           && request.resource.data.role == 'member'
           && request.resource.data.status == 'active'
           && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.invitationId is string
+          && isUuidV4(request.resource.data.invitationId)
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
