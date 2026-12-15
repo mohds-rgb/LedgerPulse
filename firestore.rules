@@ -223,7 +223,10 @@ service cloud.firestore {
         && request.resource.data.minorUnitScale <= 6
         && request.resource.data.status == 'active'
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && getAfter(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(groupMemberPath(groupId, request.auth.uid)).data.role == 'owner'
+        && getAfter(groupMemberPath(groupId, request.auth.uid)).data.status == 'active';
 
       allow update: if groupManager(groupId)
         && request.resource.data.diff(resource.data).affectedKeys()
