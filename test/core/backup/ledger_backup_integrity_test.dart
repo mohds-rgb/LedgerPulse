@@ -178,6 +178,14 @@ void main() {
     expect(backup.transactionCount, 1);
   });
 
+  test('rejects current backups that omit referenced currency metadata', () {
+    final invalid = _backup()..['currencies'] = [];
+    expect(
+      () => LedgerBackup.fromMap(invalid),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('keeps legacy v2 backups importable without currency metadata', () {
     final legacy = _backup()
       ..['formatVersion'] = 2
