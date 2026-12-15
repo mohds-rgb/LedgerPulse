@@ -231,7 +231,12 @@ class GroupDetailScreen extends ConsumerWidget {
           if (memberSnapshot.hasError) return const Center(child: Text('Group members are unavailable.'));
           if (!memberSnapshot.hasData) return const Center(child: CircularProgressIndicator());
           final members = memberSnapshot.data!.docs;
-          final memberMap = {for (final doc in members) doc.id: doc.data()};
+          final memberMap = <String, Map<String, dynamic>>{};
+          for (final doc in members) {
+            memberMap[doc.id] = doc.data();
+            final linkedId = doc.data()['linkedMemberId'];
+            if (linkedId is String) memberMap[linkedId] = doc.data();
+          }
           final myRole = memberMap[uid]?['role'];
           final isManager = myRole == 'owner' || myRole == 'admin';
           return ListView(
@@ -248,16 +253,24 @@ class GroupDetailScreen extends ConsumerWidget {
                   subtitle: Text((manual ? 'Manual member' : 'LedgerPulse account') + ' · ' + (data['role'] as String? ?? 'member')),
                   trailing: isManager && data['role'] != 'owner'
                       ? PopupMenuButton<String>(
-                          onSelected: (action) => _manageMember(
-                            context,
-                            repository,
-                            groupId,
-                            doc.id,
-                            data['role'] as String? ?? 'member',
-                            action,
-                            myRole == 'owner',
-                          ),
+                          onSelected: (action) {
+                            if (action == 'link') {
+                              _invite(context, repository, groupId, targetManualMemberId: doc.id);
+                            } else {
+                              _manageMember(
+                                context,
+                                repository,
+                                groupId,
+                                doc.id,
+                                data['role'] as String? ?? 'member',
+                                action,
+                                myRole == 'owner',
+                              );
+                            }
+                          },
                           itemBuilder: (context) => [
+                            if (manual)
+                              const PopupMenuItem(value: 'link', child: Text('Link to verified account')),
                             if (myRole == 'owner' && data['role'] != 'admin')
                               const PopupMenuItem(value: 'promote', child: Text('Make admin')),
                             if (myRole == 'owner' && data['role'] == 'admin')
@@ -489,13 +502,23 @@ Future<void> _cleanupInvites(BuildContext context, GroupRepository repository, S
   }
 }
 
-Future<void> _invite(BuildContext context, GroupRepository repository, String groupId) async {
+Future<void> _invite(
+  BuildContext context,
+  GroupRepository repository,
+  String groupId, {
+  String? targetManualMemberId,
+}) async {
   final controller = TextEditingController();
   final email = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Invite LedgerPulse account'),
-      content: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Verified account email')),
+      title: Text(targetManualMemberId == null ? 'Invite LedgerPulse account' : 'Link manual participant'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        keyboardType: TextInputType.emailAddress,
+        decoration: const InputDecoration(labelText: 'Verified account email'),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Create invitation')),
@@ -504,18 +527,29 @@ Future<void> _invite(BuildContext context, GroupRepository repository, String gr
   );
   if (email != null) {
     try {
-      final inviteId = await repository.createInvitation(groupId: groupId, inviteeEmail: email);
+      final inviteId = await repository.createInvitation(
+        groupId: groupId,
+        inviteeEmail: email,
+        targetManualMemberId: targetManualMemberId,
+      );
       if (context.mounted) {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Invitation created'),
-            content: SelectableText('Share privately:\nGroup ID: ' + groupId + '\nInvitation ID: ' + inviteId + '\nThe invitation is restricted to the specified email and expires in 7 days.'),
+            content: SelectableText(
+              (targetManualMemberId == null ? 'Invite the account to join' : 'Link the existing manual participant to the account') +
+              '. Share privately:\nGroup ID: ' + groupId +
+              '\nInvitation ID: ' + inviteId +
+              '\nThe invitation is restricted to the specified verified email and expires in 7 days.',
+            ),
             actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
           ),
         );
       }
-    } catch (error) { _showError(context, error); }
+    } catch (error) {
+      _showError(context, error);
+    }
   }
   controller.dispose();
 }
