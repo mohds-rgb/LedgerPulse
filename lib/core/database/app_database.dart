@@ -1064,9 +1064,6 @@ class AppDatabase extends _$AppDatabase {
         if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
           throw FormatException('Remote account currency is invalid.');
         }
-        if (await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull() == null) {
-          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
-        }
         await into(financialAccounts).insertOnConflictUpdate(
           FinancialAccountsCompanion.insert(
             id: entityId,
@@ -1102,9 +1099,6 @@ class AppDatabase extends _$AppDatabase {
         final currency = _requiredSyncString(payload, 'currencyCode', maxLength: 3);
         if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
           throw FormatException('Remote budget currency is invalid.');
-        }
-        if (await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull() == null) {
-          throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
         }
         await into(budgets).insertOnConflictUpdate(
           BudgetsCompanion.insert(
@@ -1214,18 +1208,21 @@ class AppDatabase extends _$AppDatabase {
           }
           final base = await (select(currencies)..where((c) => c.code.equals(sourceCurrency))).getSingleOrNull();
           final quote = await (select(currencies)..where((c) => c.code.equals(destinationCurrency))).getSingleOrNull();
-          if (base == null || quote == null) {
-            throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: '$sourceCurrency/$destinationCurrency');
-          }
-          final expected = ExchangeRateMath.convertMinor(
-            amountMinor: sourceAmount,
-            baseScale: base.minorUnitScale,
-            quoteScale: quote.minorUnitScale,
-            numerator: _requiredPositiveSyncInt(out, 'exchangeRateNumerator'),
-            denominator: _requiredPositiveSyncInt(out, 'exchangeRateDenominator'),
-          );
-          if (expected != destinationAmount) {
-            throw FormatException('Cross-currency transfer destination amount does not match its immutable rate snapshot.');
+          // Older v38 transfer events may predate currency-metadata sync.
+          // Preserve their immutable source/destination amounts when metadata
+          // is not present yet; validate the exact conversion whenever both
+          // currency definitions are available locally.
+          if (base != null && quote != null) {
+            final expected = ExchangeRateMath.convertMinor(
+              amountMinor: sourceAmount,
+              baseScale: base.minorUnitScale,
+              quoteScale: quote.minorUnitScale,
+              numerator: _requiredPositiveSyncInt(out, 'exchangeRateNumerator'),
+              denominator: _requiredPositiveSyncInt(out, 'exchangeRateDenominator'),
+            );
+            if (expected != destinationAmount) {
+              throw FormatException('Cross-currency transfer destination amount does not match its immutable rate snapshot.');
+            }
           }
         }
         for (final row in rows) {
@@ -1278,9 +1275,6 @@ class AppDatabase extends _$AppDatabase {
     final currency = _requiredSyncString(row, 'currencyCode', maxLength: 3);
     if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
       throw FormatException('Remote transaction currency is invalid.');
-    }
-    if (await (select(currencies)..where((item) => item.code.equals(currency))).getSingleOrNull() == null) {
-      throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: currency);
     }
     final accountId = row['accountId'] as String?;
     if (accountId != null) {
