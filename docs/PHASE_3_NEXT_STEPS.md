@@ -1,15 +1,35 @@
-# Phase 3 — Next implementation batches
+# Phase 3 — Source closure and verification boundary
 
-1. **Cross-currency transfer foundation (v38):** completed at source level. A transfer now stores source and destination minor-unit amounts plus an immutable rational rate snapshot (rate ID, numerator, denominator, source, and effective timestamp) on both linked ledger rows. Same-currency transfers retain equal amounts and no rate snapshot. The conversion uses the currency-specific scales and deterministic half-up integer arithmetic.
-2. **Currency/rate sync (next):** add currency and exchange-rate event serialization, validation, dependency ordering, Firestore rules, bootstrap ordering, and cloud archive restore support before claiming custom metadata/rates sync across devices. Cross-currency transfer events carry their complete rate snapshot and validate the converted destination amount.
-3. **Backup and migration hardening:** expand validation and migration coverage for custom currencies and rate history, including invalid references and duplicate rate IDs.
-4. **Advanced verification milestone:** at the previously agreed point, run Drift code generation, Flutter analyze/tests, emulator checks, and a Debug APK build.
+## Source implementation status
 
-## v38 scope and limitations
+1. **Currency foundation (Batch 1):** completed. Currency metadata, built-in seeds, manual rational exchange rates, exact integer conversion, precision-aware formatting, schema v10 migration, and local backup format v3 are implemented.
+2. **Currency-aware UI and forms (Batch 2):** completed at source level. Account/budget currency selection, precision-aware entry and formatting, and the Currencies & Exchange Rates screen are implemented.
+3. **Cross-currency transfers (Batch 3 / v38):** completed at source level. Linked transfer rows preserve source/destination amounts and an immutable rational rate snapshot. Schema v11 adds nullable snapshot fields without rewriting historical rows.
+4. **Currency/rate synchronization and archive support (Batch 4):** completed at source level. Custom currency and manual-rate events are durably queued, ordered in initial snapshots, replayed remotely, included in cloud archives, and permitted by Firestore Rules. Existing linked ledgers receive a metadata backfill.
+5. **Backup integrity hardening:** completed at source level. Current backups validate currency references, UUID rate identifiers, rational values, and the link between each cross-currency transfer snapshot and its referenced manual rate record. Legacy v2 backups remain supported.
 
-- Database schema version: 11; the v10-to-v11 migration adds nullable exchange-rate snapshot columns to existing transaction rows. Existing rows remain unchanged.
-- A cross-currency transfer requires an explicitly selected manual rate whose base/quote direction matches the source/destination accounts and whose effective timestamp is not later than the transfer timestamp.
-- The destination amount is calculated using `ExchangeRateMath.convertMinor`; no floating-point arithmetic or automatic rate lookup is used.
-- The rate snapshot is copied to both transfer rows and included in backup and transfer sync payload serialization.
-- Custom currency/rate metadata synchronization is not implemented in this batch. The cross-currency transfer sync event therefore depends on both currency definitions being present on the receiving device. Built-in currency definitions are seeded locally; custom currencies require the next sync batch.
-- Flutter/Dart code generation, analyze, tests, emulator validation, and APK build remain deferred. Source-level changes must not be described as runtime-verified.
+## Important compatibility behavior
+
+- The six built-in currencies (USD, SYP, EUR, TRY, JPY, BHD) are seeded deterministically on each installation and are not overwritten by cloud events.
+- Custom currency definitions are queued before rates and ledger records in a fresh initial snapshot.
+- Existing ledgers linked by older builds receive any missing custom currency/rate metadata events even when their initial snapshot was already marked complete.
+- Older v38 cross-currency transfer events can be replayed before custom-currency metadata arrives. Their stored amounts and rate snapshots are retained, then revalidated when the missing currency definitions arrive.
+- Exchange-rate records are immutable by UUID. A new rate is a new record; an existing rate identifier is never silently rewritten.
+- No automatic rates, floating-point monetary calculations, or historical revaluation were introduced.
+
+## Verification milestone — still pending
+
+The following work remains intentionally deferred to the advanced verification stage:
+
+1. Install/resolve the Flutter and Dart toolchain.
+2. Generate Drift sources with `dart run build_runner build --delete-conflicting-outputs`.
+3. Run `flutter analyze` and the complete `flutter test` suite; fix any compile, lint, or test failures.
+4. Validate Firestore Rules and synchronization using the Firebase Emulator or an approved test Firebase project.
+5. Exercise a multi-device scenario covering custom currency creation, manual rate sync, cross-currency transfer replay, conflict handling, and cloud archive export/restore.
+6. Build and inspect the Debug APK under the previously approved application ID.
+
+The repository currently does not include `lib/core/database/app_database.g.dart`; code generation is therefore required before analysis/tests. These steps are not represented as completed.
+
+## Phase 3 status
+
+**Phase 3 source implementation is complete. Operational verification remains pending.** Phase 4 must not begin until the owner approves the transition after the verification boundary is addressed.
