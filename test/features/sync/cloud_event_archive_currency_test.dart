@@ -60,6 +60,35 @@ void main() {
     );
   });
 
+  test('cloud archives reject events that redefine built-in currencies', () {
+    final archive = CloudEventArchive(
+      uid: 'ledgerpulse-test-user',
+      exportedAtUtc: '2026-01-01T00:00:00.000Z',
+      events: [
+        _event(
+          id: _currencyEventId,
+          entityType: 'currency',
+          entityId: 'USD',
+          timestamp: 10,
+          payload: const {
+            'code': 'USD',
+            'name': 'US Dollar',
+            'localizedName': 'الدولار الأمريكي',
+            'symbol': r'$',
+            'minorUnitScale': 2,
+            'isActive': true,
+            'displayOrder': 1,
+            'createdAt': 1700000000000,
+          },
+        ),
+      ],
+    );
+    expect(
+      () => CloudEventArchive.fromJson(archive.toJson(pretty: false)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('cloud archives accept and preserve currency metadata before rates', () {
     final archive = CloudEventArchive(
       uid: 'ledgerpulse-test-user',
