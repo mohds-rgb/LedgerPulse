@@ -23,6 +23,9 @@ The project is being developed with an emphasis on reliable financial data handl
 - **Manual exchange rates:** represent rates as rational numerator/denominator values, with their direction and effective time recorded.
 - **Cross-currency transfers:** record transfers using a deliberately selected rate and preserve the applied rate and converted amount with the linked ledger entries.
 - **Currency and rate synchronization:** synchronize custom currency definitions and manual rate history through durable, validated cloud events and cloud archives.
+- **Shared groups:** create private groups with manual participants and verified account invitations, with owner/admin/member permissions.
+- **Expense splits and settlements:** support deterministic equal splits, exact custom allocations, pending approvals, immutable approved entries, and group balance calculations.
+- **Group security:** keep shared group records separate from each user's private ledger; enforce membership and role checks in Firestore Rules.
 - **Local data and synchronization:** use a local database and a durable outbox-based synchronization design.
 
 Feature availability and completeness may change as development and verification continue.
@@ -59,7 +62,7 @@ Free-tier quotas and provider limitations still apply. Any move to a paid servic
 
 ## Current development status
 
-The project has progressed through its foundational application, local-data, synchronization, and currency work. Phase 3 currency functionality—including manual rates, cross-currency transfers, custom currency/rate synchronization, and backup integrity checks—is complete at source level. Runtime verification remains deferred to the dedicated advanced verification stage.
+The project has progressed through its foundational application, local-data, synchronization, currency, and shared-groups work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md) for the detailed permission model and residual risks.
 
 The following verification work is intentionally deferred to a dedicated later stage:
 
