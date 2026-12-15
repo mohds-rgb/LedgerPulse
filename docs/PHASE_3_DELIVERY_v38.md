@@ -17,3 +17,7 @@
 - Source and ZIP structural checks only.
 - Flutter analyze, Drift generation, tests, Firebase Emulator checks, and APK build were not run (deferred per project decision).
 - Currency and manual-rate metadata sync is not included yet; custom currencies must exist on the receiving device before a cross-currency transfer event can be applied.
+
+## Follow-up
+
+Currency and manual-rate metadata synchronization, cloud archive compatibility, and backup integrity hardening were implemented in Phase 3 Batch 4. See `docs/PHASE_3_BATCH_4_DELIVERY.md`. Runtime verification remains deferred.
