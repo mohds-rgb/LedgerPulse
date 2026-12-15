@@ -448,6 +448,7 @@ service cloud.firestore {
               && request.resource.data.splitAmounts is map
               && request.resource.data.splitAmounts.size() > 0
               && request.resource.data.splitAmounts.size() <= 50
+              && request.resource.data.splitAmounts.keys().hasAny([request.resource.data.paidByMemberId])
             : request.resource.data.fromMemberId is string
               && (request.resource.data.fromMemberId == request.auth.uid || groupManager(groupId))
               && request.resource.data.toMemberId is string
@@ -497,6 +498,7 @@ service cloud.firestore {
               && request.resource.data.splitAmounts is map
               && request.resource.data.splitAmounts.size() > 0
               && request.resource.data.splitAmounts.size() <= 50
+              && request.resource.data.splitAmounts.keys().hasAny([request.resource.data.paidByMemberId])
             : getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.fromMemberId == request.resource.data.fromMemberId
               && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.toMemberId == request.resource.data.toMemberId
               && request.resource.data.fromMemberId is string
