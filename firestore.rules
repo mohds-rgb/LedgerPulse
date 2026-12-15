@@ -233,6 +233,7 @@ service cloud.firestore {
         && request.resource.data.memberUids.size() <= 50
         && request.resource.data.updatedAt == request.time
         || (signedInVerified()
+          && resource.data.status == 'active'
           && request.auth.uid != resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['memberUids', 'updatedAt'])
@@ -285,7 +286,15 @@ service cloud.firestore {
         ) || (
           signedInVerified()
           && memberId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'displayName', 'invitationId', 'memberKind', 'role', 'status',
+            'createdBy', 'createdAt'
+          ])
           && request.resource.data.uid == request.auth.uid
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 80
+          && request.resource.data.createdAt == request.time
           && request.resource.data.memberKind == 'account'
           && request.resource.data.role == 'member'
           && request.resource.data.status == 'active'
@@ -414,7 +423,32 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.approvedEntryId == entryId
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.type == request.resource.data.type
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.amountMinor == request.resource.data.amountMinor
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.currencyCode == request.resource.data.currencyCode
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.description == request.resource.data.description
           && (request.resource.data.type == 'expense'
+            ? getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.paidByMemberId == request.resource.data.paidByMemberId
+              && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.splitAmounts == request.resource.data.splitAmounts
+              && request.resource.data.paidByMemberId is string
+              && request.resource.data.splitAmounts is map
+              && request.resource.data.splitAmounts.size() > 0
+              && request.resource.data.splitAmounts.size() <= 50
+            : getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.fromMemberId == request.resource.data.fromMemberId
+              && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.toMemberId == request.resource.data.toMemberId
+              && request.resource.data.fromMemberId is string
+              && request.resource.data.toMemberId is string
+              && request.resource.data.fromMemberId != request.resource.data.toMemberId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // No other cloud data paths are exposed by this client increment.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
             ? request.resource.data.paidByMemberId is string
               && request.resource.data.splitAmounts is map
               && request.resource.data.splitAmounts.size() > 0
