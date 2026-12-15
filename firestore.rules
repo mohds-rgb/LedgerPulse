@@ -451,7 +451,7 @@ service cloud.firestore {
             : request.resource.data.fromMemberId is string
               && (request.resource.data.fromMemberId == request.auth.uid || groupManager(groupId))
               && request.resource.data.toMemberId is string
-              && request.resource.data.toMemberId != request.auth.uid);
+              && request.resource.data.toMemberId != request.resource.data.fromMemberId);
 
         allow update: if groupManager(groupId)
           && resource.data.status == 'pending'
