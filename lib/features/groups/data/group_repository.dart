@@ -65,8 +65,7 @@ class GroupRepository {
     batch.set(group.collection('members').doc(user.uid), {
       'uid': user.uid,
       'displayName': _displayName(user),
-        'invitationId': invitationId,
-        'memberKind': 'account',
+      'memberKind': 'account',
       'role': 'owner',
       'status': 'active',
       'createdBy': user.uid,
