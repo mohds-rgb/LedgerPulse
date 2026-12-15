@@ -347,6 +347,46 @@ void main() {
     expect(await database.select(database.transactions).get(), hasLength(2));
   });
 
+  test('a later event cannot change a currency minor-unit precision', () async {
+    await database.addCurrency(
+      code: 'CAD',
+      name: 'Canadian Dollar',
+      localizedName: 'الدولار الكندي',
+      symbol: r'$',
+      minorUnitScale: 2,
+    );
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    final localEvent = (await database.loadPendingSyncEvents()).single;
+    await database.markSyncEventUploaded(
+      localEvent.id,
+      serverCreatedAtSeconds: 1700000000,
+      serverCreatedAtNanoseconds: 0,
+    );
+    final localPayload =
+        jsonDecode(localEvent.payloadJson) as Map<String, dynamic>;
+    final alteredPayload = Map<String, dynamic>.from(localPayload)
+      ..['minorUnitScale'] = 0;
+
+    await expectLater(
+      database.applyRemoteSyncEvent(
+        event: _event(
+          eventId: _currencyEventId,
+          entityType: 'currency',
+          entityId: 'CAD',
+          baseEventIds: [localEvent.id],
+          clientCreatedAt: localEvent.createdAt + 1,
+          payload: alteredPayload,
+        ),
+        serverCreatedAtSeconds: 1700000001,
+        serverCreatedAtNanoseconds: 0,
+      ),
+      throwsA(anything),
+    );
+
+    expect((await database.getCurrency('CAD')).minorUnitScale, 2);
+    expect((await database.getSyncProfile())?.remoteCursorSeconds, isNull);
+  });
+
   test('a later event cannot rewrite an existing manual exchange-rate record',
       () async {
     await database.claimSyncIdentity('ledgerpulse-test-user');
