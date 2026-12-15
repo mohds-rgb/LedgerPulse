@@ -195,21 +195,22 @@ service cloud.firestore {
     }
 
     function balanceEntryIncludesMember(groupId, memberId, entryId) {
+      let entry = getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data;
+      let proposal = getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(entry.proposalId)).data;
       return isUuidV4(entryId)
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.createdBy == request.auth.uid
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.createdAt == request.time
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId is string
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.status == 'approved'
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.approvedEntryId == entryId
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.decidedBy == request.auth.uid
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.decidedAt == request.time
+        && entry.createdBy == request.auth.uid
+        && entry.createdAt == request.time
+        && entry.proposalId is string
+        && proposal.status == 'approved'
+        && proposal.approvedEntryId == entryId
+        && proposal.decidedBy == request.auth.uid
+        && proposal.decidedAt == request.time
         && (
-          (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.type == 'expense'
-            && (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.paidByMemberId == memberId
-              || getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.splitAmounts.keys().hasAny([memberId])))
-          || (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.type == 'settlement'
-            && (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.fromMemberId == memberId
-              || getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.toMemberId == memberId))
+          (entry.type == 'expense'
+            && (entry.paidByMemberId == memberId
+              || entry.splitAmounts.keys().hasAny([memberId])))
+          || (entry.type == 'settlement'
+            && (entry.fromMemberId == memberId || entry.toMemberId == memberId))
         );
     }
 
