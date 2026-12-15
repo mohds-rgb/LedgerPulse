@@ -197,7 +197,12 @@ service cloud.firestore {
     function balanceEntryIncludesMember(groupId, memberId, entryId) {
       return isUuidV4(entryId)
         && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId is string
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.approvedEntryId == entryId
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.decidedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.proposalId)).data.decidedAt == request.time
         && (
           (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.type == 'expense'
             && (getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.paidByMemberId == memberId
@@ -207,6 +212,7 @@ service cloud.firestore {
               || getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(entryId)).data.toMemberId == memberId))
         );
     }
+
 
     match /groups/{groupId} {
       allow get, list: if activeGroupMember(groupId)
