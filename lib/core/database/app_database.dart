@@ -1603,6 +1603,10 @@ class AppDatabase extends _$AppDatabase {
     final id = const Uuid().v4();
     final createdAt = DateTime.now().millisecondsSinceEpoch;
     await transaction(() async {
+      final currencyRow = await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull();
+      if (currencyRow == null || !currencyRow.isActive) {
+        throw StateError('Select an active currency that exists in this ledger.');
+      }
       await into(financialAccounts).insert(FinancialAccountsCompanion.insert(
         id: id,
         name: normalizedName,
@@ -1682,6 +1686,10 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = const Uuid().v4();
     await transaction(() async {
+      final currencyRow = await (select(currencies)..where((row) => row.code.equals(currency))).getSingleOrNull();
+      if (currencyRow == null || !currencyRow.isActive) {
+        throw StateError('Select an active currency that exists in this ledger.');
+      }
       await into(budgets).insert(BudgetsCompanion.insert(
         id: id,
         name: normalizedName,
