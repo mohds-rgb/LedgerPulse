@@ -405,23 +405,25 @@ class LedgerBackup {
     for (final pair in transferGroups.values) {
       final from = pair.singleWhere((row) => row['type'] == 'transfer_out');
       final to = pair.singleWhere((row) => row['type'] == 'transfer_in');
-      if (from['currencyCode'] != to['currencyCode']) {
-        final rateId = from['exchangeRateId'] as String?;
-        final rate = rateId == null ? null : ratesById[rateId];
-        if (rate == null) {
-          _invalid('A cross-currency transfer references a missing manual exchange-rate record.');
-        }
-        if (rate!['baseCurrencyCode'] != from['currencyCode'] ||
-            rate['quoteCurrencyCode'] != to['currencyCode'] ||
-            rate['numerator'] != from['exchangeRateNumerator'] ||
-            rate['denominator'] != from['exchangeRateDenominator'] ||
-            rate['source'] != from['exchangeRateSource'] ||
-            rate['effectiveAt'] != from['exchangeRateEffectiveAt']) {
-          _invalid('A transfer rate snapshot does not match its referenced immutable rate record.');
-        }
-        if (currencyScales.containsKey(from['currencyCode']) &&
-            currencyScales.containsKey(to['currencyCode'])) {
-          final expected = ExchangeRateMath.convertMinor(
+      if (from['currencyCode'] == to['currencyCode']) continue;
+
+      final rateId = from['exchangeRateId'] as String?;
+      final rate = rateId == null ? null : ratesById[rateId];
+      if (rate == null) {
+        _invalid('A cross-currency transfer references a missing manual exchange-rate record.');
+      }
+      if (rate!['baseCurrencyCode'] != from['currencyCode'] ||
+          rate['quoteCurrencyCode'] != to['currencyCode'] ||
+          rate['numerator'] != from['exchangeRateNumerator'] ||
+          rate['denominator'] != from['exchangeRateDenominator'] ||
+          rate['source'] != from['exchangeRateSource'] ||
+          rate['effectiveAt'] != from['exchangeRateEffectiveAt']) {
+        _invalid('A transfer rate snapshot does not match its referenced immutable rate record.');
+      }
+
+      if (currencyScales.containsKey(from['currencyCode']) &&
+          currencyScales.containsKey(to['currencyCode'])) {
+        final expected = ExchangeRateMath.convertMinor(
           amountMinor: from['amountMinor'] as int,
           baseScale: currencyScales[from['currencyCode']]!,
           quoteScale: currencyScales[to['currencyCode']]!,
