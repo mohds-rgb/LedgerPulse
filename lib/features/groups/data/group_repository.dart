@@ -308,6 +308,9 @@ class GroupRepository {
             splits[item.key as String] = item.value as int;
           }
           GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
+          if (!splits.containsKey(payerId)) {
+            throw StateError('The payer must have an explicit split allocation.');
+          }
           final ids = <String>{payerId as String, ...splits.keys};
           for (final id in ids) {
             final member = await transaction.get(groupRef.collection('members').doc(id));
