@@ -184,9 +184,13 @@ class AppDatabase extends _$AppDatabase {
   Future<void> addCurrency({required String code, required String name,
     required String localizedName, required String symbol, required int minorUnitScale}) async {
     final normalized = code.trim().toUpperCase();
-    if (!RegExp(r'^[A-Z]{3}$').hasMatch(normalized) || name.trim().isEmpty ||
-        localizedName.trim().isEmpty || symbol.trim().isEmpty || minorUnitScale < 0 || minorUnitScale > 6) {
-      throw ArgumentError('Currency details or minor-unit precision are invalid.');
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(normalized) ||
+        const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(normalized) ||
+        name.trim().isEmpty || name.trim().length > 80 ||
+        localizedName.trim().isEmpty || localizedName.trim().length > 80 ||
+        symbol.trim().isEmpty || symbol.trim().length > 12 ||
+        minorUnitScale < 0 || minorUnitScale > 6) {
+      throw ArgumentError('Currency details, reserved codes, or minor-unit precision are invalid.');
     }
     await transaction(() async {
       await into(currencies).insert(CurrenciesCompanion.insert(
@@ -215,9 +219,11 @@ class AppDatabase extends _$AppDatabase {
         source.trim().isEmpty || source.trim().length > 120) {
       throw ArgumentError('A distinct currency pair, positive rational rate, and source are required.');
     }
-    final known = (await select(currencies).get()).map((c) => c.code).toSet();
+    final known = (await (select(currencies)..where((row) => row.isActive.equals(true))).get())
+        .map((currency) => currency.code)
+        .toSet();
     if (!known.contains(base) || !known.contains(quote)) {
-      throw StateError('Both currencies must exist before recording an exchange rate.');
+      throw StateError('Both currencies must be active before recording an exchange rate.');
     }
     await transaction(() async {
       final id = const Uuid().v4();
