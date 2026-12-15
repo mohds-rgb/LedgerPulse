@@ -425,9 +425,10 @@ service cloud.firestore {
           && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.status == 'linked'
           && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.linkedAccountUid == request.auth.uid
           && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.linkInvitationId == request.resource.data.invitationId
-        )
+        );
 
-        allow update: if groupManager(groupId)
+        allow update: if (
+          groupManager(groupId)
           && resource.data.role != 'owner'
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['role', 'status', 'updatedAt'])
@@ -441,7 +442,26 @@ service cloud.firestore {
             || (getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
               && resource.data.status == 'removed' && request.resource.data.status == 'active'
               && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1))
-          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
+        ) || (
+          signedInVerified()
+          && resource.data.memberKind == 'manual'
+          && resource.data.uid == null
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'linkedAccountUid', 'linkedAt', 'linkInvitationId'])
+          && request.resource.data.status == 'linked'
+          && request.resource.data.linkedAccountUid == request.auth.uid
+          && request.resource.data.linkedAt == request.time
+          && isUuidV4(request.resource.data.linkInvitationId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.linkInvitationId)).data.status == 'accepted'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.linkInvitationId)).data.acceptedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.linkInvitationId)).data.targetManualMemberId == memberId
+          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId == memberId
+          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == request.auth.uid
+        );
 
         allow delete: if false;
       }
