@@ -510,7 +510,7 @@ bool _isSafeDisplayName(String value) {
   return name.isNotEmpty &&
       name.length <= 80 &&
       !name.contains('@') &&
-      RegExp(r'\\d').allMatches(name).length < 7;
+      RegExp(r'\d').allMatches(name).length < 7;
 }
 
 String _displayName(User user) {
