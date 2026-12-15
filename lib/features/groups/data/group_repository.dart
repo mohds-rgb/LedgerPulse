@@ -168,7 +168,8 @@ class GroupRepository {
       transaction.set(memberRef, {
         'uid': user.uid,
         'displayName': _displayName(user),
-      'memberKind': 'account',
+        'invitationId': invitationId,
+        'memberKind': 'account',
         'role': 'member',
         'status': 'active',
         'createdBy': user.uid,
