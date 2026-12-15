@@ -67,4 +67,39 @@ void main() {
       throwsFormatException,
     );
   });
+  group('GroupBalanceCalculator.validateSettlement', () {
+    test('allows a partial settlement within both balances', () {
+      expect(
+        () => GroupBalanceCalculator.validateSettlement(
+          amountMinor: 25,
+          fromBalanceMinor: -60,
+          toBalanceMinor: 40,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('rejects settlement larger than either outstanding side', () {
+      expect(
+        () => GroupBalanceCalculator.validateSettlement(
+          amountMinor: 41,
+          fromBalanceMinor: -60,
+          toBalanceMinor: 40,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects settlement from a non-debtor or to a non-creditor', () {
+      expect(
+        () => GroupBalanceCalculator.validateSettlement(
+          amountMinor: 10,
+          fromBalanceMinor: 5,
+          toBalanceMinor: 40,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
 }
