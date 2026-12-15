@@ -85,6 +85,84 @@ Map<String, dynamic> _backup({
       'budgetAllocations': [],
     };
 
+Map<String, dynamic> _crossCurrencyBackup({
+  bool includeRate = true,
+  bool matchingRateSnapshot = true,
+}) {
+  final backup = _backup();
+  final accounts = backup['accounts'] as List<dynamic>;
+  accounts.add({
+    'id': _otherAccountId,
+    'name': 'Euro',
+    'accountType': 'cash',
+    'currencyCode': 'EUR',
+    'openingBalanceMinor': 0,
+    'createdAt': 1767225600000,
+    'isArchived': false,
+  });
+  final original = Map<String, dynamic>.from(
+    (backup['transactions'] as List).single as Map,
+  );
+  const rateId = '00000000-0000-4000-8000-000000000007';
+  const numerator = 3;
+  const denominator = 2;
+  const source = 'Manual';
+  const effectiveAt = 1767225600000;
+  final snapshotNumerator = matchingRateSnapshot ? numerator : 4;
+  Map<String, dynamic> transferRow({
+    required String id,
+    required String type,
+    required String currency,
+    required String account,
+    required int amount,
+  }) =>
+      {
+        ...original,
+        'id': id,
+        'type': type,
+        'amountMinor': amount,
+        'currencyCode': currency,
+        'accountId': account,
+        'transferId': _transferId,
+        'exchangeRateId': rateId,
+        'exchangeRateNumerator': snapshotNumerator,
+        'exchangeRateDenominator': denominator,
+        'exchangeRateSource': source,
+        'exchangeRateEffectiveAt': effectiveAt,
+      };
+  backup['transactions'] = [
+    transferRow(
+      id: '00000000-0000-4000-8000-000000000008',
+      type: 'transfer_out',
+      currency: 'USD',
+      account: _accountId,
+      amount: 100,
+    ),
+    transferRow(
+      id: '00000000-0000-4000-8000-000000000009',
+      type: 'transfer_in',
+      currency: 'EUR',
+      account: _otherAccountId,
+      amount: 150,
+    ),
+  ];
+  backup['exchangeRates'] = includeRate
+      ? [
+          {
+            'id': rateId,
+            'baseCurrencyCode': 'USD',
+            'quoteCurrencyCode': 'EUR',
+            'numerator': numerator,
+            'denominator': denominator,
+            'source': source,
+            'effectiveAt': effectiveAt,
+            'createdAt': effectiveAt,
+          },
+        ]
+      : [];
+  return backup;
+}
+
 void main() {
   test('rejects transaction currency that differs from its account', () {
     expect(
@@ -109,6 +187,29 @@ void main() {
     final parsed = LedgerBackup.fromMap(legacy);
     expect(parsed.currencies, isEmpty);
     expect(parsed.exchangeRates, isEmpty);
+  });
+
+  test('accepts a cross-currency transfer linked to its exact manual rate', () {
+    expect(
+      () => LedgerBackup.fromMap(_crossCurrencyBackup()),
+      returnsNormally,
+    );
+  });
+
+  test('rejects a cross-currency transfer with a missing rate record', () {
+    expect(
+      () => LedgerBackup.fromMap(_crossCurrencyBackup(includeRate: false)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('rejects a transfer snapshot that differs from its rate record', () {
+    expect(
+      () => LedgerBackup.fromMap(
+        _crossCurrencyBackup(matchingRateSnapshot: false),
+      ),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('rejects duplicate manual exchange-rate IDs', () {
