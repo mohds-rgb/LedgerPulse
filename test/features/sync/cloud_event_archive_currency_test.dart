@@ -12,6 +12,7 @@ CloudArchivedEvent _event({
   required String entityId,
   required Map<String, dynamic> payload,
   required int timestamp,
+  String operation = 'upsert',
 }) =>
     CloudArchivedEvent(
       documentId: id,
@@ -19,7 +20,7 @@ CloudArchivedEvent _event({
       deviceId: _deviceId,
       entityType: entityType,
       entityId: entityId,
-      operation: 'upsert',
+      operation: operation,
       baseEventIds: const [],
       schemaVersion: 1,
       clientCreatedAt: timestamp,
@@ -29,6 +30,36 @@ CloudArchivedEvent _event({
     );
 
 void main() {
+  test('cloud archives reject delete operations for currencies and rates', () {
+    final archive = CloudEventArchive(
+      uid: 'ledgerpulse-test-user',
+      exportedAtUtc: '2026-01-01T00:00:00.000Z',
+      events: [
+        _event(
+          id: _currencyEventId,
+          entityType: 'currency',
+          entityId: 'CAD',
+          timestamp: 10,
+          operation: 'delete',
+          payload: const {
+            'code': 'CAD',
+            'name': 'Canadian Dollar',
+            'localizedName': 'الدولار الكندي',
+            'symbol': r'$',
+            'minorUnitScale': 2,
+            'isActive': true,
+            'displayOrder': 20,
+            'createdAt': 1700000000000,
+          },
+        ),
+      ],
+    );
+    expect(
+      () => CloudEventArchive.fromJson(archive.toJson(pretty: false)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('cloud archives accept and preserve currency metadata before rates', () {
     final archive = CloudEventArchive(
       uid: 'ledgerpulse-test-user',
