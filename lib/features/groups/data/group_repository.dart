@@ -164,6 +164,7 @@ class GroupRepository {
         'status': 'accepted',
         'acceptedBy': user.uid,
         'acceptedAt': FieldValue.serverTimestamp(),
+        'inviteeEmail': FieldValue.delete(),
       });
       transaction.set(memberRef, {
         'uid': user.uid,
@@ -340,6 +341,22 @@ class GroupRepository {
         });
       }
     });
+  }
+
+  Future<int> cleanupExpiredInvitations(String groupId) async {
+    _verifiedUser();
+    final collection = _groups().doc(groupId).collection('invitations');
+    final expired = await collection
+        .where('expiresAt', isLessThanOrEqualTo: Timestamp.now())
+        .limit(100)
+        .get();
+    if (expired.docs.isEmpty) return 0;
+    final batch = _firestore.batch();
+    for (final invitation in expired.docs) {
+      batch.delete(invitation.reference);
+    }
+    await batch.commit();
+    return expired.docs.length;
   }
 
   Future<void> updateMember({
