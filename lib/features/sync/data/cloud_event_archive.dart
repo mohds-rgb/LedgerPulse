@@ -259,6 +259,7 @@ class CloudArchivedEvent {
     if (rawPayload is! Map) {
       throw const FormatException('Cloud archive event payload is invalid.');
     }
+    final payload = _stringMap(rawPayload, 'payload');
     final timestamp = envelope['serverCreatedAt'];
     if (timestamp is! Map) {
       throw const FormatException('Cloud archive event timestamp is invalid.');
@@ -274,7 +275,9 @@ class CloudArchivedEvent {
         (entityType == 'currency' &&
             (!RegExp(r'^[A-Z]{3}$').hasMatch(entityId) ||
                 const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(entityId))) ||
-        (entityType == 'exchange_rate' && !_isUuidV4(entityId)) ||
+        (entityType == 'exchange_rate' &&
+            (!_isUuidV4(entityId) || payload['id'] != entityId)) ||
+        (entityType == 'currency' && payload['code'] != entityId) ||
         !{'upsert', 'delete'}.contains(operation) ||
         ((entityType == 'currency' || entityType == 'exchange_rate') &&
             operation != 'upsert') ||
@@ -293,7 +296,7 @@ class CloudArchivedEvent {
       baseEventIds: parents,
       schemaVersion: schemaVersion,
       clientCreatedAt: clientCreatedAt,
-      payload: _stringMap(rawPayload, 'payload'),
+      payload: payload,
       serverCreatedAtSeconds: seconds,
       serverCreatedAtNanoseconds: nanoseconds,
     );
