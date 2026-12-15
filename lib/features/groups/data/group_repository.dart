@@ -56,7 +56,7 @@ class GroupRepository {
     final user = _verifiedUser();
     final normalizedName = name.trim();
     final code = currencyCode.trim().toUpperCase();
-    if (normalizedName.isEmpty || normalizedName.length > 80 ||
+    if (!_isSafeDisplayName(normalizedName) ||
         !RegExp(r'^[A-Z]{3}$').hasMatch(code) ||
         minorUnitScale < 0 || minorUnitScale > 6) {
       throw ArgumentError('Group name or currency settings are invalid.');
