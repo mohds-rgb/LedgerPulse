@@ -37,6 +37,17 @@ class GroupRepository {
         .snapshots();
   }
 
+  Future<DocumentSnapshot<Map<String, dynamic>>> _currentMemberDocument(
+    String groupId,
+    String uid,
+  ) async {
+    final member = await _groups().doc(groupId).collection('members').doc(uid).get();
+    if (!member.exists || member.data()?['uid'] != uid || member.data()?['status'] != 'active') {
+      throw StateError('Your active group membership could not be verified.');
+    }
+    return member;
+  }
+
   Future<String> createGroup({
     required String name,
     required String currencyCode,
@@ -226,15 +237,14 @@ class GroupRepository {
     String? payerMemberId,
   }) async {
     final user = _verifiedUser();
-    final payer = payerMemberId ?? user.uid;
+    final actor = await _currentMemberDocument(groupId, user.uid);
+    final actorLedgerId = actor.data()?['linkedMemberId'] as String? ?? user.uid;
+    final payer = payerMemberId ?? actorLedgerId;
     if (!participantIds.contains(payer)) {
       throw ArgumentError('The payer must be an active group participant.');
     }
-    if (payer != user.uid) {
-      final actor = await _groups().doc(groupId).collection('members').doc(user.uid).get();
-      if (!{'owner', 'admin'}.contains(actor.data()?['role'])) {
-        throw StateError('Only a group owner or admin can record an expense for another member.');
-      }
+    if (payer != actorLedgerId && !{'owner', 'admin'}.contains(actor.data()?['role'])) {
+      throw StateError('Only a group owner or admin can record an expense for another member.');
     }
     final splits = exactSplitAmounts ?? GroupSplitCalculator.equal(
       amountMinor: amountMinor,
@@ -268,11 +278,10 @@ class GroupRepository {
     required String description,
   }) async {
     final user = _verifiedUser();
-    if (fromMemberId != user.uid) {
-      final actor = await _groups().doc(groupId).collection('members').doc(user.uid).get();
-      if (!{'owner', 'admin'}.contains(actor.data()?['role'])) {
-        throw StateError('Only a group owner or admin can record a settlement for another member.');
-      }
+    final actor = await _currentMemberDocument(groupId, user.uid);
+    final actorLedgerId = actor.data()?['linkedMemberId'] as String? ?? user.uid;
+    if (fromMemberId != actorLedgerId && !{'owner', 'admin'}.contains(actor.data()?['role'])) {
+      throw StateError('Only a group owner or admin can record a settlement for another member.');
     }
     if (fromMemberId == toMemberId) {
       throw StateError('Settlement sender and recipient must be different.');
