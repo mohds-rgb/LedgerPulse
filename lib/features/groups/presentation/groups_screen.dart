@@ -38,7 +38,7 @@ class GroupsScreen extends ConsumerWidget {
     }
     final repository = GroupRepository();
     return Scaffold(
-      appBar: const _GroupsAppBar(),
+      appBar: AppBar(title: const Text('Shared groups'), actions: [IconButton(tooltip: 'Accept invitation', icon: const Icon(Icons.mark_email_unread_outlined), onPressed: () => _acceptInvitation(context))]),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: repository.watchMyGroups(),
         builder: (context, snapshot) {
@@ -128,6 +128,43 @@ class _Message extends StatelessWidget {
   );
 }
 
+Future<void> _acceptInvitation(BuildContext context) async {
+  final groupController = TextEditingController();
+  final inviteController = TextEditingController();
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Accept group invitation'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(controller: groupController, decoration: const InputDecoration(labelText: 'Group ID')),
+          TextField(controller: inviteController, decoration: const InputDecoration(labelText: 'Invitation ID')),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Accept')),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    try {
+      await GroupRepository().acceptInvitation(
+        groupId: groupController.text.trim(),
+        invitationId: inviteController.text.trim(),
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You joined the group.')));
+      }
+    } catch (error) {
+      _showError(context, error);
+    }
+  }
+  groupController.dispose();
+  inviteController.dispose();
+}
+
 Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
   final currencies = await ref.read(databaseProvider).listCurrencies();
   if (!context.mounted || currencies.isEmpty) return;
@@ -141,7 +178,7 @@ Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Group name')),
+            TextField(controller: name, autofocus: true, maxLength: 80, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Group name')),
             DropdownButtonFormField<String>(
               value: selected.code,
               decoration: const InputDecoration(labelText: 'Currency'),
