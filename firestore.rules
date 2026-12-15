@@ -358,7 +358,7 @@ service cloud.firestore {
           && !resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.updatedAt == request.time
-          && validManualLinkJoin(groupId);
+          && validManualLinkJoin(groupId));
 
       allow delete: if false;
 
