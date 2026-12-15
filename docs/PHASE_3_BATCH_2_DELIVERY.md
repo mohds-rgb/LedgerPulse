@@ -26,3 +26,7 @@
 - Source changes and test cases added.
 - Flutter code generation, `flutter analyze`, Flutter tests, Firebase Emulator checks, and APK build remain deferred to the previously agreed advanced verification milestone.
 - This delivery does not claim compile-time or runtime verification.
+
+## Follow-up
+
+The local-only currency/rate limitation described for this batch was addressed in Phase 3 Batch 4. Custom currency definitions and manual exchange-rate records now have durable cloud events, initial-snapshot ordering, Firestore Rules support, and cloud archive support. See `docs/PHASE_3_BATCH_4_DELIVERY.md`.
