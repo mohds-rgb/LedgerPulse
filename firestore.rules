@@ -238,6 +238,11 @@ service cloud.firestore {
         && account.invitationId == manual.linkInvitationId;
     }
 
+    function currentLedgerMemberId(groupId) {
+      let member = get(groupMemberPath(groupId, request.auth.uid)).data;
+      return member.get('linkedMemberId', request.auth.uid);
+    }
+
     match /groups/{groupId} {
       allow get, list: if activeGroupMember(groupId)
         && resource.data.status == 'active'
@@ -607,13 +612,13 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && (request.resource.data.type == 'expense'
             ? request.resource.data.paidByMemberId is string
-              && (request.resource.data.paidByMemberId == request.auth.uid || groupManager(groupId))
+              && (request.resource.data.paidByMemberId == currentLedgerMemberId(groupId) || groupManager(groupId))
               && request.resource.data.splitAmounts is map
               && request.resource.data.splitAmounts.size() > 0
               && request.resource.data.splitAmounts.size() <= 50
               && request.resource.data.splitAmounts.keys().hasAny([request.resource.data.paidByMemberId])
             : request.resource.data.fromMemberId is string
-              && (request.resource.data.fromMemberId == request.auth.uid || groupManager(groupId))
+              && (request.resource.data.fromMemberId == currentLedgerMemberId(groupId) || groupManager(groupId))
               && request.resource.data.toMemberId is string
               && request.resource.data.toMemberId != request.resource.data.fromMemberId);
 
