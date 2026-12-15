@@ -358,7 +358,10 @@ bool _isUuidV4(String value) => RegExp(
     ).hasMatch(value);
 ).hasMatch(entityId)) ||
         (entityType == 'exchange_rate' && !_isUuidV4(entityId)) ||
-        !{'upsert', 'delete'}.contains(operation) || schemaVersion != 1 ||
+        !{'upsert', 'delete'}.contains(operation) ||
+        ((entityType == 'currency' || entityType == 'exchange_rate') &&
+            operation != 'upsert') ||
+        schemaVersion != 1 ||
         seconds < 0 || nanoseconds < 0 || nanoseconds >= 1000000000) {
       throw const FormatException('Cloud archive event envelope failed validation.');
     }
