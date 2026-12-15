@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/database_provider.dart';
+
+class CurrenciesScreen extends ConsumerWidget {
+  const CurrenciesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final database = ref.watch(databaseProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Currencies & exchange rates'),
+        actions: [
+          IconButton(
+            tooltip: 'Add manual exchange rate',
+            onPressed: () => _addRate(context, ref),
+            icon: const Icon(Icons.add_chart),
+          ),
+        ],
+      ),
+      body: FutureBuilder<List<LedgerCurrency>>(
+        future: database.listCurrencies(activeOnly: false),
+        builder: (context, currencySnapshot) {
+          if (currencySnapshot.hasError) {
+            return const Center(child: Text('Could not load currencies.'));
+          }
+          if (!currencySnapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final currencies = currencySnapshot.data!;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Available currencies',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              ...currencies.map((currency) => Card(
+                elevation: 0,
+                child: ListTile(
+                  leading: CircleAvatar(
+                    child: Text(currency.code.substring(0, 1)),
+                  ),
+                  title: Text('${currency.code} · ${currency.localizedName}'),
+                  subtitle: Text(
+                    '${currency.name} · Symbol: ${currency.symbol} · '
+                    '${currency.minorUnitScale} decimal places',
+                  ),
+                  trailing: Text(currency.isActive ? 'Active' : 'Inactive'),
+                ),
+              )),
+              const SizedBox(height: 20),
+              Text('Manual exchange-rate history',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              FutureBuilder<List<ManualExchangeRate>>(
+                future: database.listManualExchangeRates(),
+                builder: (context, rateSnapshot) {
+                  if (rateSnapshot.hasError) {
+                    return const Text('Could not load exchange rates.');
+                  }
+                  if (!rateSnapshot.hasData) {
+                    return const LinearProgressIndicator();
+                  }
+                  final rates = rateSnapshot.data!;
+                  if (rates.isEmpty) {
+                    return const Card(
+                      elevation: 0,
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text(
+                          'No rates have been entered. Add a manual rate with '
+                          'its source and effective date. No current rate is assumed.',
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: rates.map((rate) => Card(
+                      elevation: 0,
+                      child: ListTile(
+                        leading: const Icon(Icons.currency_exchange),
+                        title: Text(
+                          '1 ${rate.baseCurrencyCode} = '
+                          '${rate.numerator}/${rate.denominator} ${rate.quoteCurrencyCode}',
+                        ),
+                        subtitle: Text(
+                          'Source: ${rate.source}\n'
+                          'Effective: ${DateTime.fromMillisecondsSinceEpoch(rate.effectiveAt).toLocal()}',
+                        ),
+                        isThreeLine: true,
+                      ),
+                    )).toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Rates are entered manually and kept as exact fractions. '
+                'Adding a rate does not change existing transactions or balances.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _addRate(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('Add rate'),
+      ),
+    );
+  }
+}
+
+Future<void> _addRate(BuildContext context, WidgetRef ref) async {
+  final database = ref.read(databaseProvider);
+  final currencies = await database.listCurrencies();
+  if (currencies.length < 2 || !context.mounted) return;
+  final numerator = TextEditingController(text: '1');
+  final denominator = TextEditingController(text: '1');
+  final source = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+  var baseCode = currencies.first.code;
+  var quoteCode = currencies.firstWhere(
+    (c) => c.code != baseCode,
+  ).code;
+  var effectiveAt = DateTime.now();
+
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('Add manual exchange rate'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: baseCode,
+                  decoration: const InputDecoration(labelText: 'Base currency'),
+                  items: currencies.map((c) => DropdownMenuItem(
+                    value: c.code, child: Text('${c.code} · ${c.localizedName}'),
+                  )).toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() {
+                      baseCode = value;
+                      if (quoteCode == baseCode) {
+                        quoteCode = currencies.firstWhere((c) => c.code != baseCode).code;
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: quoteCode,
+                  decoration: const InputDecoration(labelText: 'Quote currency'),
+                  items: currencies.where((c) => c.code != baseCode).map((c) =>
+                    DropdownMenuItem(value: c.code, child: Text('${c.code} · ${c.localizedName}'))
+                  ).toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => quoteCode = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: TextFormField(
+                    controller: numerator,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Numerator'),
+                    validator: _positiveIntegerValidator,
+                  )),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Text('/'),
+                  ),
+                  Expanded(child: TextFormField(
+                    controller: denominator,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Denominator'),
+                    validator: _positiveIntegerValidator,
+                  )),
+                ]),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: source,
+                  maxLength: 120,
+                  decoration: const InputDecoration(
+                    labelText: 'Rate source',
+                    hintText: 'e.g. Manually provided reference',
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Source is required.' : null,
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: effectiveAt,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) setState(() => effectiveAt = picked);
+                    },
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text('Effective date: ${effectiveAt.year}-'
+                      '${effectiveAt.month.toString().padLeft(2, '0')}-'
+                      '${effectiveAt.day.toString().padLeft(2, '0')}'),
+                  ),
+                ),
+                const Text(
+                  'Meaning: 1 base currency = numerator ÷ denominator quote currency.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
+            },
+            child: const Text('Save rate'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (saved == true) {
+    try {
+      await database.addManualExchangeRate(
+        baseCurrencyCode: baseCode,
+        quoteCurrencyCode: quoteCode,
+        numerator: int.parse(numerator.text),
+        denominator: int.parse(denominator.text),
+        source: source.text,
+        effectiveAt: effectiveAt,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Exchange rate saved.')),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => const CurrenciesScreen(),
+          ),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save exchange rate: $error')),
+      );
+    }
+  }
+  numerator.dispose();
+  denominator.dispose();
+  source.dispose();
+}
+
+String? _positiveIntegerValidator(String? value) {
+  final parsed = int.tryParse(value ?? '');
+  return parsed == null || parsed <= 0 ? 'Enter a positive integer.' : null;
+}

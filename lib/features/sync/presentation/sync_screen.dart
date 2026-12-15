@@ -1,0 +1,882 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/database_provider.dart';
+import '../../../firebase/firebase_runtime.dart';
+import '../../auth/presentation/auth_error_message.dart';
+import '../data/cloud_event_archive.dart';
+import '../data/sync_providers.dart';
+import '../data/sync_retry_policy.dart';
+
+class SyncScreen extends ConsumerStatefulWidget {
+  const SyncScreen({super.key});
+
+  @override
+  ConsumerState<SyncScreen> createState() => _SyncScreenState();
+}
+
+class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObserver {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _registerMode = false;
+  bool _working = false;
+  String? _message;
+  String? _error;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  StreamSubscription<User?>? _authSubscription;
+  String? _observedUid;
+  Timer? _retryTimer;
+  Duration _retryDelay = const Duration(seconds: 30);
+  bool _authBlocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Firebase is deliberately opt-in and disabled in an unconfigured checkout.
+    // Never touch FirebaseAuth.instance until Firebase.initializeApp succeeded.
+    if (FirebaseRuntime.enabled && FirebaseRuntime.initialized) {
+      _observedUid = FirebaseAuth.instance.currentUser?.uid;
+      // ID-token changes also report token refreshes and user revocation-related
+      // session changes; authStateChanges alone does not observe every refresh.
+      _authSubscription = FirebaseAuth.instance.idTokenChanges().listen((user) {
+        final nextUid = user?.uid;
+        if (nextUid == _observedUid) {
+          // A refreshed token may make a previously blocked session usable again.
+          if (_authBlocked && user != null) {
+            _authBlocked = false;
+            _retryDelay = const Duration(seconds: 30);
+            _attemptAutomaticSync();
+          }
+          return;
+        }
+        _observedUid = nextUid;
+        _authBlocked = false;
+        // A retry scheduled for one account must never survive an account change.
+        _retryTimer?.cancel();
+        _retryTimer = null;
+        _retryDelay = const Duration(seconds: 30);
+        if (mounted) {
+          setState(() {
+            _error = null;
+            _message = null;
+          });
+        }
+        if (user != null && user.emailVerified) _attemptAutomaticSync();
+      });
+    }
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (_hasNetworkInterface(results)) _attemptAutomaticSync();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _attemptAutomaticSync());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _attemptAutomaticSync();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _connectivitySubscription?.cancel();
+    _authSubscription?.cancel();
+    _retryTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!FirebaseRuntime.enabled || !FirebaseRuntime.initialized) {
+      return _buildLocalOnly(context);
+    }
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.userChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final user = snapshot.data;
+        if (user == null) return _buildAuthForm(context);
+        return _buildSignedIn(context, user);
+      },
+    );
+  }
+
+  Widget _buildLocalOnly(BuildContext context) {
+    final database = ref.watch(databaseProvider);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Icon(Icons.cloud_off_outlined, size: 52),
+        const SizedBox(height: 16),
+        Text('Local-only mode', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        const Text(
+          'Your financial records are stored on this device. Firebase is not '
+          'initialized, so no data is sent to the cloud.',
+        ),
+        const SizedBox(height: 16),
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'To enable account and cloud upload: configure the Android app '
+              'in your Firebase project, enable Email/Password sign-in, create '
+              'a Firestore database, run flutterfire configure, then rebuild '
+              'with LEDGERPULSE_FIREBASE_ENABLED=true.',
+            ),
+          ),
+        ),
+        if (FirebaseRuntime.initializationError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Firebase setup needs attention. The local ledger is still available.',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+        const SizedBox(height: 20),
+        StreamBuilder<int>(
+          stream: database.watchPendingSyncCount(),
+          builder: (context, pending) => ListTile(
+            leading: const Icon(Icons.pending_actions),
+            title: const Text('Queued local changes'),
+            trailing: Text('${pending.data ?? 0}'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAuthForm(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Icon(Icons.lock_outline, size: 48),
+        const SizedBox(height: 12),
+        Text(
+          _registerMode ? 'Create a LedgerPulse account' : 'Sign in to LedgerPulse',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Use email and password. Phone-number sign-in is not included because SMS can incur charges.',
+        ),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          decoration: const InputDecoration(labelText: 'Email'),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _passwordController,
+          obscureText: true,
+          autofillHints: _registerMode
+              ? const [AutofillHints.newPassword]
+              : const [AutofillHints.password],
+          decoration: const InputDecoration(labelText: 'Password (8+ characters)'),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _working ? null : _submitAuth,
+          child: _working
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(_registerMode ? 'Create account' : 'Sign in'),
+        ),
+        TextButton(
+          onPressed: _working
+              ? null
+              : () => setState(() {
+                    _registerMode = !_registerMode;
+                    _error = null;
+                    _message = null;
+                  }),
+          child: Text(
+            _registerMode
+                ? 'Already have an account? Sign in'
+                : 'New here? Create an account',
+          ),
+        ),
+        if (!_registerMode)
+          TextButton(
+            onPressed: _working ? null : _sendPasswordReset,
+            child: const Text('Forgot password?'),
+          ),
+        if (_error != null) _StatusText(_error!, isError: true),
+        if (_message != null) _StatusText(_message!),
+        if (FirebaseRuntime.appCheckError != null) ...[
+          const SizedBox(height: 16),
+          const _StatusText(
+            'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.',
+            isError: true,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSignedIn(BuildContext context, User user) {
+    final database = ref.watch(databaseProvider);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Icon(Icons.cloud_done_outlined, size: 48),
+        const SizedBox(height: 12),
+        Text('Account connected', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            user.emailVerified ? Icons.verified_user : Icons.mark_email_unread_outlined,
+          ),
+          title: Text(user.email ?? 'Firebase user'),
+          subtitle: Text(
+            user.emailVerified
+                ? 'Email address verified'
+                : 'Verify your email address before cloud upload',
+          ),
+        ),
+        if (!user.emailVerified) ...[
+          const _StatusText(
+            'Check your inbox for the verification email, then return here and refresh verification.',
+            isError: true,
+          ),
+          OutlinedButton(
+            onPressed: _working ? null : _sendVerificationEmail,
+            child: const Text('Resend verification email'),
+          ),
+          TextButton(
+            onPressed: _working ? null : _refreshEmailVerification,
+            child: const Text('I verified my email'),
+          ),
+        ],
+        const SizedBox(height: 12),
+        StreamBuilder<int>(
+          stream: database.watchPendingSyncCount(),
+          builder: (context, snapshot) => Card(
+            child: ListTile(
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: const Text('Pending cloud events'),
+              subtitle: Text('${snapshot.data ?? 0} waiting to upload'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _working || !user.emailVerified ? null : _syncNow,
+          icon: const Icon(Icons.sync),
+          label: Text(_working ? 'Synchronizing…' : 'Synchronize now'),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Cloud archive & recovery', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 6),
+                const Text(
+                  'Export a complete archive of immutable cloud events, or restore it to an empty cloud stream. '
+                  'Restore never deletes or overwrites existing events. It can resume when existing events exactly match archive records and their causal parents are also present.',
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. '
+                  'Export and restore read/write Firestore documents and use your free quota.',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _working || !user.emailVerified ? null : _exportCloudArchive,
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Export cloud archive'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _working || !user.emailVerified ? null : _restoreCloudArchive,
+                  icon: const Icon(Icons.restore_outlined),
+                  label: const Text('Restore cloud archive'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        StreamBuilder<List<SyncConflict>>(
+          stream: database.watchPendingSyncConflicts(),
+          builder: (context, snapshot) {
+            final conflicts = snapshot.data ?? const <SyncConflict>[];
+            if (snapshot.connectionState == ConnectionState.waiting && conflicts.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (conflicts.isEmpty) {
+              return const Card(
+                child: ListTile(
+                  leading: Icon(Icons.verified_outlined),
+                  title: Text('No unresolved sync conflicts'),
+                  subtitle: Text('Changes are applied only when the local record has not changed since its last acknowledged version.'),
+                ),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Needs your review (${conflicts.length})', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                for (final conflict in conflicts) _buildConflictCard(context, conflict),
+              ],
+            );
+          },
+        ),
+        OutlinedButton.icon(
+          onPressed: _working ? null : _signOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Sign out'),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'LedgerPulse uploads and downloads immutable event records. Incoming '
+          'changes are applied only when the local record is unchanged since its '
+          'last acknowledged baseline. Concurrent edits are held for your review; '
+          'the app never silently overwrites one financial version with another. '
+          'SQLite remains the active local ledger.',
+        ),
+        if (FirebaseRuntime.appCheckInitialized)
+          const _StatusText('App Check initialized.')
+        else if (FirebaseRuntime.appCheckError != null)
+          const _StatusText(
+            'App Check initialization needs attention before enforcement.',
+            isError: true,
+          ),
+        if (_error != null) _StatusText(_error!, isError: true),
+        if (_message != null) _StatusText(_message!),
+      ],
+    );
+  }
+
+  Widget _buildConflictCard(BuildContext context, SyncConflict conflict) {
+    Map<String, dynamic> envelope = const {};
+    try {
+      final decoded = jsonDecode(conflict.remoteEventJson);
+      if (decoded is Map<String, dynamic>) envelope = decoded;
+    } catch (_) {
+      // The conflict remains visible even if an older record cannot be parsed.
+    }
+    final remotePayload = envelope['payload'];
+    final remoteSummary = _conflictSummary(
+      conflict.entityType,
+      remotePayload,
+    );
+    final localSummary = conflict.localPayloadJson == null
+        ? 'No local snapshot'
+        : _conflictSummary(
+            conflict.entityType,
+            _decodeJson(conflict.localPayloadJson!),
+          );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${_entityLabel(conflict.entityType)} changed on another device',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text('Remote device: ${conflict.deviceId}'),
+            const SizedBox(height: 10),
+            Text('This device: $localSummary'),
+            const SizedBox(height: 4),
+            Text('Cloud version: $remoteSummary'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: _working ? null : () => _resolveConflict(conflict, false),
+                  child: const Text('Keep this device'),
+                ),
+                FilledButton.tonal(
+                  onPressed: _working ? null : () => _confirmCloudResolution(conflict),
+                  child: const Text('Use cloud version'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmCloudResolution(SyncConflict conflict) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Replace the local version?'),
+        content: const Text(
+          'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Use cloud version'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) await _resolveConflict(conflict, true);
+  }
+
+  Future<void> _resolveConflict(SyncConflict conflict, bool useCloud) async {
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await ref.read(databaseProvider).resolveSyncConflict(
+            conflictId: conflict.id,
+            useCloudVersion: useCloud,
+          );
+      if (mounted) {
+        setState(() => _message = useCloud
+            ? 'Cloud version applied to this device.'
+            : 'Local version kept and queued as a new cloud event.');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+    if (mounted) _attemptAutomaticSync();
+  }
+
+  String _entityLabel(String type) {
+    switch (type) {
+      case 'account': return 'Account';
+      case 'category': return 'Category';
+      case 'budget': return 'Budget';
+      case 'budget_allocation': return 'Budget allocation';
+      case 'transaction': return 'Transaction';
+      case 'transfer': return 'Transfer';
+      case 'transaction_revision': return 'Transaction revision';
+      default: return 'Financial record';
+    }
+  }
+
+  dynamic _decodeJson(String value) {
+    try { return jsonDecode(value); } catch (_) { return null; }
+  }
+
+  String _conflictSummary(String type, dynamic value) {
+    if (value is! Map) return 'Details unavailable';
+    final map = Map<String, dynamic>.from(value);
+    switch (type) {
+      case 'account':
+        return '${map['name'] ?? 'Account'} · ${map['currencyCode'] ?? ''}';
+      case 'category':
+        return '${map['name'] ?? 'Category'} · ${map['kind'] ?? ''}';
+      case 'budget':
+        return '${map['name'] ?? 'Budget'} · ${map['currencyCode'] ?? ''} · ${map['limitMinor'] ?? ''} minor units';
+      case 'budget_allocation':
+        return '${map['categoryName'] ?? 'Category'} · ${map['limitMinor'] ?? ''} minor units';
+      case 'transaction':
+        final transaction = map['transaction'];
+        if (transaction is Map) {
+          return '${transaction['type'] ?? ''} · ${transaction['amountMinor'] ?? ''} ${transaction['currencyCode'] ?? ''} · ${transaction['category'] ?? ''}';
+        }
+        return 'Transaction details unavailable';
+      case 'transfer':
+        final rows = map['transactions'];
+        if (rows is List && rows.isNotEmpty && rows.first is Map) {
+          final row = rows.first as Map;
+          return '${rows.length} linked rows · ${row['amountMinor'] ?? ''} ${row['currencyCode'] ?? ''}';
+        }
+        return 'Transfer details unavailable';
+      case 'transaction_revision':
+        return 'Previous amount: ${map['previousAmountMinor'] ?? ''} · ${map['previousCategory'] ?? ''}';
+      default:
+        return 'Financial record details unavailable';
+    }
+  }
+
+  Future<void> _submitAuth() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (!email.contains('@')) {
+      setState(() => _error = 'Enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setState(() => _error = 'Password must contain at least 8 characters.');
+      return;
+    }
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    var syncAfterAuthentication = false;
+    try {
+      if (_registerMode) {
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+        await credential.user?.sendEmailVerification();
+      } else {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+        syncAfterAuthentication =
+            FirebaseAuth.instance.currentUser?.emailVerified == true;
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+    if (mounted && syncAfterAuthentication) _attemptAutomaticSync();
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final email = _emailController.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _error = 'Enter your email address first.');
+      return;
+    }
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (mounted) setState(() => _message = 'Password reset email requested.');
+    } catch (error) {
+      if (mounted) setState(() => _error = authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _sendVerificationEmail() async {
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FirebaseAuth.instance.currentUser?.sendEmailVerification();
+      if (mounted) setState(() => _message = 'Verification email requested.');
+    } catch (error) {
+      if (mounted) setState(() => _error = authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _refreshEmailVerification() async {
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    var syncAfterVerification = false;
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      await currentUser?.reload();
+      await FirebaseAuth.instance.currentUser?.getIdToken(true);
+      final verified = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
+      syncAfterVerification = verified;
+      if (mounted) {
+        setState(() => _message = verified
+            ? 'Email verified. Cloud synchronization is now available.'
+            : 'The email is not verified yet. Open the link in your inbox first.');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+    if (mounted && syncAfterVerification) _attemptAutomaticSync();
+  }
+
+  bool _hasNetworkInterface(List<ConnectivityResult> results) =>
+      results.any((result) => result != ConnectivityResult.none);
+
+  Future<void> _attemptAutomaticSync() async {
+    if (!mounted || _working || _authBlocked || !FirebaseRuntime.enabled || !FirebaseRuntime.initialized) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) return;
+    final expectedUid = user.uid;
+    // Do not repeatedly retry with a different account against a ledger that
+    // is permanently bound to its original Firebase UID.
+    try {
+      final profile = await ref.read(databaseProvider).getSyncProfile();
+      if (profile?.ownerUid != null && profile!.ownerUid != expectedUid) return;
+    } catch (_) {
+      // Do not start an automatic cloud operation if local identity cannot be read.
+      return;
+    }
+    try {
+      final results = await Connectivity().checkConnectivity();
+      if (!_hasNetworkInterface(results)) return;
+    } catch (_) {
+      // Connectivity is only a hint; Firestore errors are handled by syncNow.
+    }
+    // Re-check after every await: the account may have changed while checking
+    // the local profile or network state.
+    if (FirebaseAuth.instance.currentUser?.uid != expectedUid) return;
+    await _syncNow(automatic: true);
+  }
+
+  void _scheduleRetry({bool continuePaging = false}) {
+    _retryTimer?.cancel();
+    final delay = continuePaging ? const Duration(seconds: 2) : _retryDelay;
+    if (!continuePaging) {
+      _retryDelay = Duration(
+        seconds: (_retryDelay.inSeconds * 2).clamp(30, 1800).toInt(),
+      );
+    }
+    _retryTimer = Timer(delay, () { _attemptAutomaticSync(); });
+  }
+
+  Future<void> _syncNow({bool automatic = false}) async {
+    if (_working || !mounted) return;
+    final attemptUid = FirebaseAuth.instance.currentUser?.uid;
+    if (attemptUid == null) return;
+    setState(() {
+      _working = true;
+      if (!automatic) {
+        _error = null;
+        _message = null;
+      }
+    });
+    try {
+      final report = await ref.read(cloudSyncServiceProvider).syncNow();
+      if (report.authRequired && FirebaseAuth.instance.currentUser?.uid == attemptUid) {
+        _authBlocked = true;
+        _retryTimer?.cancel();
+        _retryTimer = null;
+      }
+      if (mounted && FirebaseAuth.instance.currentUser?.uid == attemptUid) {
+        setState(() {
+          _message = '${report.uploaded} uploaded · ${report.downloaded} applied from cloud · ${report.conflicts} need review · ${report.remaining} waiting to upload.';
+          _error = report.authRequired
+              ? 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.'
+              : report.error;
+        });
+      }
+      if (report.authRequired) {
+        // A revoked/expired session is not a transient network failure.
+        _retryTimer?.cancel();
+        _retryTimer = null;
+      } else if (FirebaseAuth.instance.currentUser?.uid == attemptUid && report.hasMoreRemote) {
+        _scheduleRetry(continuePaging: true);
+      } else if (report.retryable &&
+          FirebaseAuth.instance.currentUser?.uid == attemptUid &&
+          (report.error != null || report.remaining > 0)) {
+        _scheduleRetry();
+      } else {
+        _retryTimer?.cancel();
+        _retryDelay = const Duration(seconds: 30);
+      }
+    } catch (error) {
+      final sameAccount = FirebaseAuth.instance.currentUser?.uid == attemptUid;
+      final terminalAuthFailure = _isTerminalSessionFailure(error);
+      if (sameAccount && terminalAuthFailure) {
+        _authBlocked = true;
+        _retryTimer?.cancel();
+        _retryTimer = null;
+      }
+      if (mounted && sameAccount) {
+        setState(() => _error = error is StateError
+            ? error.message.toString()
+            : terminalAuthFailure
+                ? 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.'
+                : authErrorMessage(error));
+      }
+      final retryable = SyncRetryPolicy.isRetryable(error);
+      if (sameAccount && !terminalAuthFailure && retryable) {
+        _scheduleRetry();
+      } else if (!retryable || terminalAuthFailure) {
+        _retryTimer?.cancel();
+        _retryTimer = null;
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _exportCloudArchive() async {
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      final json = await ref.read(cloudSyncServiceProvider).exportCloudArchiveJson();
+      final bytes = Uint8List.fromList(utf8.encode(json));
+      if (bytes.length > CloudEventArchive.maxArchiveBytes) {
+        throw StateError(
+          'The archive exceeds the safe 50 MiB file size. No file was saved.',
+        );
+      }
+      final now = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save LedgerPulse cloud archive',
+        fileName: 'ledgerpulse-cloud-archive-$now.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        bytes: bytes,
+      );
+      if (mounted) {
+        setState(() => _message = path == null
+            ? 'Cloud archive export was cancelled.'
+            : 'Cloud archive saved successfully. Store it securely; it is not encrypted.');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _restoreCloudArchive() async {
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        withData: true,
+        allowMultiple: false,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      final file = picked.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty || bytes.length > CloudEventArchive.maxArchiveBytes) {
+        throw const FormatException('The selected archive is empty or exceeds 50 MiB.');
+      }
+      final source = utf8.decode(bytes, allowMalformed: false);
+      final archive = CloudEventArchive.fromJson(source);
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || archive.uid != user.uid) {
+        throw StateError('Select an archive created by this same Firebase account.');
+      }
+      if (!mounted) return;
+      setState(() => _working = false);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Restore cloud event archive?'),
+          content: Text(
+            'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. Your project's remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continue restore'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      setState(() => _working = true);
+      final report = await ref.read(cloudSyncServiceProvider)
+          .restoreCloudArchiveJson(source);
+      if (mounted) {
+        setState(() => _message =
+            'Cloud archive restore completed: ${report.restored} events restored, '
+            '${report.alreadyPresent} already present. Synchronize this device to replay the ledger. The cloud archive does not replace a local database backup.');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  bool _isTerminalSessionFailure(Object error) {
+    if (error is! FirebaseAuthException) return false;
+    // These failures cannot be repaired by repeating the same background
+    // request. Require an explicit account action instead of retrying forever.
+    return const {
+      'user-disabled',
+      'user-not-found',
+      'user-token-expired',
+      'invalid-user-token',
+      'invalid-credential',
+      'requires-recent-login',
+      'too-many-requests',
+    }.contains(error.code);
+  }
+
+  Future<void> _signOut() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    setState(() {
+      _working = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (error) {
+      if (mounted) setState(() => _error = authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+}
+
+class _StatusText extends StatelessWidget {
+  const _StatusText(this.value, {this.isError = false});
+  final String value;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        value,
+        style: TextStyle(
+          color: isError ? Theme.of(context).colorScheme.error : null,
+        ),
+      ),
+    );
+  }
+}

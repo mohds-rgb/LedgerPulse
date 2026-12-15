@@ -1,0 +1,287 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/database_provider.dart';
+
+class CategoriesScreen extends ConsumerWidget {
+  const CategoriesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final database = ref.watch(databaseProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Categories')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+        children: [
+          Text(
+            'Expense categories',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          StreamBuilder<List<FinancialCategory>>(
+            stream: database.watchCategories(kind: 'expense'),
+            builder: (context, snapshot) => _CategoryList(
+              categories: snapshot.data ?? const [],
+              isLoading: !snapshot.hasData && !snapshot.hasError,
+              error: snapshot.hasError,
+              onArchive: (category) =>
+                  _archiveCategory(context, ref, category),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Income categories',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          StreamBuilder<List<FinancialCategory>>(
+            stream: database.watchCategories(kind: 'income'),
+            builder: (context, snapshot) => _CategoryList(
+              categories: snapshot.data ?? const [],
+              isLoading: !snapshot.hasData && !snapshot.hasError,
+              error: snapshot.hasError,
+              onArchive: (category) =>
+                  _archiveCategory(context, ref, category),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Built-in categories are available when recording entries. '
+            'Custom categories created here are saved locally on this device.',
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCreateCategory(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('Add category'),
+      ),
+    );
+  }
+}
+
+class _CategoryList extends StatelessWidget {
+  const _CategoryList({
+    required this.categories,
+    required this.isLoading,
+    required this.error,
+    required this.onArchive,
+  });
+
+  final List<FinancialCategory> categories;
+  final bool isLoading;
+  final bool error;
+  final ValueChanged<FinancialCategory> onArchive;
+
+  @override
+  Widget build(BuildContext context) {
+    if (error) {
+      return const Card(
+        elevation: 0,
+        child: ListTile(title: Text('Could not load categories.')),
+      );
+    }
+    if (isLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (categories.isEmpty) {
+      return const Card(
+        elevation: 0,
+        child: ListTile(
+          leading: Icon(Icons.label_outline),
+          title: Text('No custom categories'),
+        ),
+      );
+    }
+    return Card(
+      elevation: 0,
+      child: Column(
+        children: [
+          for (var index = 0; index < categories.length; index++) ...[
+            if (index > 0) const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.label_outline),
+              title: Text(categories[index].name),
+              subtitle: Text(
+                categories[index].necessityType == 'essential'
+                    ? 'Essential'
+                    : categories[index].necessityType == 'discretionary'
+                        ? 'Discretionary'
+                        : 'Not applicable',
+              ),
+              trailing: IconButton(
+                tooltip: 'Archive category',
+                icon: const Icon(Icons.archive_outlined),
+                onPressed: () => onArchive(categories[index]),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
+  final nameController = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+  var kind = 'expense';
+  var necessityType = 'essential';
+
+  final created = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Create category'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                maxLength: 80,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Category name'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Category name is required.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: kind,
+                decoration: const InputDecoration(labelText: 'Category type'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'expense',
+                    child: Text('Expense'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'income',
+                    child: Text('Income'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() {
+                      kind = value;
+                      necessityType =
+                          value == 'income' ? 'not_applicable' : 'essential';
+                    });
+                  }
+                },
+              ),
+              if (kind == 'expense') ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: necessityType,
+                  decoration:
+                      const InputDecoration(labelText: 'Spending classification'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'essential',
+                      child: Text('Essential'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'discretionary',
+                      child: Text('Discretionary'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => necessityType = value);
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (created == true) {
+    try {
+      await ref.read(databaseProvider).createCategory(
+            name: nameController.text,
+            kind: kind,
+            necessityType:
+                kind == 'income' ? 'not_applicable' : necessityType,
+          );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Category created.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not create category: $error')),
+        );
+      }
+    }
+  }
+  nameController.dispose();
+}
+
+Future<void> _archiveCategory(
+  BuildContext context,
+  WidgetRef ref,
+  FinancialCategory category,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Archive category?'),
+      content: Text(
+        '“${category.name}” will no longer appear when recording new entries. '
+        'Existing transaction history will remain unchanged.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Archive'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  try {
+    await ref.read(databaseProvider).archiveCategory(category.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Category archived.')),
+      );
+    }
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not archive category: $error')),
+      );
+    }
+  }
+}

@@ -1,0 +1,39 @@
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+.idea/
+.vscode/
+*.iml
+android/local.properties
+*.jks
+*.keystore
+.env
+.env.*
+.firebase/
+.firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Firebase/native app configuration and signing secrets generated locally.
+android/app/google-services.json
+android/key.properties
+ios/Runner/GoogleService-Info.plist
+
+# Additional secrets and private credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Local databases and backup files
+*.db
+*.sqlite
+*.sqlite3
+*.backup
+*.bak

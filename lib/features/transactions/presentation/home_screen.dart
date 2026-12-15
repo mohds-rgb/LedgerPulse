@@ -1,0 +1,1054 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/money/money_format.dart';
+import '../../../core/money/money_parser.dart';
+import '../../../core/providers/database_provider.dart';
+import '../../backup/presentation/backup_screen.dart';
+import 'recovery_screen.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final database = ref.watch(databaseProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Overview'),
+        actions: [
+          IconButton(
+            tooltip: 'Transfer between accounts',
+            onPressed: () => showTransferSheet(context, ref),
+            icon: const Icon(Icons.swap_horiz_rounded),
+          ),
+          IconButton(
+            tooltip: 'Deleted records',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RecoveryScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.restore_from_trash_outlined),
+          ),
+          IconButton(
+            tooltip: 'Backup and restore',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const BackupScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.backup_outlined),
+          ),
+          IconButton(
+            tooltip: 'Offline storage information',
+            onPressed: () => _showLocalStorageInfo(context),
+            icon: const Icon(Icons.cloud_off_outlined),
+          ),
+        ],
+      ),
+      body: StreamBuilder<List<LedgerTransaction>>(
+        stream: database.watchRecentTransactions(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('Could not load local transactions.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final entries = snapshot.data!;
+          if (entries.isEmpty) return const _EmptyState();
+
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            itemCount: entries.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final item = entries[index];
+              return _TransactionCard(item: item);
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showEntrySheet(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('New entry'),
+      ),
+    );
+  }
+
+  void _showLocalStorageInfo(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Offline-first storage'),
+        content: const Text(
+          'Your financial records are stored in the local database on this device. '
+          'Cloud accounts and synchronization are available as an optional Firebase feature '
+          'after the project is configured and cloud sync is enabled. Until then, your ledger '
+          'continues to work locally without sending data to the cloud.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TransactionCard extends ConsumerWidget {
+  const _TransactionCard({required this.item});
+
+  final LedgerTransaction item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isTransfer = item.transferId != null ||
+        item.type == 'transfer_in' ||
+        item.type == 'transfer_out';
+    final isExpense = item.type == 'expense' || item.type == 'transfer_out';
+    final title = item.type == 'transfer_in'
+        ? 'Transfer received'
+        : item.type == 'transfer_out'
+            ? 'Transfer sent'
+            : item.category;
+    final date = DateTime.fromMillisecondsSinceEpoch(item.occurredAt);
+    final color = item.type == 'expense'
+        ? Theme.of(context).colorScheme.error
+        : item.type == 'income'
+            ? Colors.green.shade700
+            : Theme.of(context).colorScheme.onSurface;
+
+    return FutureBuilder<LedgerCurrency>(
+      future: ref.read(databaseProvider).getCurrency(item.currencyCode),
+      builder: (context, currencySnapshot) {
+      final scale = currencySnapshot.data?.minorUnitScale ?? 2;
+      return Card(
+      elevation: 0,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+          child: Icon(
+            isTransfer
+                ? Icons.swap_horiz_rounded
+                : item.type == 'income'
+                    ? Icons.south_west_rounded
+                    : item.necessityType == 'essential'
+                        ? Icons.home_outlined
+                        : Icons.shopping_bag_outlined,
+          ),
+        ),
+        title: Text(title),
+        subtitle: Text(
+          '${DateFormat.yMMMd().format(date)}'
+          '${item.note == null || item.note!.isEmpty ? '' : ' · ${item.note}'}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${isExpense ? '−' : '+'}'
+              '${formatMinorAmount(item.amountMinor, currencyCode: item.currencyCode, decimalDigits: scale)}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: color),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Transaction actions',
+              onSelected: (action) async {
+                if (action == 'edit') {
+                  await _editTransaction(context, ref);
+                } else if (action == 'delete') {
+                  await _deleteTransaction(context, ref);
+                } else if (action == 'history') {
+                  await _showRevisionHistory(context, ref);
+                }
+              },
+              itemBuilder: (context) => [
+                if (!isTransfer) ...[
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Edit'),
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'history',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.history_rounded),
+                      title: Text('Revision history'),
+                    ),
+                  ),
+                ],
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.delete_outline),
+                    title: Text('Delete'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+      },
+    );
+  }
+
+  Future<void> _editTransaction(BuildContext context, WidgetRef ref) async {
+    final currency = await ref.read(databaseProvider).getCurrency(item.currencyCode);
+    final scale = currency.minorUnitScale;
+    final amountController = TextEditingController(
+      text: _amountText(item.amountMinor, scale),
+    );
+    final categoryController = TextEditingController(text: item.category);
+    final noteController = TextEditingController(text: item.note ?? '');
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit transaction'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: amountController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Amount (${item.currencyCode})',
+                  ),
+                  validator: (value) {
+                    final amount = parseAmountToMinor(value ?? '', decimalDigits: scale);
+                    return amount == null || amount <= 0
+                        ? 'Enter a valid amount.'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: categoryController,
+                  maxLength: 80,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty
+                          ? 'Category is required.'
+                          : null,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: noteController,
+                  maxLength: 160,
+                  decoration: const InputDecoration(labelText: 'Note'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      try {
+        await ref.read(databaseProvider).reviseTransaction(
+              transactionId: item.id,
+              newAmountMinor: parseAmountToMinor(amountController.text, decimalDigits: scale)!,
+              newCategory: categoryController.text,
+              newNote: noteController.text,
+              reason: 'Edited from transaction history',
+            );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Transaction updated.')),
+          );
+        }
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not update transaction: $error')),
+          );
+        }
+      }
+    }
+    amountController.dispose();
+    categoryController.dispose();
+    noteController.dispose();
+  }
+
+  Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete transaction?'),
+        content: Text(
+          item.transferId == null
+              ? 'This record will be hidden from the active ledger. Its local row will remain as a soft-deleted record.'
+              : 'This is a linked transfer. Both sides will be hidden from the active ledger together.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(databaseProvider).softDeleteTransaction(item.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Transaction deleted.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete transaction: $error')),
+        );
+      }
+    }
+  }
+
+  String _amountText(int minor, int scale) {
+    var factor = 1;
+    for (var i = 0; i < scale; i++) { factor *= 10; }
+    final whole = minor ~/ factor;
+    if (scale == 0) return '$whole';
+    final fraction = (minor % factor).toString().padLeft(scale, '0');
+    return '$whole.$fraction';
+  }
+
+  Future<void> _showRevisionHistory(BuildContext context, WidgetRef ref) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Transaction revision history'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 360,
+          child: StreamBuilder<List<TransactionRevision>>(
+            stream: ref
+                .read(databaseProvider)
+                .watchTransactionRevisions(item.id),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Center(child: Text('Could not load revision history.'));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final revisions = snapshot.data!;
+              if (revisions.isEmpty) {
+                return const Center(
+                  child: Text('No previous revisions have been recorded.'),
+                );
+              }
+              return ListView.separated(
+                itemCount: revisions.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) => _RevisionTile(
+                  revision: revisions[index],
+                  currencyCode: item.currencyCode,
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RevisionTile extends ConsumerWidget {
+  const _RevisionTile({
+    required this.revision,
+    required this.currencyCode,
+  });
+
+  final TransactionRevision revision;
+  final String currencyCode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final changedAt =
+        DateTime.fromMillisecondsSinceEpoch(revision.changedAt);
+    return FutureBuilder<LedgerCurrency>(
+      future: ref.read(databaseProvider).getCurrency(currencyCode),
+      builder: (context, currencySnapshot) {
+      final scale = currencySnapshot.data?.minorUnitScale ?? 2;
+      return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${formatMinorAmount(revision.previousAmountMinor, currencyCode: currencyCode, decimalDigits: scale)} · ${revision.previousCategory}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          Text(DateFormat.yMMMd().add_jm().format(changedAt)),
+          if (revision.previousNote != null && revision.previousNote!.isNotEmpty)
+            Text('Note: ${revision.previousNote!}'),
+          if (revision.reason != null && revision.reason!.isNotEmpty)
+            Text('Reason: ${revision.reason!}'),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () => _restoreRevision(context, ref),
+              icon: const Icon(Icons.history_rounded, size: 18),
+              label: const Text('Restore this version'),
+            ),
+          ),
+        ],
+      ),
+    );
+      },
+    );
+  }
+
+  Future<void> _restoreRevision(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore this version?'),
+        content: const Text(
+          'The selected values will become the current transaction. '
+          'The current values will first be saved as a new revision.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Restore version'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref
+          .read(databaseProvider)
+          .revertTransactionToRevision(revision.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Previous transaction version restored.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not restore revision: $error')),
+        );
+      }
+    }
+  }
+}
+
+Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
+  final amountController = TextEditingController();
+  final noteController = TextEditingController();
+  var entryType = 'expense';
+  var necessityType = 'essential';
+  var selectedAccountId = '';
+  var selectedCategory = '';
+  var saving = false;
+  var selectedRateId = '';
+  final database = ref.read(databaseProvider);
+  final currencyRows = await database.listCurrencies(activeOnly: false);
+  final currencyScales = {for (final currency in currencyRows) currency.code: currency.minorUnitScale};
+  final manualRates = await database.listManualExchangeRates();
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      return StreamBuilder<List<FinancialAccount>>(
+        stream: database.watchAccounts(),
+        builder: (context, accountSnapshot) {
+          if (accountSnapshot.hasError) {
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Could not load accounts.'),
+            );
+          }
+          if (!accountSnapshot.hasData) {
+            return const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final accounts = accountSnapshot.data!;
+          if (accounts.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.account_balance_wallet_outlined, size: 44),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Create an account first from the Accounts tab, then add a transaction.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (!accounts.any((account) => account.id == selectedAccountId)) {
+            selectedAccountId = accounts.first.id;
+          }
+
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              return StreamBuilder<List<FinancialCategory>>(
+                stream: database.watchCategories(kind: entryType),
+                builder: (context, categorySnapshot) {
+                  final builtIns = entryType == 'income'
+                      ? const ['Salary', 'Business', 'Gift', 'Other']
+                      : const [
+                          'General',
+                          'Food',
+                          'Housing',
+                          'Transport',
+                          'Health',
+                        ];
+                  final selectedAccount = accounts.firstWhere(
+                    (account) => account.id == selectedAccountId,
+                  );
+                  final customCategories = categorySnapshot.data ?? [];
+                  final categoryNames = <String>{
+                    ...builtIns,
+                    ...customCategories.map((category) => category.name),
+                  }.toList();
+                  if (!categoryNames.contains(selectedCategory)) {
+                    selectedCategory = categoryNames.first;
+                  }
+
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      8,
+                      20,
+                      MediaQuery.of(context).viewInsets.bottom + 24,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            entryType == 'income' ? 'New income' : 'New expense',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<String>(
+                            value: entryType,
+                            decoration: const InputDecoration(labelText: 'Entry type'),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'expense',
+                                child: Text('Expense'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'income',
+                                child: Text('Income'),
+                              ),
+                            ],
+                            onChanged: saving
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setSheetState(() {
+                                        entryType = value;
+                                        selectedCategory = '';
+                                        necessityType = 'essential';
+                                      });
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: amountController,
+                            autofocus: true,
+                            keyboardType:
+                                const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'Amount (${selectedAccount.currencyCode})',
+                              helperText: 'Up to ${currencyScales[selectedAccount.currencyCode] ?? 2} decimal places.',
+                              prefixIcon: const Icon(Icons.payments_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            value: selectedAccountId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Account'),
+                            items: accounts
+                                .map(
+                                  (account) => DropdownMenuItem(
+                                    value: account.id,
+                                    child: Text(
+                                      '${account.name} · ${account.currencyCode}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: saving
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setSheetState(
+                                        () => selectedAccountId = value,
+                                      );
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            value: selectedCategory,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Category'),
+                            items: categoryNames
+                                .map(
+                                  (value) => DropdownMenuItem(
+                                    value: value,
+                                    child: Text(value),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: saving
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setSheetState(
+                                        () => selectedCategory = value,
+                                      );
+                                    }
+                                  },
+                          ),
+                          if (entryType == 'expense') ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: necessityType,
+                              decoration:
+                                  const InputDecoration(labelText: 'Spending type'),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'essential',
+                                  child: Text('Essential'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'discretionary',
+                                  child: Text('Discretionary'),
+                                ),
+                              ],
+                              onChanged: saving
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setSheetState(
+                                          () => necessityType = value,
+                                        );
+                                      }
+                                    },
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: noteController,
+                            maxLength: 160,
+                            decoration: const InputDecoration(
+                              labelText: 'Note (optional)',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: saving
+                                ? null
+                                : () async {
+                                    final amountMinor =
+                                        parseAmountToMinor(
+                                          amountController.text,
+                                          decimalDigits: currencyScales[selectedAccount.currencyCode] ?? 2,
+                                        );
+                                    if (amountMinor == null || amountMinor <= 0) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Enter a valid amount greater than zero.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    setSheetState(() => saving = true);
+                                    try {
+                                      await database.addFinancialEntry(
+                                        accountId: selectedAccountId,
+                                        type: entryType,
+                                        amountMinor: amountMinor,
+                                        currencyCode: selectedAccount.currencyCode,
+                                        category: selectedCategory,
+                                        necessityType: entryType == 'income'
+                                            ? 'not_applicable'
+                                            : necessityType,
+                                        note: noteController.text,
+                                      );
+                                      if (sheetContext.mounted) {
+                                        Navigator.pop(sheetContext);
+                                      }
+                                    } catch (error) {
+                                      if (sheetContext.mounted) {
+                                        setSheetState(() => saving = false);
+                                        ScaffoldMessenger.of(sheetContext)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not save this entry: $error',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                            child: Text(saving ? 'Saving…' : 'Save entry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+
+  amountController.dispose();
+  noteController.dispose();
+}
+
+Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
+  final amountController = TextEditingController();
+  final noteController = TextEditingController();
+  var fromAccountId = '';
+  var toAccountId = '';
+  var saving = false;
+  var selectedRateId = '';
+  final database = ref.read(databaseProvider);
+  final currencyRows = await database.listCurrencies(activeOnly: false);
+  final currencyScales = {for (final currency in currencyRows) currency.code: currency.minorUnitScale};
+  final manualRates = await database.listManualExchangeRates();
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => StreamBuilder<List<FinancialAccount>>(
+      stream: database.watchAccounts(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Could not load accounts.'),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final accounts = snapshot.data!;
+        if (accounts.length < 2) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Create at least two active accounts to make a transfer.',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final eligibleSources = accounts;
+
+            if (!eligibleSources.any((account) => account.id == fromAccountId)) {
+              fromAccountId = eligibleSources.first.id;
+            }
+            final source = eligibleSources.firstWhere(
+              (account) => account.id == fromAccountId,
+            );
+            final destinations = accounts
+                .where((account) => account.id != source.id)
+                .toList(growable: false);
+            if (!destinations.any((account) => account.id == toAccountId)) {
+              toAccountId = destinations.first.id;
+            }
+            final destination = destinations.firstWhere((account) => account.id == toAccountId);
+            final crossCurrency = source.currencyCode != destination.currencyCode;
+            final matchingRates = manualRates.where((rate) =>
+              rate.baseCurrencyCode == source.currencyCode &&
+              rate.quoteCurrencyCode == destination.currencyCode).toList(growable: false);
+            if (!matchingRates.any((rate) => rate.id == selectedRateId)) {
+              selectedRateId = matchingRates.isEmpty ? '' : matchingRates.first.id;
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Transfer between accounts',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: fromAccountId,
+                      isExpanded: true,
+                      decoration:
+                          const InputDecoration(labelText: 'From account'),
+                      items: eligibleSources
+                          .map((account) => DropdownMenuItem(
+                                value: account.id,
+                                child: Text(
+                                  '${account.name} · ${account.currencyCode}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: saving
+                          ? null
+                          : (value) {
+                              if (value != null) {
+                                setSheetState(() {
+                                  fromAccountId = value;
+                                  toAccountId = '';
+                                });
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: toAccountId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'To account'),
+                      items: destinations
+                          .map((account) => DropdownMenuItem(
+                                value: account.id,
+                                child: Text(
+                                  '${account.name} · ${account.currencyCode}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: saving
+                          ? null
+                          : (value) {
+                              if (value != null) {
+                                setSheetState(() => toAccountId = value);
+                              }
+                            },
+                    ),
+                    if (crossCurrency) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: matchingRates.any((rate) => rate.id == selectedRateId)
+                            ? selectedRateId : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Manual exchange rate'),
+                        items: matchingRates.map((rate) => DropdownMenuItem(
+                          value: rate.id,
+                          child: Text('${rate.numerator} / ${rate.denominator} · ${rate.source}'),
+                        )).toList(),
+                        onChanged: saving ? null : (value) {
+                          if (value != null) setSheetState(() => selectedRateId = value);
+                        },
+                      ),
+                      if (matchingRates.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('No manual rate exists for this direction. Add one in Currencies & Exchange Rates first.'),
+                        ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: amountController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Amount (${source.currencyCode})',
+                        helperText: 'Up to ${currencyScales[source.currencyCode] ?? 2} decimal places.',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: noteController,
+                      maxLength: 160,
+                      decoration:
+                          const InputDecoration(labelText: 'Note (optional)'),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: saving || (crossCurrency && matchingRates.isEmpty)
+                          ? null
+                          : () async {
+                              final amount =
+                                  parseAmountToMinor(
+                                    amountController.text,
+                                    decimalDigits: currencyScales[source.currencyCode] ?? 2,
+                                  );
+                              if (amount == null || amount <= 0) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Enter a valid positive amount.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              setSheetState(() => saving = true);
+                              try {
+                                await database.transfer(
+                                  fromAccountId: fromAccountId,
+                                  toAccountId: toAccountId,
+                                  amountMinor: amount,
+                                  note: noteController.text,
+                                  exchangeRateId: crossCurrency ? selectedRateId : null,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } catch (error) {
+                                if (sheetContext.mounted) {
+                                  setSheetState(() => saving = false);
+                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Could not complete transfer: $error',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                      child: Text(saving ? 'Saving…' : 'Save transfer'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
+
+  amountController.dispose();
+  noteController.dispose();
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 56,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Your ledger starts here',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Create an account, then record income, expenses, and transfers. '
+              'Entries are saved on this device while offline.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

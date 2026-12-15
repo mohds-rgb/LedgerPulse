@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  function isUuidV4(value) {
+    return value is string
+      && value.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$');
+  }
+
+  function validParentIds(data) {
+    return !('baseEventIds' in data)
+      || (data.baseEventIds is list
+        && data.baseEventIds.size() <= 8
+        && !data.baseEventIds.hasAny([data.eventId])
+        && (data.baseEventIds.size() < 1 || isUuidV4(data.baseEventIds[0]))
+        && (data.baseEventIds.size() < 2 || isUuidV4(data.baseEventIds[1]))
+        && (data.baseEventIds.size() < 3 || isUuidV4(data.baseEventIds[2]))
+        && (data.baseEventIds.size() < 4 || isUuidV4(data.baseEventIds[3]))
+        && (data.baseEventIds.size() < 5 || isUuidV4(data.baseEventIds[4]))
+        && (data.baseEventIds.size() < 6 || isUuidV4(data.baseEventIds[5]))
+        && (data.baseEventIds.size() < 7 || isUuidV4(data.baseEventIds[6]))
+        && (data.baseEventIds.size() < 8 || isUuidV4(data.baseEventIds[7]))
+        && uniqueParentIds(data.baseEventIds));
+  }
+
+  // Firestore Rules has no general-purpose set conversion for list values.
+  // Compare only indexes that exist so duplicate causal parents are rejected.
+  function uniqueParentIds(ids) {
+    return (ids.size() < 2 || ids[0] != ids[1])
+      && (ids.size() < 3 || (ids[0] != ids[2] && ids[1] != ids[2]))
+      && (ids.size() < 4 || (ids[0] != ids[3] && ids[1] != ids[3] && ids[2] != ids[3]))
+      && (ids.size() < 5 || (ids[0] != ids[4] && ids[1] != ids[4] && ids[2] != ids[4] && ids[3] != ids[4]))
+      && (ids.size() < 6 || (ids[0] != ids[5] && ids[1] != ids[5] && ids[2] != ids[5] && ids[3] != ids[5] && ids[4] != ids[5]))
+      && (ids.size() < 7 || (ids[0] != ids[6] && ids[1] != ids[6] && ids[2] != ids[6] && ids[3] != ids[6] && ids[4] != ids[6] && ids[5] != ids[6]))
+      && (ids.size() < 8 || (ids[0] != ids[7] && ids[1] != ids[7] && ids[2] != ids[7] && ids[3] != ids[7] && ids[4] != ids[7] && ids[5] != ids[7] && ids[6] != ids[7]));
+  }
+
+  match /databases/{database}/documents {
+    // Each account can access only its own append-only sync event stream.
+    match /users/{userId}/syncEvents/{eventId} {
+      allow get, list: if request.auth != null
+                       && request.auth.uid == userId
+                       && request.auth.token.email_verified == true;
+
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.auth.token.email_verified == true
+                    && request.resource.data.keys().hasOnly([
+                      'eventId',
+                      'uid',
+                      'deviceId',
+                      'entityType',
+                      'entityId',
+                      'operation',
+                      'baseEventIds',
+                      'schemaVersion',
+                      'clientCreatedAt',
+                      'payload',
+                      'serverCreatedAt'
+                    ])
+                    && request.resource.data.keys().hasAll([
+                      'eventId',
+                      'uid',
+                      'deviceId',
+                      'entityType',
+                      'entityId',
+                      'operation',
+                      'schemaVersion',
+                      'clientCreatedAt',
+                      'payload',
+                      'serverCreatedAt'
+                    ])
+                    && request.resource.data.eventId == eventId
+                    && isUuidV4(request.resource.data.eventId)
+                    && request.resource.data.uid == userId
+                    && isUuidV4(request.resource.data.deviceId)
+                    && request.resource.data.entityType in [
+                      'account',
+                      'category',
+                      'budget',
+                      'budget_allocation',
+                      'transaction',
+                      'transfer',
+                      'transaction_revision'
+                    ]
+                    && request.resource.data.entityId is string
+                    && request.resource.data.entityId.size() > 0
+                    && request.resource.data.entityId.size() <= 80
+                    && request.resource.data.operation in ['upsert', 'delete']
+                    && validParentIds(request.resource.data)
+                    && request.resource.data.schemaVersion == 1
+                    && request.resource.data.clientCreatedAt is int
+                    && request.resource.data.payload is map
+                    && request.resource.data.serverCreatedAt == request.time;
+
+      // Event history is immutable. Corrections are new events, never edits.
+      allow update, delete: if false;
+    }
+
+    // No other cloud data paths are exposed by this client increment.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
