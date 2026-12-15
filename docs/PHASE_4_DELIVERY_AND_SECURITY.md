@@ -50,7 +50,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 ## Privacy and data minimization
 
 - Personal financial accounts, budgets, and transactions remain in the existing private ledger namespace and are not exposed to group members.
-- Group members can see only the group-level records intended for all active members: member display names, proposals, approved entries, and balances.
+- Group members can see only the group-level records intended for all active members: member display names, proposals, approved entries, balances, and the pseudonymous Firebase UIDs used in the group's membership index. Firebase UIDs are identifiers, not authentication credentials.
 - Manual members have only a display name and internal group member ID.
 - Linked account records store the Firebase UID and display name, not the account's personal transaction history.
 - Invitation email addresses are visible only to group managers and the matching verified invitee while the invitation is pending. The email field is removed on successful acceptance.
