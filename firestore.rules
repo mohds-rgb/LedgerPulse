@@ -302,7 +302,6 @@ service cloud.firestore {
           && request.resource.data.invitationId is string
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.acceptedBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.inviteeEmail == request.auth.token.email
         );
 
         allow update: if groupManager(groupId)
