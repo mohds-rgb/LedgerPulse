@@ -185,20 +185,15 @@ class GroupRepository {
     required String currencyCode,
     required String description,
     required List<String> participantIds,
+    Map<String, int>? exactSplitAmounts,
   }) async {
     final user = _verifiedUser();
-    GroupSplitCalculator.validateExact(
-      amountMinor: amountMinor,
-      allocations: GroupSplitCalculator.equal(
-        amountMinor: amountMinor,
-        memberIds: participantIds,
-      ),
-    );
-    final splits = GroupSplitCalculator.equal(
+    final splits = exactSplitAmounts ?? GroupSplitCalculator.equal(
       amountMinor: amountMinor,
       memberIds: participantIds,
     );
-    if (!participantIds.contains(user.uid)) {
+    GroupSplitCalculator.validateExact(amountMinor: amountMinor, allocations: splits);
+    if (!splits.containsKey(user.uid)) {
       throw StateError('An account member may submit an expense only as its own payer.');
     }
     final id = _uuid.v4();
