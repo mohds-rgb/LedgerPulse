@@ -328,6 +328,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['memberUids', 'lastMemberChangeId', 'updatedAt'])
           && request.resource.data.memberUids is list
+          && request.resource.data.memberUids.size() <= 50
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
           && request.resource.data.activeMemberCount == resource.data.activeMemberCount
