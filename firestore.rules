@@ -155,6 +155,278 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Shared group documents are isolated from each user's private ledger.
+    // Group membership documents are the authoritative access-control records.
+    function signedInVerified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function groupMemberPath(groupId, uid) {
+      return /databases/$(database)/documents/groups/$(groupId)/members/$(uid);
+    }
+
+    function activeGroupMember(groupId) {
+      return signedInVerified()
+        && exists(groupMemberPath(groupId, request.auth.uid))
+        && get(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
+        && get(groupMemberPath(groupId, request.auth.uid)).data.status == 'active';
+    }
+
+    function groupManager(groupId) {
+      return activeGroupMember(groupId)
+        && get(groupMemberPath(groupId, request.auth.uid)).data.role in ['owner', 'admin'];
+    }
+
+    function groupOwner(groupId) {
+      return activeGroupMember(groupId)
+        && get(groupMemberPath(groupId, request.auth.uid)).data.role == 'owner'
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid;
+    }
+
+    function validGroupAmount(value) {
+      return value is int && value > 0 && value <= 9007199254740991;
+    }
+
+    function validGroupCurrency(groupId, value) {
+      return value is string
+        && value.matches('^[A-Z]{3}$')
+        && value == get(/databases/$(database)/documents/groups/$(groupId)).data.currencyCode;
+    }
+
+    match /groups/{groupId} {
+      allow get, list: if activeGroupMember(groupId)
+        && resource.data.status == 'active'
+        && resource.data.memberUids is list
+        && resource.data.memberUids.hasAny([request.auth.uid]);
+
+      allow create: if signedInVerified()
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'memberUids', 'name', 'currencyCode',
+          'minorUnitScale', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'ownerUid', 'memberUids', 'name', 'currencyCode',
+          'minorUnitScale', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.minorUnitScale is int
+        && request.resource.data.minorUnitScale >= 0
+        && request.resource.data.minorUnitScale <= 6
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if groupManager(groupId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'memberUids', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.memberUids is list
+        && request.resource.data.memberUids.size() <= 50
+        && request.resource.data.updatedAt == request.time
+        || (activeGroupMember(groupId)
+          && request.auth.uid != resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['memberUids', 'updatedAt'])
+          && request.resource.data.memberUids is list
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && request.resource.data.memberUids.hasAny([request.auth.uid])
+          && request.resource.data.updatedAt == request.time
+          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
+          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.status == 'active');
+
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow get, list: if activeGroupMember(groupId);
+
+        allow create: if (
+          signedInVerified()
+          && memberId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'displayName', 'memberKind', 'role', 'status',
+            'createdBy', 'createdAt'
+          ])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.memberKind == 'account'
+          && request.resource.data.role == 'owner'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 80
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+        ) || (
+          groupManager(groupId)
+          && isUuidV4(memberId)
+          && request.resource.data.keys().hasOnly([
+            'uid', 'displayName', 'memberKind', 'role', 'status',
+            'createdBy', 'createdAt'
+          ])
+          && request.resource.data.uid == null
+          && request.resource.data.memberKind == 'manual'
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 80
+          && request.resource.data.createdAt == request.time
+        ) || (
+          signedInVerified()
+          && memberId == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.memberKind == 'account'
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.invitationId is string
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.acceptedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.inviteeEmail == request.auth.token.email
+        );
+
+        allow update: if groupManager(groupId)
+          && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['role', 'status', 'updatedAt'])
+          && request.resource.data.role in ['admin', 'member']
+          && request.resource.data.status in ['active', 'removed']
+          && (request.resource.data.role == resource.data.role || groupOwner(groupId))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+
+        allow delete: if false;
+      }
+
+      match /invitations/{invitationId} {
+        allow get: if groupManager(groupId)
+          || (signedInVerified()
+            && resource.data.inviteeEmail == request.auth.token.email
+            && resource.data.status == 'pending'
+            && resource.data.expiresAt > request.time);
+        allow list: if groupManager(groupId);
+
+        allow create: if groupManager(groupId)
+          && isUuidV4(invitationId)
+          && request.resource.data.keys().hasOnly([
+            'inviteeEmail', 'role', 'status', 'createdBy', 'createdAt', 'expiresAt'
+          ])
+          && request.resource.data.inviteeEmail is string
+          && request.resource.data.inviteeEmail.size() > 4
+          && request.resource.data.inviteeEmail.size() <= 254
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.expiresAt is timestamp
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(7, 'd');
+
+        allow update: if (
+          signedInVerified()
+          && resource.data.status == 'pending'
+          && resource.data.inviteeEmail == request.auth.token.email
+          && resource.data.expiresAt > request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.acceptedAt == request.time
+        ) || (
+          groupManager(groupId)
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt'])
+          && request.resource.data.status == 'revoked'
+          && request.resource.data.revokedAt == request.time
+        );
+        allow delete: if false;
+      }
+
+      match /proposals/{proposalId} {
+        allow get, list: if activeGroupMember(groupId);
+
+        allow create: if activeGroupMember(groupId)
+          && isUuidV4(proposalId)
+          && request.resource.data.keys().hasOnly([
+            'type', 'createdBy', 'amountMinor', 'currencyCode', 'description',
+            'paidByMemberId', 'splitAmounts', 'fromMemberId', 'toMemberId',
+            'status', 'createdAt'
+          ])
+          && request.resource.data.type in ['expense', 'settlement']
+          && request.resource.data.createdBy == request.auth.uid
+          && validGroupAmount(request.resource.data.amountMinor)
+          && validGroupCurrency(groupId, request.resource.data.currencyCode)
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 160
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+          && (request.resource.data.type == 'expense'
+            ? request.resource.data.paidByMemberId == request.auth.uid
+              && request.resource.data.splitAmounts is map
+              && request.resource.data.splitAmounts.size() > 0
+              && request.resource.data.splitAmounts.size() <= 50
+            : request.resource.data.fromMemberId == request.auth.uid
+              && request.resource.data.toMemberId is string
+              && request.resource.data.toMemberId != request.auth.uid);
+
+        allow update: if groupManager(groupId)
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'decidedBy', 'decidedAt', 'approvedEntryId'])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedBy == request.auth.uid
+          && request.resource.data.decidedAt == request.time
+          && (request.resource.data.status == 'rejected'
+            || (request.resource.data.approvedEntryId is string
+              && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.approvedEntryId)).data.proposalId == proposalId));
+        allow delete: if false;
+      }
+
+      match /approvedEntries/{entryId} {
+        allow get, list: if activeGroupMember(groupId);
+
+        allow create: if groupManager(groupId)
+          && isUuidV4(entryId)
+          && request.resource.data.keys().hasOnly([
+            'type', 'amountMinor', 'currencyCode', 'description',
+            'createdBy', 'proposalId', 'createdAt',
+            'paidByMemberId', 'splitAmounts', 'fromMemberId', 'toMemberId'
+          ])
+          && request.resource.data.type in ['expense', 'settlement']
+          && validGroupAmount(request.resource.data.amountMinor)
+          && validGroupCurrency(groupId, request.resource.data.currencyCode)
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 160
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.proposalId is string
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.approvedEntryId == entryId
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.type == request.resource.data.type
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/proposals/$(request.resource.data.proposalId)).data.amountMinor == request.resource.data.amountMinor
+          && (request.resource.data.type == 'expense'
+            ? request.resource.data.paidByMemberId is string
+              && request.resource.data.splitAmounts is map
+              && request.resource.data.splitAmounts.size() > 0
+              && request.resource.data.splitAmounts.size() <= 50
+            : request.resource.data.fromMemberId is string
+              && request.resource.data.toMemberId is string
+              && request.resource.data.fromMemberId != request.resource.data.toMemberId);
+
+        allow update, delete: if false;
+      }
+    }
+
     // No other cloud data paths are exposed by this client increment.
     match /{document=**} {
       allow read, write: if false;
