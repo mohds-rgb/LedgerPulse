@@ -377,6 +377,65 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      match /balances/{memberId} {
+        allow get, list: if activeGroupMember(groupId);
+
+        allow create: if (
+          signedInVerified()
+          && memberId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['memberId', 'balanceMinor', 'updatedAt'])
+          && request.resource.data.memberId == memberId
+          && request.resource.data.balanceMinor == 0
+          && request.resource.data.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+          && getAfter(groupMemberPath(groupId, memberId)).data.role == 'owner'
+          && getAfter(groupMemberPath(groupId, memberId)).data.status == 'active'
+        ) || (
+          groupManager(groupId)
+          && request.resource.data.keys().hasOnly(['memberId', 'balanceMinor', 'updatedAt'])
+          && request.resource.data.memberId == memberId
+          && request.resource.data.balanceMinor == 0
+          && request.resource.data.updatedAt == request.time
+          && getAfter(groupMemberPath(groupId, memberId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+        ) || (
+          signedInVerified()
+          && memberId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['memberId', 'balanceMinor', 'updatedAt'])
+          && request.resource.data.memberId == memberId
+          && request.resource.data.balanceMinor == 0
+          && request.resource.data.updatedAt == request.time
+          && getAfter(groupMemberPath(groupId, memberId)).data.uid == request.auth.uid
+          && getAfter(groupMemberPath(groupId, memberId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+        ) || (
+          groupManager(groupId)
+          && request.resource.data.keys().hasOnly(['memberId', 'balanceMinor', 'updatedAt', 'lastEntryId'])
+          && request.resource.data.memberId == memberId
+          && request.resource.data.balanceMinor is int
+          && request.resource.data.balanceMinor >= -9007199254740991
+          && request.resource.data.balanceMinor <= 9007199254740991
+          && request.resource.data.updatedAt == request.time
+          && isUuidV4(request.resource.data.lastEntryId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.createdBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.proposalId is string
+        );
+
+        allow update: if groupManager(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['memberId', 'balanceMinor', 'updatedAt', 'lastEntryId'])
+          && request.resource.data.memberId == memberId
+          && request.resource.data.balanceMinor is int
+          && request.resource.data.balanceMinor >= -9007199254740991
+          && request.resource.data.balanceMinor <= 9007199254740991
+          && request.resource.data.updatedAt == request.time
+          && isUuidV4(request.resource.data.lastEntryId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.createdBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/approvedEntries/$(request.resource.data.lastEntryId)).data.proposalId is string;
+
+        allow delete: if false;
+      }
+
       match /invitations/{invitationId} {
         allow get: if groupManager(groupId)
           || (signedInVerified()
