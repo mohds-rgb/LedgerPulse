@@ -156,6 +156,7 @@ class GroupRepository {
   Future<String> createInvitation({
     required String groupId,
     required String inviteeEmail,
+    String? targetManualMemberId,
   }) async {
     final user = _verifiedUser();
     final email = inviteeEmail.trim().toLowerCase();
@@ -163,13 +164,25 @@ class GroupRepository {
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       throw ArgumentError('Enter a valid invitation email address.');
     }
-    final groupSnapshot = await _groups().doc(groupId).get();
-    if (!groupSnapshot.exists || (groupSnapshot.data()?['activeMemberCount'] as int? ?? 50) >= 50) {
+    final groupRef = _groups().doc(groupId);
+    final groupSnapshot = await groupRef.get();
+    if (!groupSnapshot.exists) throw StateError('Group does not exist.');
+    final activeCount = groupSnapshot.data()?['activeMemberCount'] as int? ?? 50;
+    if (targetManualMemberId == null && activeCount >= 50) {
       throw StateError('This group has reached its 50-member limit.');
     }
+    if (targetManualMemberId != null) {
+      final target = await groupRef.collection('members').doc(targetManualMemberId).get();
+      final targetData = target.data();
+      if (!target.exists || targetData?['memberKind'] != 'manual' ||
+          targetData?['status'] != 'active' || targetData?['uid'] != null) {
+        throw StateError('Only an active manual participant can be linked to an account.');
+      }
+    }
     final id = _uuid.v4();
-    await _groups().doc(groupId).collection('invitations').doc(id).set({
+    await groupRef.collection('invitations').doc(id).set({
       'inviteeEmail': email,
+      'targetManualMemberId': targetManualMemberId,
       'role': 'member',
       'status': 'pending',
       'createdBy': user.uid,
@@ -197,260 +210,62 @@ class GroupRepository {
           (data['expiresAt'] as Timestamp).toDate().isBefore(DateTime.now())) {
         throw StateError('This invitation is invalid, expired, already used, or belongs to another account.');
       }
+      final targetManualMemberId = data['targetManualMemberId'];
       transaction.update(invitationRef, {
         'status': 'accepted',
         'acceptedBy': user.uid,
         'acceptedAt': FieldValue.serverTimestamp(),
         'inviteeEmail': FieldValue.delete(),
       });
-      transaction.set(memberRef, {
-        'uid': user.uid,
-        'displayName': _displayName(user),
-        'invitationId': invitationId,
-        'memberKind': 'account',
-        'role': 'member',
-        'status': 'active',
-        'createdBy': user.uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      transaction.set(groupRef.collection('balances').doc(user.uid), {
-        'memberId': user.uid,
-        'balanceMinor': 0,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      transaction.update(groupRef, {
-        'memberUids': FieldValue.arrayUnion([user.uid]),
-        'activeMemberCount': FieldValue.increment(1),
-        'lastMemberChangeId': user.uid,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    });
-  }
-
-  Future<String> submitExpenseProposal({
-    required String groupId,
-    required int amountMinor,
-    required String currencyCode,
-    required String description,
-    required List<String> participantIds,
-    Map<String, int>? exactSplitAmounts,
-    String? payerMemberId,
-  }) async {
-    final user = _verifiedUser();
-    final actor = await _currentMemberDocument(groupId, user.uid);
-    final actorLedgerId = actor.data()?['linkedMemberId'] as String? ?? user.uid;
-    final payer = payerMemberId ?? actorLedgerId;
-    if (!participantIds.contains(payer)) {
-      throw ArgumentError('The payer must be an active group participant.');
-    }
-    if (payer != actorLedgerId && !{'owner', 'admin'}.contains(actor.data()?['role'])) {
-      throw StateError('Only a group owner or admin can record an expense for another member.');
-    }
-    final splits = exactSplitAmounts ?? GroupSplitCalculator.equal(
-      amountMinor: amountMinor,
-      memberIds: participantIds,
-    );
-    GroupSplitCalculator.validateExact(amountMinor: amountMinor, allocations: splits);
-    if (!splits.containsKey(payer)) {
-      throw StateError('The payer must be included in the expense split.');
-    }
-    final id = _uuid.v4();
-    await _groups().doc(groupId).collection('proposals').doc(id).set({
-      'type': 'expense',
-      'createdBy': user.uid,
-      'amountMinor': amountMinor,
-      'currencyCode': currencyCode,
-      'description': _boundedText(description, 160),
-      'paidByMemberId': payer,
-      'splitAmounts': splits,
-      'status': 'pending',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    return id;
-  }
-
-  Future<String> submitSettlementProposal({
-    required String groupId,
-    required int amountMinor,
-    required String currencyCode,
-    required String fromMemberId,
-    required String toMemberId,
-    required String description,
-  }) async {
-    final user = _verifiedUser();
-    final actor = await _currentMemberDocument(groupId, user.uid);
-    final actorLedgerId = actor.data()?['linkedMemberId'] as String? ?? user.uid;
-    if (fromMemberId != actorLedgerId && !{'owner', 'admin'}.contains(actor.data()?['role'])) {
-      throw StateError('Only a group owner or admin can record a settlement for another member.');
-    }
-    if (fromMemberId == toMemberId) {
-      throw StateError('Settlement sender and recipient must be different.');
-    }
-    GroupSplitCalculator.validateExact(
-      amountMinor: amountMinor,
-      allocations: {'settlement': amountMinor},
-    );
-    final id = _uuid.v4();
-    await _groups().doc(groupId).collection('proposals').doc(id).set({
-      'type': 'settlement',
-      'createdBy': user.uid,
-      'amountMinor': amountMinor,
-      'currencyCode': currencyCode,
-      'description': _boundedText(description, 160),
-      'fromMemberId': fromMemberId,
-      'toMemberId': toMemberId,
-      'status': 'pending',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    return id;
-  }
-
-  Future<void> decideProposal({
-    required String groupId,
-    required String proposalId,
-    required bool approve,
-  }) async {
-    final user = _verifiedUser();
-    final groupRef = _groups().doc(groupId);
-    final proposalRef = groupRef.collection('proposals').doc(proposalId);
-    await _firestore.runTransaction((transaction) async {
-      final proposal = await transaction.get(proposalRef);
-      final data = proposal.data();
-      if (!proposal.exists || data == null || data['status'] != 'pending') {
-        throw StateError('This proposal has already been processed.');
-      }
-      if (!approve) {
-        transaction.update(proposalRef, {
-          'status': 'rejected',
-          'decidedBy': user.uid,
-          'decidedAt': FieldValue.serverTimestamp(),
+      if (targetManualMemberId is String) {
+        final manualMemberRef = groupRef.collection('members').doc(targetManualMemberId);
+        transaction.update(manualMemberRef, {
+          'status': 'linked',
+          'linkedAccountUid': user.uid,
+          'linkedAt': FieldValue.serverTimestamp(),
         });
-        return;
-      }
-
-      final amount = data['amountMinor'];
-      if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) {
-        throw StateError('The proposal amount is outside the safe integer range.');
-      }
-      final entryRef = groupRef.collection('approvedEntries').doc(_uuid.v4());
-      final balanceDeltas = <String, BigInt>{};
-      final balanceSnapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
-      void addDelta(String memberId, BigInt delta) {
-        balanceDeltas[memberId] = (balanceDeltas[memberId] ?? BigInt.zero) + delta;
-      }
-
-      if (data['type'] == 'expense') {
-        final payerId = data['paidByMemberId'];
-        final rawSplits = data['splitAmounts'];
-        if (payerId is! String || rawSplits is! Map) {
-          throw StateError('Expense proposal payer or split data is invalid.');
-        }
-        final splits = <String, int>{};
-        for (final item in rawSplits.entries) {
-          if (item.key is! String || item.value is! int || (item.value as int) < 0) {
-            throw StateError('Expense split contains an invalid member or amount.');
-          }
-          splits[item.key as String] = item.value as int;
-        }
-        GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
-        if (!splits.containsKey(payerId)) {
-          throw StateError('The payer must have an explicit split allocation.');
-        }
-        final participantIds = <String>{payerId, ...splits.keys}.toList()..sort();
-        for (final id in participantIds) {
-          final member = await transaction.get(groupRef.collection('members').doc(id));
-          if (!member.exists || member.data()?['status'] != 'active') {
-            throw StateError('An expense participant is no longer an active group member.');
-          }
-        }
-        addDelta(payerId, BigInt.from(amount));
-        for (final split in splits.entries) {
-          addDelta(split.key, -BigInt.from(split.value));
-        }
-      } else if (data['type'] == 'settlement') {
-        final fromId = data['fromMemberId'];
-        final toId = data['toMemberId'];
-        if (fromId is! String || toId is! String || fromId == toId) {
-          throw StateError('Settlement participants are invalid.');
-        }
-        for (final id in [fromId, toId]) {
-          final member = await transaction.get(groupRef.collection('members').doc(id));
-          if (!member.exists || member.data()?['status'] != 'active') {
-            throw StateError('A settlement participant is no longer an active group member.');
-          }
-        }
-        final fromBalanceRef = groupRef.collection('balances').doc(fromId);
-        final toBalanceRef = groupRef.collection('balances').doc(toId);
-        final fromBalanceDoc = await transaction.get(fromBalanceRef);
-        final toBalanceDoc = await transaction.get(toBalanceRef);
-        balanceSnapshots[fromId] = fromBalanceDoc;
-        balanceSnapshots[toId] = toBalanceDoc;
-        final fromRaw = fromBalanceDoc.data()?['balanceMinor'] ?? 0;
-        final toRaw = toBalanceDoc.data()?['balanceMinor'] ?? 0;
-        if (fromRaw is! int || toRaw is! int) {
-          throw StateError('A participant balance is invalid and requires review.');
-        }
-        GroupBalanceCalculator.validateSettlement(
-          amountMinor: amount,
-          fromBalanceMinor: fromRaw,
-          toBalanceMinor: toRaw,
-        );
-        addDelta(fromId, BigInt.from(amount));
-        addDelta(toId, -BigInt.from(amount));
-      } else {
-        throw StateError('Unsupported proposal type.');
-      }
-
-      // Read all balance documents before writing any transaction documents.
-      for (final id in balanceDeltas.keys) {
-        if (!balanceSnapshots.containsKey(id)) {
-          balanceSnapshots[id] = await transaction.get(groupRef.collection('balances').doc(id));
-        }
-      }
-      for (final item in balanceDeltas.entries) {
-        final snapshot = balanceSnapshots[item.key]!;
-        final rawBalance = snapshot.data()?['balanceMinor'] ?? 0;
-        if (rawBalance is! int) {
-          throw StateError('A participant balance is invalid and requires review.');
-        }
-        final next = BigInt.from(rawBalance) + item.value;
-        final max = BigInt.from(GroupSplitCalculator.maxSafeMinor);
-        if (next > max || next < -max) {
-          throw StateError('The resulting balance exceeds the safe integer range.');
-        }
-        transaction.set(groupRef.collection('balances').doc(item.key), {
-          'memberId': item.key,
-          'balanceMinor': next.toInt(),
+        transaction.set(memberRef, {
+          'uid': user.uid,
+          'displayName': _displayName(user),
+          'invitationId': invitationId,
+          'linkedMemberId': targetManualMemberId,
+          'memberKind': 'account',
+          'role': 'member',
+          'status': 'active',
+          'createdBy': user.uid,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        transaction.update(groupRef, {
+          'memberUids': FieldValue.arrayUnion([user.uid]),
+          'lastMemberChangeId': user.uid,
           'updatedAt': FieldValue.serverTimestamp(),
-          'lastEntryId': entryRef.id,
+        });
+      } else {
+        transaction.set(memberRef, {
+          'uid': user.uid,
+          'displayName': _displayName(user),
+          'invitationId': invitationId,
+          'memberKind': 'account',
+          'role': 'member',
+          'status': 'active',
+          'createdBy': user.uid,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        transaction.set(groupRef.collection('balances').doc(user.uid), {
+          'memberId': user.uid,
+          'balanceMinor': 0,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        transaction.update(groupRef, {
+          'memberUids': FieldValue.arrayUnion([user.uid]),
+          'activeMemberCount': FieldValue.increment(1),
+          'lastMemberChangeId': user.uid,
+          'updatedAt': FieldValue.serverTimestamp(),
         });
       }
-
-      final entry = <String, dynamic>{
-        'type': data['type'],
-        'amountMinor': amount,
-        'currencyCode': data['currencyCode'],
-        'description': data['description'],
-        'createdBy': user.uid,
-        'proposalId': proposalId,
-        'createdAt': FieldValue.serverTimestamp(),
-      };
-      if (data['type'] == 'expense') {
-        entry['paidByMemberId'] = data['paidByMemberId'];
-        entry['splitAmounts'] = data['splitAmounts'];
-      } else {
-        entry['fromMemberId'] = data['fromMemberId'];
-        entry['toMemberId'] = data['toMemberId'];
-      }
-      transaction.set(entryRef, entry);
-      transaction.update(proposalRef, {
-        'status': 'approved',
-        'decidedBy': user.uid,
-        'decidedAt': FieldValue.serverTimestamp(),
-        'approvedEntryId': entryRef.id,
-      });
     });
   }
+
 
   Future<int> cleanupExpiredInvitations(String groupId) async {
     _verifiedUser();
