@@ -414,6 +414,6 @@ String _boundedText(String value, int maxLength) {
 
 String _displayName(User user) {
   final candidate = user.displayName?.trim();
-  final fallback = (user.email ?? 'Member').split('@').first;
+  const fallback = 'Member';
   return _boundedText(candidate == null || candidate.isEmpty ? fallback : candidate, 80);
 }
