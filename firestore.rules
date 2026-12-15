@@ -343,7 +343,7 @@ service cloud.firestore {
           && getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkedAccountUid == request.auth.uid
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.status == 'accepted'
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.acceptedBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.targetManualMemberId == getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.targetManualMemberId == getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId);
 
       allow delete: if false;
 
