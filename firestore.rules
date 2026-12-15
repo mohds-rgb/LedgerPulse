@@ -98,6 +98,57 @@ service cloud.firestore {
                     && request.resource.data.schemaVersion == 1
                     && request.resource.data.clientCreatedAt is int
                     && request.resource.data.payload is map
+                    && (request.resource.data.entityType != 'currency'
+                        || (request.resource.data.payload.keys().hasOnly([
+                              'code', 'name', 'localizedName', 'symbol',
+                              'minorUnitScale', 'isActive', 'displayOrder', 'createdAt'
+                            ])
+                            && request.resource.data.payload.keys().hasAll([
+                              'code', 'name', 'localizedName', 'symbol',
+                              'minorUnitScale', 'isActive', 'displayOrder', 'createdAt'
+                            ])
+                            && request.resource.data.payload.code == request.resource.data.entityId
+                            && request.resource.data.payload.name is string
+                            && request.resource.data.payload.name.size() > 0
+                            && request.resource.data.payload.name.size() <= 80
+                            && request.resource.data.payload.localizedName is string
+                            && request.resource.data.payload.localizedName.size() > 0
+                            && request.resource.data.payload.localizedName.size() <= 80
+                            && request.resource.data.payload.symbol is string
+                            && request.resource.data.payload.symbol.size() > 0
+                            && request.resource.data.payload.symbol.size() <= 12
+                            && request.resource.data.payload.minorUnitScale is int
+                            && request.resource.data.payload.minorUnitScale >= 0
+                            && request.resource.data.payload.minorUnitScale <= 6
+                            && request.resource.data.payload.isActive is bool
+                            && request.resource.data.payload.displayOrder is int
+                            && request.resource.data.payload.createdAt is int))
+                    && (request.resource.data.entityType != 'exchange_rate'
+                        || (request.resource.data.payload.keys().hasOnly([
+                              'id', 'baseCurrencyCode', 'quoteCurrencyCode',
+                              'numerator', 'denominator', 'source',
+                              'effectiveAt', 'createdAt'
+                            ])
+                            && request.resource.data.payload.keys().hasAll([
+                              'id', 'baseCurrencyCode', 'quoteCurrencyCode',
+                              'numerator', 'denominator', 'source',
+                              'effectiveAt', 'createdAt'
+                            ])
+                            && request.resource.data.payload.id == request.resource.data.entityId
+                            && request.resource.data.payload.baseCurrencyCode is string
+                            && request.resource.data.payload.baseCurrencyCode.matches('^[A-Z]{3}$')
+                            && request.resource.data.payload.quoteCurrencyCode is string
+                            && request.resource.data.payload.quoteCurrencyCode.matches('^[A-Z]{3}$')
+                            && request.resource.data.payload.baseCurrencyCode != request.resource.data.payload.quoteCurrencyCode
+                            && request.resource.data.payload.numerator is int
+                            && request.resource.data.payload.numerator > 0
+                            && request.resource.data.payload.denominator is int
+                            && request.resource.data.payload.denominator > 0
+                            && request.resource.data.payload.source is string
+                            && request.resource.data.payload.source.size() > 0
+                            && request.resource.data.payload.source.size() <= 120
+                            && request.resource.data.payload.effectiveAt is int
+                            && request.resource.data.payload.createdAt is int))
                     && request.resource.data.serverCreatedAt == request.time;
 
       // Event history is immutable. Corrections are new events, never edits.
