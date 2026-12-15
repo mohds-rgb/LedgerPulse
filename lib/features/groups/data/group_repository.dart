@@ -76,7 +76,6 @@ class GroupRepository {
     batch.set(group.collection('balances').doc(user.uid), {
       'memberId': user.uid,
       'balanceMinor': 0,
-      'currencyCode': code,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
@@ -138,7 +137,6 @@ class GroupRepository {
     batch.set(groupRef.collection('balances').doc(id), {
       'memberId': id,
       'balanceMinor': 0,
-      'currencyCode': null,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     batch.update(groupRef, {
@@ -213,7 +211,6 @@ class GroupRepository {
       transaction.set(groupRef.collection('balances').doc(user.uid), {
         'memberId': user.uid,
         'balanceMinor': 0,
-        'currencyCode': null,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       transaction.update(groupRef, {
@@ -319,96 +316,135 @@ class GroupRepository {
       if (!proposal.exists || data == null || data['status'] != 'pending') {
         throw StateError('This proposal has already been processed.');
       }
-      if (approve) {
-        final amount = data['amountMinor'];
-        if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) {
-          throw StateError('The proposal amount is outside the safe integer range.');
-        }
-        if (data['type'] == 'expense') {
-          final payerId = data['paidByMemberId'];
-          final rawSplits = data['splitAmounts'];
-          if (payerId is! String || rawSplits is! Map) {
-            throw StateError('Expense proposal payer or split data is invalid.');
-          }
-          final splits = <String, int>{};
-          for (final item in rawSplits.entries) {
-            if (item.key is! String || item.value is! int || (item.value as int) < 0) {
-              throw StateError('Expense split contains an invalid member or amount.');
-            }
-            splits[item.key as String] = item.value as int;
-          }
-          GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
-          if (!splits.containsKey(payerId)) {
-            throw StateError('The payer must have an explicit split allocation.');
-          }
-          final ids = <String>{payerId as String, ...splits.keys};
-          for (final id in ids) {
-            final member = await transaction.get(groupRef.collection('members').doc(id));
-            if (!member.exists || member.data()?['status'] != 'active') {
-              throw StateError('An expense participant is no longer an active group member.');
-            }
-          }
-        } else if (data['type'] == 'settlement') {
-          final fromId = data['fromMemberId'];
-          final toId = data['toMemberId'];
-          if (fromId is! String || toId is! String || fromId == toId) {
-            throw StateError('Settlement participants are invalid.');
-          }
-          for (final id in [fromId, toId]) {
-            final member = await transaction.get(groupRef.collection('members').doc(id));
-            if (!member.exists || member.data()?['status'] != 'active') {
-              throw StateError('A settlement participant is no longer an active group member.');
-            }
-          }
-          final ledgerSnapshot = await transaction.get(
-            groupRef.collection('approvedEntries').orderBy('createdAt'),
-          );
-          final balances = GroupBalanceCalculator.calculate(
-            ledgerSnapshot.docs.map((document) => document.data()),
-          );
-          final fromBalance = balances[fromId] ?? 0;
-          final toBalance = balances[toId] ?? 0;
-          if (fromBalance >= 0 || toBalance <= 0 ||
-              BigInt.from(amount) > -BigInt.from(fromBalance) ||
-              BigInt.from(amount) > BigInt.from(toBalance)) {
-            throw StateError('Settlement exceeds the current debt or is directed from a creditor to a non-creditor.');
-          }
-        } else {
-          throw StateError('Unsupported proposal type.');
-        }
-        final entryRef = groupRef.collection('approvedEntries').doc(_uuid.v4());
-        final entry = <String, dynamic>{
-          'type': data['type'],
-          'amountMinor': data['amountMinor'],
-          'currencyCode': data['currencyCode'],
-          'description': data['description'],
-          'createdBy': user.uid,
-          'proposalId': proposalId,
-          'createdAt': FieldValue.serverTimestamp(),
-        };
-        if (data['type'] == 'expense') {
-          entry['paidByMemberId'] = data['paidByMemberId'];
-          entry['splitAmounts'] = data['splitAmounts'];
-        } else if (data['type'] == 'settlement') {
-          entry['fromMemberId'] = data['fromMemberId'];
-          entry['toMemberId'] = data['toMemberId'];
-        } else {
-          throw StateError('Unsupported proposal type.');
-        }
-        transaction.set(entryRef, entry);
-        transaction.update(proposalRef, {
-          'status': 'approved',
-          'decidedBy': user.uid,
-          'decidedAt': FieldValue.serverTimestamp(),
-          'approvedEntryId': entryRef.id,
-        });
-      } else {
+      if (!approve) {
         transaction.update(proposalRef, {
           'status': 'rejected',
           'decidedBy': user.uid,
           'decidedAt': FieldValue.serverTimestamp(),
         });
+        return;
       }
+
+      final amount = data['amountMinor'];
+      if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) {
+        throw StateError('The proposal amount is outside the safe integer range.');
+      }
+      final entryRef = groupRef.collection('approvedEntries').doc(_uuid.v4());
+      final balanceDeltas = <String, BigInt>{};
+      void addDelta(String memberId, BigInt delta) {
+        balanceDeltas[memberId] = (balanceDeltas[memberId] ?? BigInt.zero) + delta;
+      }
+
+      if (data['type'] == 'expense') {
+        final payerId = data['paidByMemberId'];
+        final rawSplits = data['splitAmounts'];
+        if (payerId is! String || rawSplits is! Map) {
+          throw StateError('Expense proposal payer or split data is invalid.');
+        }
+        final splits = <String, int>{};
+        for (final item in rawSplits.entries) {
+          if (item.key is! String || item.value is! int || (item.value as int) < 0) {
+            throw StateError('Expense split contains an invalid member or amount.');
+          }
+          splits[item.key as String] = item.value as int;
+        }
+        GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
+        if (!splits.containsKey(payerId)) {
+          throw StateError('The payer must have an explicit split allocation.');
+        }
+        final participantIds = <String>{payerId, ...splits.keys}.toList()..sort();
+        for (final id in participantIds) {
+          final member = await transaction.get(groupRef.collection('members').doc(id));
+          if (!member.exists || member.data()?['status'] != 'active') {
+            throw StateError('An expense participant is no longer an active group member.');
+          }
+        }
+        addDelta(payerId, BigInt.from(amount));
+        for (final split in splits.entries) {
+          addDelta(split.key, -BigInt.from(split.value));
+        }
+      } else if (data['type'] == 'settlement') {
+        final fromId = data['fromMemberId'];
+        final toId = data['toMemberId'];
+        if (fromId is! String || toId is! String || fromId == toId) {
+          throw StateError('Settlement participants are invalid.');
+        }
+        for (final id in [fromId, toId]) {
+          final member = await transaction.get(groupRef.collection('members').doc(id));
+          if (!member.exists || member.data()?['status'] != 'active') {
+            throw StateError('A settlement participant is no longer an active group member.');
+          }
+        }
+        final fromBalanceRef = groupRef.collection('balances').doc(fromId);
+        final toBalanceRef = groupRef.collection('balances').doc(toId);
+        final fromBalanceDoc = await transaction.get(fromBalanceRef);
+        final toBalanceDoc = await transaction.get(toBalanceRef);
+        final fromRaw = fromBalanceDoc.data()?['balanceMinor'] ?? 0;
+        final toRaw = toBalanceDoc.data()?['balanceMinor'] ?? 0;
+        if (fromRaw is! int || toRaw is! int) {
+          throw StateError('A participant balance is invalid and requires review.');
+        }
+        if (fromRaw >= 0 || toRaw <= 0 ||
+            BigInt.from(amount) > -BigInt.from(fromRaw) ||
+            BigInt.from(amount) > BigInt.from(toRaw)) {
+          throw StateError('Settlement exceeds the current debt or is directed from a creditor to a non-creditor.');
+        }
+        addDelta(fromId, BigInt.from(amount));
+        addDelta(toId, -BigInt.from(amount));
+      } else {
+        throw StateError('Unsupported proposal type.');
+      }
+
+      // Read all balance documents before writing any transaction documents.
+      final balanceSnapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final id in balanceDeltas.keys) {
+        if (data['type'] == 'settlement') {
+          if (balanceSnapshots.containsKey(id)) continue;
+        }
+        balanceSnapshots[id] = await transaction.get(groupRef.collection('balances').doc(id));
+      }
+      for (final item in balanceDeltas.entries) {
+        final snapshot = balanceSnapshots[item.key]!;
+        final rawBalance = snapshot.data()?['balanceMinor'] ?? 0;
+        if (rawBalance is! int) {
+          throw StateError('A participant balance is invalid and requires review.');
+        }
+        final next = BigInt.from(rawBalance) + item.value;
+        final max = BigInt.from(GroupSplitCalculator.maxSafeMinor);
+        if (next > max || next < -max) {
+          throw StateError('The resulting balance exceeds the safe integer range.');
+        }
+        transaction.set(groupRef.collection('balances').doc(item.key), {
+          'memberId': item.key,
+          'balanceMinor': next.toInt(),
+          'updatedAt': FieldValue.serverTimestamp(),
+          'lastEntryId': entryRef.id,
+        });
+      }
+
+      final entry = <String, dynamic>{
+        'type': data['type'],
+        'amountMinor': amount,
+        'currencyCode': data['currencyCode'],
+        'description': data['description'],
+        'createdBy': user.uid,
+        'proposalId': proposalId,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+      if (data['type'] == 'expense') {
+        entry['paidByMemberId'] = data['paidByMemberId'];
+        entry['splitAmounts'] = data['splitAmounts'];
+      } else {
+        entry['fromMemberId'] = data['fromMemberId'];
+        entry['toMemberId'] = data['toMemberId'];
+      }
+      transaction.set(entryRef, entry);
+      transaction.update(proposalRef, {
+        'status': 'approved',
+        'decidedBy': user.uid,
+        'decidedAt': FieldValue.serverTimestamp(),
+        'approvedEntryId': entryRef.id,
+      });
     });
   }
 
