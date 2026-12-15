@@ -163,24 +163,37 @@ void main() {
     expect(rates.single.id, _rateId);
   });
 
-  test('missing currency dependency rejects a remote rate atomically', () async {
+  test('out-of-order rate metadata does not block later currency sync', () async {
     await database.claimSyncIdentity('ledgerpulse-test-user');
-    await expectLater(
-      database.applyRemoteSyncEvent(
-        event: _event(
-          eventId: _rateEventId,
-          entityType: 'exchange_rate',
-          entityId: _rateId,
-          payload: _ratePayload(),
-        ),
-        serverCreatedAtSeconds: 1700000001,
-        serverCreatedAtNanoseconds: 0,
+
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _rateEventId,
+        entityType: 'exchange_rate',
+        entityId: _rateId,
+        payload: _ratePayload(),
       ),
-      throwsA(isA<RemoteEntityDependencyMissing>()),
+      serverCreatedAtSeconds: 1700000001,
+      serverCreatedAtNanoseconds: 0,
     );
-    expect(await database.listManualExchangeRates(), isEmpty);
-    expect((await database.getSyncProfile())?.remoteCursorSeconds, isNull);
-    expect(await database.select(database.syncEventHistory).get(), isEmpty);
+    expect(await database.listManualExchangeRates(), hasLength(1));
+    expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000001);
+
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _currencyEventId,
+        entityType: 'currency',
+        entityId: 'CAD',
+        clientCreatedAt: 1700000000002,
+        payload: _currencyPayload(),
+      ),
+      serverCreatedAtSeconds: 1700000002,
+      serverCreatedAtNanoseconds: 0,
+    );
+
+    expect((await database.getCurrency('CAD')).name, 'Canadian Dollar');
+    expect(await database.listManualExchangeRates(), hasLength(1));
+    expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000002);
   });
 
   test('a later event cannot rewrite an existing manual exchange-rate record',
