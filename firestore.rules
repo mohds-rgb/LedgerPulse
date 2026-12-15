@@ -87,7 +87,8 @@ service cloud.firestore {
                     && request.resource.data.entityId.size() > 0
                     && request.resource.data.entityId.size() <= 80
                     && (request.resource.data.entityType != 'currency'
-                        || request.resource.data.entityId.matches('^[A-Z]{3}$'))
+                        || (request.resource.data.entityId.matches('^[A-Z]{3}$')
+                            && !(request.resource.data.entityId in ['USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'])))
                     && (request.resource.data.entityType != 'exchange_rate'
                         || isUuidV4(request.resource.data.entityId))
                     && (request.resource.data.entityType in ['currency', 'exchange_rate']
