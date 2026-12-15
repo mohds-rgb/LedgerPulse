@@ -113,8 +113,8 @@ class GroupRepository {
   }) async {
     final user = _verifiedUser();
     final name = displayName.trim();
-    if (name.isEmpty || name.length > 80) {
-      throw ArgumentError('Member name must contain 1 to 80 characters.');
+    if (!_isSafeDisplayName(name)) {
+      throw ArgumentError('Use a display name only; do not enter an email address or phone number.');
     }
     final id = _uuid.v4();
     final groupRef = _groups().doc(groupId);
@@ -505,8 +505,16 @@ String _boundedText(String value, int maxLength) {
   return trimmed.length > maxLength ? trimmed.substring(0, maxLength) : trimmed;
 }
 
+bool _isSafeDisplayName(String value) {
+  final name = value.trim();
+  return name.isNotEmpty &&
+      name.length <= 80 &&
+      !name.contains('@') &&
+      RegExp(r'\\d').allMatches(name).length < 7;
+}
+
 String _displayName(User user) {
   final candidate = user.displayName?.trim();
-  const fallback = 'Member';
-  return _boundedText(candidate == null || candidate.isEmpty ? fallback : candidate, 80);
+  if (candidate != null && _isSafeDisplayName(candidate)) return candidate;
+  return 'Member';
 }
