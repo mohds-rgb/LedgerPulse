@@ -230,6 +230,28 @@ void main() {
       revisions: const [],
       budgets: const [],
       budgetAllocations: const [],
+      currencies: const [
+        {
+          'code': 'USD',
+          'name': 'US Dollar',
+          'localizedName': 'الدولار الأمريكي',
+          'symbol': r'$',
+          'minorUnitScale': 2,
+          'isActive': true,
+          'displayOrder': 1,
+          'createdAt': 1700000000000,
+        },
+        {
+          'code': 'EUR',
+          'name': 'Euro',
+          'localizedName': 'اليورو',
+          'symbol': '€',
+          'minorUnitScale': 2,
+          'isActive': true,
+          'displayOrder': 2,
+          'createdAt': 1700000000000,
+        },
+      ],
     );
 
     await expectLater(
