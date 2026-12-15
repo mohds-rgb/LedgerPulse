@@ -117,6 +117,7 @@ class GroupRepository {
     });
     batch.update(groupRef, {
       'activeMemberCount': FieldValue.increment(1),
+      'lastMemberChangeId': id,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
@@ -185,6 +186,8 @@ class GroupRepository {
       });
       transaction.update(groupRef, {
         'memberUids': FieldValue.arrayUnion([user.uid]),
+        'activeMemberCount': FieldValue.increment(1),
+        'lastMemberChangeId': user.uid,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -387,6 +390,7 @@ class GroupRepository {
     if (previousStatus != status) {
       final groupUpdate = <String, dynamic>{
         'activeMemberCount': FieldValue.increment(status == 'active' ? 1 : -1),
+        'lastMemberChangeId': memberId,
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (currentUid is String) {
