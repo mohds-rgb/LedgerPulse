@@ -153,8 +153,7 @@ class GroupRepository {
           data['status'] != 'pending' ||
           data['inviteeEmail'] != user.email?.trim().toLowerCase() ||
           data['expiresAt'] is! Timestamp ||
-          (data['expiresAt'] as Timestamp).toDate().isBefore(DateTime.now()) ||
-          false) {
+          (data['expiresAt'] as Timestamp).toDate().isBefore(DateTime.now())) {
         throw StateError('This invitation is invalid, expired, already used, or belongs to another account.');
       }
       transaction.update(invitationRef, {
