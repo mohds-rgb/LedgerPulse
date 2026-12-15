@@ -396,11 +396,36 @@ service cloud.firestore {
           && request.resource.data.status == 'active'
           && request.resource.data.createdBy == request.auth.uid
           && isUuidV4(request.resource.data.invitationId)
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.acceptedBy == request.auth.uid
-        );
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.targetManualMemberId == null
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+        ) || (
+          signedInVerified()
+          && memberId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'displayName', 'invitationId', 'linkedMemberId',
+            'memberKind', 'role', 'status', 'createdBy', 'createdAt'
+          ])
+          && request.resource.data.uid == request.auth.uid
+          && validGroupDisplayName(request.resource.data.displayName)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.memberKind == 'account'
+          && request.resource.data.role == 'member'
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdBy == request.auth.uid
+          && isUuidV4(request.resource.data.invitationId)
+          && isUuidV4(request.resource.data.linkedMemberId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.acceptedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.targetManualMemberId == request.resource.data.linkedMemberId
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+          && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.status == 'linked'
+          && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.linkedAccountUid == request.auth.uid
+          && getAfter(groupMemberPath(groupId, request.resource.data.linkedMemberId)).data.linkInvitationId == request.resource.data.invitationId
+        )
 
         allow update: if groupManager(groupId)
           && resource.data.role != 'owner'
