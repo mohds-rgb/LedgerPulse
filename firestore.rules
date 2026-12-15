@@ -459,6 +459,7 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.linkInvitationId)).data.acceptedBy == request.auth.uid
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.linkInvitationId)).data.targetManualMemberId == memberId
           && getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId == memberId
+          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.invitationId == request.resource.data.linkInvitationId
           && getAfter(groupMemberPath(groupId, request.auth.uid)).data.status == 'active'
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == request.auth.uid
