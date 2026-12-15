@@ -73,6 +73,12 @@ class GroupRepository {
       'createdBy': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
+    batch.set(group.collection('balances').doc(user.uid), {
+      'memberId': user.uid,
+      'balanceMinor': 0,
+      'currencyCode': code,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
     await batch.commit();
     return groupId;
   }
@@ -87,6 +93,12 @@ class GroupRepository {
   Stream<QuerySnapshot<Map<String, dynamic>>> watchEntries(String groupId) =>
       _groups().doc(groupId).collection('approvedEntries')
           .orderBy('createdAt', descending: true)
+          .snapshots();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchBalances(String groupId) =>
+      _groups().doc(groupId).collection('balances')
+          .orderBy('updatedAt', descending: true)
+          .limit(50)
           .snapshots();
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchRecentEntries(String groupId) =>
@@ -122,6 +134,12 @@ class GroupRepository {
       'status': 'active',
       'createdBy': user.uid,
       'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(groupRef.collection('balances').doc(id), {
+      'memberId': id,
+      'balanceMinor': 0,
+      'currencyCode': null,
+      'updatedAt': FieldValue.serverTimestamp(),
     });
     batch.update(groupRef, {
       'activeMemberCount': FieldValue.increment(1),
@@ -191,6 +209,12 @@ class GroupRepository {
         'status': 'active',
         'createdBy': user.uid,
         'createdAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(groupRef.collection('balances').doc(user.uid), {
+        'memberId': user.uid,
+        'balanceMinor': 0,
+        'currencyCode': null,
+        'updatedAt': FieldValue.serverTimestamp(),
       });
       transaction.update(groupRef, {
         'memberUids': FieldValue.arrayUnion([user.uid]),
