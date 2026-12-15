@@ -1091,6 +1091,7 @@ class AppDatabase extends _$AppDatabase {
           effectiveAt: _requiredSyncInt(payload, 'effectiveAt'),
           createdAt: _requiredSyncInt(payload, 'createdAt'),
         ));
+        await _validateStoredCrossCurrencyTransfersForRate(entityId);
         break;
       case 'account':
         if (_requiredSyncString(payload, 'id', maxLength: 36) != entityId) {
@@ -1264,6 +1265,8 @@ class AppDatabase extends _$AppDatabase {
         for (final row in rows) {
           await _upsertRemoteTransaction(row);
         }
+        await _validateStoredCrossCurrencyTransfersForCurrency(sourceCurrency);
+        await _validateStoredCrossCurrencyTransfersForCurrency(destinationCurrency);
         break;
       case 'transaction_revision':
         if (_requiredSyncString(payload, 'id', maxLength: 36) != entityId) {
@@ -1290,6 +1293,18 @@ class AppDatabase extends _$AppDatabase {
         break;
       default:
         throw FormatException('Unsupported remote entity type: $entityType');
+    }
+  }
+
+  Future<void> _validateStoredCrossCurrencyTransfersForRate(
+    String rateId,
+  ) async {
+    final rows = await (select(transactions)
+          ..where((row) => row.exchangeRateId.equals(rateId)))
+        .get();
+    final currencies = rows.map((row) => row.currencyCode).toSet();
+    for (final currency in currencies) {
+      await _validateStoredCrossCurrencyTransfersForCurrency(currency);
     }
   }
 
@@ -1345,6 +1360,18 @@ class AppDatabase extends _$AppDatabase {
           to.exchangeRateSource != source ||
           to.exchangeRateEffectiveAt != effectiveAt) {
         throw FormatException('A stored cross-currency transfer has an invalid rate snapshot.');
+      }
+      final storedRate = await (select(exchangeRates)
+            ..where((row) => row.id.equals(rateId)))
+          .getSingleOrNull();
+      if (storedRate != null &&
+          (storedRate.baseCurrencyCode != from.currencyCode ||
+              storedRate.quoteCurrencyCode != to.currencyCode ||
+              storedRate.numerator != numerator ||
+              storedRate.denominator != denominator ||
+              storedRate.source != source ||
+              storedRate.effectiveAt != effectiveAt)) {
+        throw FormatException('A transfer snapshot does not match its referenced manual rate.');
       }
       final expected = ExchangeRateMath.convertMinor(
         amountMinor: from.amountMinor,
