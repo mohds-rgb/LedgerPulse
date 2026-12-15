@@ -16,7 +16,7 @@ Status: source implementation committed to `phase-4-groups-splits-settlements`. 
 - Expenses support deterministic equal splits and exact custom minor-unit allocations. The split calculator also provides a weighted allocation primitive with deterministic largest-remainder handling.
 - Settlements are recorded as proposals and affect balances only after approval. Owners/admins can record expenses or settlements on behalf of manual participants; linked account members can submit their own requests.
 - Approved entries are immutable. Updates and deletes are denied; proposal decisions are recorded separately and the approved entry is linked to the approved proposal in the same Firestore transaction.
-- Balance calculations use integer minor units only. No floating-point arithmetic or automatic currency conversion is used.
+- Balance calculations replay the complete immutable group ledger using integer minor units only. Settlement approval rechecks the current debtor/creditor balances and rejects payments that exceed either side's outstanding net balance. No floating-point arithmetic or automatic currency conversion is used.
 - Firestore query indexes are declared in `firestore.indexes.json` and registered in `firebase.json`.
 
 ## Roles and permissions
@@ -69,7 +69,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 - The approved entry must match the approved proposal's type, amount, currency, description, and participant allocation fields.
 - Approved entries cannot be updated or deleted.
 - UUID v4 IDs are used for group, manual-member, invitation, proposal, and approved-entry identifiers.
-- Group list, proposal, and member queries are bounded or indexed; approved activity is limited to the latest 200 entries and pending proposals to 100.
+- Group and member lists are bounded at 50; pending proposals are limited to 100 and the visible activity feed to the latest 200 entries. The balance calculation and settlement preflight read the full approved ledger to preserve all-time correctness.
 - The existing personal-ledger sync rules and event stream remain separate and unchanged in purpose.
 
 ## Important residual risks and prerequisites
@@ -82,9 +82,10 @@ A manual member is a participant record, not an authenticated identity. A linked
 6. **Rules and indexes have not been deployed or exercised in the Firebase Emulator.** The owner must deploy them only after reviewing the Firebase project and confirming it is the intended project.
 7. **No penetration test, concurrency test, emulator test, Flutter analysis, or widget test was run as part of this source delivery.** The new split-calculator tests are authored but not executed.
 8. **Group approval requires connectivity.** Firestore streams can display cached data, but transaction-based invitation acceptance and proposal approval require a live server connection. This phase does not implement a durable offline queue for group approvals.
-9. **No automatic invite delivery.** The app displays Group ID and Invitation ID for the inviter to share privately. It does not send email or SMS.
-10. **No actual payment settlement.** A settlement record is an approved user-entered record, not proof of a bank transfer or cash payment.
-11. **Local Firestore cache retention.** Removing a member blocks future server-authorized access, but Firestore may retain data previously synchronized to that device's local cache. This phase does not implement secure cache purging on membership revocation; do not treat remote access revocation as retroactive erasure of already downloaded data.
+9. **Full-ledger read cost.** All-time balances and settlement preflight replay/read the full approved group ledger. This preserves correctness but read consumption grows with group history and may eventually approach Firebase Spark quotas. A trusted aggregate-balance service is a future optimization, not included here.
+10. **No automatic invite delivery.** The app displays Group ID and Invitation ID for the inviter to share privately. It does not send email or SMS.
+11. **No actual payment settlement.** A settlement record is an approved user-entered record, not proof of a bank transfer or cash payment.
+12. **Local Firestore cache retention.** Removing a member blocks future server-authorized access, but Firestore may retain data previously synchronized to that device's local cache. This phase does not implement secure cache purging on membership revocation; do not treat remote access revocation as retroactive erasure of already downloaded data.
 
 ## Deferred verification checklist
 
