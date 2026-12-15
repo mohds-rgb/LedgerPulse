@@ -148,16 +148,13 @@ class GroupRepository {
     final memberRef = groupRef.collection('members').doc(user.uid);
     await _firestore.runTransaction((transaction) async {
       final invitation = await transaction.get(invitationRef);
-      final group = await transaction.get(groupRef);
-      final existingMember = await transaction.get(memberRef);
       final data = invitation.data();
       if (!invitation.exists || data == null ||
           data['status'] != 'pending' ||
           data['inviteeEmail'] != user.email?.trim().toLowerCase() ||
           data['expiresAt'] is! Timestamp ||
           (data['expiresAt'] as Timestamp).toDate().isBefore(DateTime.now()) ||
-          !group.exists || group.data()?['status'] != 'active' ||
-          existingMember.exists) {
+          false) {
         throw StateError('This invitation is invalid, expired, already used, or belongs to another account.');
       }
       transaction.update(invitationRef, {
