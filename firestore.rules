@@ -354,6 +354,7 @@ service cloud.firestore {
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
           && request.resource.data.activeMemberCount == resource.data.activeMemberCount
           && request.resource.data.lastMemberChangeId == request.auth.uid
+          && request.resource.data.lastMemberChangeBy == request.auth.uid
           && !exists(groupMemberPath(groupId, request.auth.uid))
           && !resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.memberUids.hasAny([request.auth.uid])
