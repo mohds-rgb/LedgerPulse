@@ -246,6 +246,26 @@ class GroupDetailScreen extends ConsumerWidget {
                   leading: CircleAvatar(child: Icon(manual ? Icons.person_outline : Icons.verified_user_outlined)),
                   title: Text(data['displayName'] as String? ?? 'Member'),
                   subtitle: Text((manual ? 'Manual member' : 'LedgerPulse account') + ' · ' + (data['role'] as String? ?? 'member')),
+                  trailing: isManager && data['role'] != 'owner'
+                      ? PopupMenuButton<String>(
+                          onSelected: (action) => _manageMember(
+                            context,
+                            repository,
+                            groupId,
+                            doc.id,
+                            data['role'] as String? ?? 'member',
+                            action,
+                            myRole == 'owner',
+                          ),
+                          itemBuilder: (context) => [
+                            if (myRole == 'owner' && data['role'] != 'admin')
+                              const PopupMenuItem(value: 'promote', child: Text('Make admin')),
+                            if (myRole == 'owner' && data['role'] == 'admin')
+                              const PopupMenuItem(value: 'demote', child: Text('Make member')),
+                            const PopupMenuItem(value: 'remove', child: Text('Remove from group')),
+                          ],
+                        )
+                      : null,
                 );
               }),
               if (isManager)
@@ -417,6 +437,36 @@ Map<String, int> _balances(List<QueryDocumentSnapshot<Map<String, dynamic>>> doc
     }
   }
   return {for (final item in result.entries) if (item.value != 0) item.key: item.value};
+}
+
+Future<void> _manageMember(
+  BuildContext context,
+  GroupRepository repository,
+  String groupId,
+  String memberId,
+  String currentRole,
+  String action,
+  bool isOwner,
+) async {
+  try {
+    if (action == 'remove') {
+      await repository.updateMember(
+        groupId: groupId,
+        memberId: memberId,
+        role: currentRole == 'admin' ? 'admin' : 'member',
+        status: 'removed',
+      );
+    } else if (isOwner) {
+      await repository.updateMember(
+        groupId: groupId,
+        memberId: memberId,
+        role: action == 'promote' ? 'admin' : 'member',
+        status: 'active',
+      );
+    }
+  } catch (error) {
+    _showError(context, error);
+  }
 }
 
 Future<void> _addManual(BuildContext context, GroupRepository repository, String groupId) async {
