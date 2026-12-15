@@ -400,6 +400,37 @@ class AppDatabase extends _$AppDatabase {
           initialSnapshotQueued: Value(true),
         ));
       }
+      // Upgrade path: ledgers linked by an older build may already have
+      // initialSnapshotQueued=true even though currency metadata was never
+      // part of the cloud snapshot. Queue any missing metadata on every claim.
+      final queuedMetadataEvents = await select(syncOutbox).get();
+      bool metadataAlreadyQueued(String type, String id) =>
+          queuedMetadataEvents.any((event) =>
+              event.entityType == type && event.entityId == id);
+      for (final row in await select(currencies).get()) {
+        if (const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(row.code)) {
+          continue;
+        }
+        if (!metadataAlreadyQueued('currency', row.code)) {
+          await _enqueueSyncEvent(
+            entityType: 'currency',
+            entityId: row.code,
+            payload: _currencyToMap(row),
+          );
+        }
+      }
+      for (final row in await (select(exchangeRates)
+            ..orderBy([(row) => OrderingTerm.asc(row.createdAt), (row) => OrderingTerm.asc(row.id)]))
+          .get()) {
+        if (!metadataAlreadyQueued('exchange_rate', row.id)) {
+          await _enqueueSyncEvent(
+            entityType: 'exchange_rate',
+            entityId: row.id,
+            payload: _exchangeRateToMap(row),
+          );
+        }
+      }
+
       return (select(syncProfiles)..where((row) => row.id.equals('local')))
           .getSingle();
     });
