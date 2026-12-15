@@ -1076,7 +1076,9 @@ class AppDatabase extends _$AppDatabase {
         if (await (select(currencies)..where((row) => row.code.equals(quoteCode))).getSingleOrNull() == null) {
           throw RemoteEntityDependencyMissing(entityType: 'currency', entityId: quoteCode);
         }
-        await into(exchangeRates).insertOnConflictUpdate(ExchangeRatesCompanion.insert(
+        // Rate records are immutable snapshots: a later event must never
+        // rewrite an existing UUID with different rational values.
+        await into(exchangeRates).insert(ExchangeRatesCompanion.insert(
           id: entityId,
           baseCurrencyCode: baseCode,
           quoteCurrencyCode: quoteCode,
