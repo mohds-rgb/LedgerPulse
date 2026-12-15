@@ -187,6 +187,38 @@ void main() {
         ['currency', 'exchange_rate', 'account']);
   });
 
+  test('previously linked ledgers backfill missing currency metadata events',
+      () async {
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    await database.into(database.currencies).insert(
+      CurrenciesCompanion.insert(
+        code: 'CAD',
+        name: 'Canadian Dollar',
+        localizedName: 'الدولار الكندي',
+        symbol: r'$',
+        minorUnitScale: 2,
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.into(database.exchangeRates).insert(
+      ExchangeRatesCompanion.insert(
+        id: _rateId,
+        baseCurrencyCode: 'CAD',
+        quoteCurrencyCode: 'USD',
+        numerator: 3,
+        denominator: 2,
+        source: 'User supplied',
+        effectiveAt: 1700000000000,
+        createdAt: 1700000000001,
+      ),
+    );
+
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    final events = await database.loadPendingSyncEvents();
+    expect(events.map((event) => event.entityType).toList(),
+        ['currency', 'exchange_rate']);
+  });
+
   test('remote currency is applied before its dependent manual rate', () async {
     await database.claimSyncIdentity('ledgerpulse-test-user');
     await database.applyRemoteSyncEvent(
