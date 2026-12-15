@@ -8,7 +8,6 @@ import '../../../core/money/money_parser.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../firebase/firebase_runtime.dart';
 import '../data/group_repository.dart';
-import '../domain/group_balance_calculator.dart';
 import '../domain/group_split_calculator.dart';
 
 class GroupsScreen extends ConsumerWidget {
@@ -341,19 +340,22 @@ class GroupDetailScreen extends ConsumerWidget {
               const Divider(height: 32),
               _SectionTitle('Balances'),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: repository.watchEntries(groupId),
+                stream: repository.watchBalances(groupId),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) return const Text('Could not calculate balances.');
                   if (!snapshot.hasData) return const LinearProgressIndicator();
-                  late final Map<String, int> balances;
-                  try {
-                    balances = GroupBalanceCalculator.calculate(
-                      snapshot.data!.docs.map((document) => document.data()),
-                    );
-                  } catch (_) {
-                    return const Text('Ledger data needs review before balances can be displayed.');
+                  final balances = <String, int>{};
+                  for (final document in snapshot.data!.docs) {
+                    final data = document.data();
+                    final memberId = data['memberId'];
+                    final amount = data['balanceMinor'];
+                    if (memberId is! String || memberId != document.id ||
+                        amount is! int || amount.abs() > GroupSplitCalculator.maxSafeMinor) {
+                      return const Text('Balance data needs review before it can be displayed.');
+                    }
+                    balances[memberId] = amount;
                   }
-                  if (balances.isEmpty) return const Text('No approved expenses or settlements yet.');
+                  if (balances.isEmpty) return const Text('No group balances yet.');
                   return Column(
                     children: balances.entries.map((entry) {
                       final name = memberMap[entry.key]?['displayName'] as String? ?? 'Former member';
