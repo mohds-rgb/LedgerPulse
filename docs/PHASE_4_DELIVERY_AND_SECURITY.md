@@ -88,6 +88,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 12. **Local Firestore cache retention.** Removing a member blocks future server-authorized access, but Firestore may retain data previously synchronized to that device's local cache. This phase does not implement secure cache purging on membership revocation; do not treat remote access revocation as retroactive erasure of already downloaded data.
 13. **Authentication hardening.** The current app uses email/password and checks an eight-character minimum in the client UI; that client check is not a server-enforced password policy. MFA and reauthentication for manager approvals/role changes are not implemented. Configure Firebase Authentication's password policy and consider MFA/reauthentication before production use.
 14. **Invitation rate limiting.** Invitations are role-restricted, email-bound, and time-limited, but there is no trusted per-manager rate limiter in the Firebase Spark architecture. A compromised manager account could create many invitation records; monitor quotas and add a trusted rate-limited backend if this becomes a real abuse vector.
+15. **Existing account identity merge.** A manual participant can be linked to a verified account that is not already a separate member of that group. Merging a manual participant with an account that already has a separate group membership is intentionally blocked; it needs a dedicated, audited balance/history reconciliation workflow rather than an automatic merge.
 
 ## Deferred verification checklist
 
