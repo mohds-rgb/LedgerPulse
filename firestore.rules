@@ -250,6 +250,7 @@ service cloud.firestore {
               (getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid is string
                 && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
                 && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+                && !resource.data.memberUids.hasAny([getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid])
                 && request.resource.data.memberUids.hasAny([getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid]))
               || (getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid == null
                 && request.resource.data.memberUids == resource.data.memberUids)
@@ -284,6 +285,7 @@ service cloud.firestore {
           && request.resource.data.activeMemberCount <= 50
           && request.resource.data.lastMemberChangeId == request.auth.uid
           && !exists(groupMemberPath(groupId, request.auth.uid))
+          && !resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.updatedAt == request.time
           && getAfter(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
