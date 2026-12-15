@@ -202,15 +202,26 @@ class GroupRepository {
     required String description,
     required List<String> participantIds,
     Map<String, int>? exactSplitAmounts,
+    String? payerMemberId,
   }) async {
     final user = _verifiedUser();
+    final payer = payerMemberId ?? user.uid;
+    if (!participantIds.contains(payer)) {
+      throw ArgumentError('The payer must be an active group participant.');
+    }
+    if (payer != user.uid) {
+      final actor = await _groups().doc(groupId).collection('members').doc(user.uid).get();
+      if (!{'owner', 'admin'}.contains(actor.data()?['role'])) {
+        throw StateError('Only a group owner or admin can record an expense for another member.');
+      }
+    }
     final splits = exactSplitAmounts ?? GroupSplitCalculator.equal(
       amountMinor: amountMinor,
       memberIds: participantIds,
     );
     GroupSplitCalculator.validateExact(amountMinor: amountMinor, allocations: splits);
-    if (!splits.containsKey(user.uid)) {
-      throw StateError('An account member may submit an expense only as its own payer.');
+    if (!splits.containsKey(payer)) {
+      throw StateError('The payer must be included in the expense split.');
     }
     final id = _uuid.v4();
     await _groups().doc(groupId).collection('proposals').doc(id).set({
@@ -219,7 +230,7 @@ class GroupRepository {
       'amountMinor': amountMinor,
       'currencyCode': currencyCode,
       'description': _boundedText(description, 160),
-      'paidByMemberId': user.uid,
+      'paidByMemberId': payer,
       'splitAmounts': splits,
       'status': 'pending',
       'createdAt': FieldValue.serverTimestamp(),
@@ -236,8 +247,14 @@ class GroupRepository {
     required String description,
   }) async {
     final user = _verifiedUser();
-    if (fromMemberId != user.uid || fromMemberId == toMemberId) {
-      throw StateError('A settlement proposal must be submitted by the paying account member.');
+    if (fromMemberId != user.uid) {
+      final actor = await _groups().doc(groupId).collection('members').doc(user.uid).get();
+      if (!{'owner', 'admin'}.contains(actor.data()?['role'])) {
+        throw StateError('Only a group owner or admin can record a settlement for another member.');
+      }
+    }
+    if (fromMemberId == toMemberId) {
+      throw StateError('Settlement sender and recipient must be different.');
     }
     GroupSplitCalculator.validateExact(
       amountMinor: amountMinor,
@@ -280,7 +297,7 @@ class GroupRepository {
         if (data['type'] == 'expense') {
           final payerId = data['paidByMemberId'];
           final rawSplits = data['splitAmounts'];
-          if (payerId != data['createdBy'] || rawSplits is! Map) {
+          if (payerId is! String || rawSplits is! Map) {
             throw StateError('Expense proposal payer or split data is invalid.');
           }
           final splits = <String, int>{};
@@ -301,8 +318,7 @@ class GroupRepository {
         } else if (data['type'] == 'settlement') {
           final fromId = data['fromMemberId'];
           final toId = data['toMemberId'];
-          if (fromId != data['createdBy'] || fromId is! String ||
-              toId is! String || fromId == toId) {
+          if (fromId is! String || toId is! String || fromId == toId) {
             throw StateError('Settlement participants are invalid.');
           }
           for (final id in [fromId, toId]) {
