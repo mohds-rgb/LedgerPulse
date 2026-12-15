@@ -79,12 +79,20 @@ service cloud.firestore {
                       'budget_allocation',
                       'transaction',
                       'transfer',
-                      'transaction_revision'
+                      'transaction_revision',
+                      'currency',
+                      'exchange_rate'
                     ]
                     && request.resource.data.entityId is string
                     && request.resource.data.entityId.size() > 0
                     && request.resource.data.entityId.size() <= 80
-                    && request.resource.data.operation in ['upsert', 'delete']
+                    && (request.resource.data.entityType != 'currency'
+                        || request.resource.data.entityId.matches('^[A-Z]{3}$'))
+                    && (request.resource.data.entityType != 'exchange_rate'
+                        || isUuidV4(request.resource.data.entityId))
+                    && (request.resource.data.entityType in ['currency', 'exchange_rate']
+                        ? request.resource.data.operation == 'upsert'
+                        : request.resource.data.operation in ['upsert', 'delete'])
                     && validParentIds(request.resource.data)
                     && request.resource.data.schemaVersion == 1
                     && request.resource.data.clientCreatedAt is int
