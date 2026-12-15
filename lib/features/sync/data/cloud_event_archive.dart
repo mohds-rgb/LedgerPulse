@@ -200,8 +200,6 @@ class CloudArchivedEvent {
     'transaction',
     'transfer',
     'transaction_revision',
-    'currency',
-    'exchange_rate',
   };
 
   final String documentId;
