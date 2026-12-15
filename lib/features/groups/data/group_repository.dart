@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/group_balance_calculator.dart';
 import '../domain/group_split_calculator.dart';
 
 class GroupRepository {
@@ -380,11 +381,11 @@ class GroupRepository {
         if (fromRaw is! int || toRaw is! int) {
           throw StateError('A participant balance is invalid and requires review.');
         }
-        if (fromRaw >= 0 || toRaw <= 0 ||
-            BigInt.from(amount) > -BigInt.from(fromRaw) ||
-            BigInt.from(amount) > BigInt.from(toRaw)) {
-          throw StateError('Settlement exceeds the current debt or is directed from a creditor to a non-creditor.');
-        }
+        GroupBalanceCalculator.validateSettlement(
+          amountMinor: amount,
+          fromBalanceMinor: fromRaw,
+          toBalanceMinor: toRaw,
+        );
         addDelta(fromId, BigInt.from(amount));
         addDelta(toId, -BigInt.from(amount));
       } else {
