@@ -357,6 +357,73 @@ void main() {
     expect(await database.select(database.transactions).get(), isEmpty);
   });
 
+  test('a late manual rate event must match an earlier transfer snapshot',
+      () async {
+    await database.addCurrency(
+      code: 'CAD',
+      name: 'Canadian Dollar',
+      localizedName: 'الدولار الكندي',
+      symbol: r'$',
+      minorUnitScale: 2,
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _sourceAccountId,
+        name: 'USD account',
+        accountType: 'cash',
+        currencyCode: 'USD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.into(database.financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: _destinationAccountId,
+        name: 'CAD account',
+        accountType: 'cash',
+        currencyCode: 'CAD',
+        createdAt: 1700000000000,
+      ),
+    );
+    await database.claimSyncIdentity('ledgerpulse-test-user');
+    await database.applyRemoteSyncEvent(
+      event: _event(
+        eventId: _transferEventId,
+        entityType: 'transfer',
+        entityId: _transferId,
+        payload: _transferPayload(),
+      ),
+      serverCreatedAtSeconds: 1700000001,
+      serverCreatedAtNanoseconds: 0,
+    );
+
+    await expectLater(
+      database.applyRemoteSyncEvent(
+        event: _event(
+          eventId: _rateEventId,
+          entityType: 'exchange_rate',
+          entityId: _rateId,
+          clientCreatedAt: 1700000000002,
+          payload: const {
+            'id': _rateId,
+            'baseCurrencyCode': 'USD',
+            'quoteCurrencyCode': 'CAD',
+            'numerator': 4,
+            'denominator': 2,
+            'source': 'Changed source',
+            'effectiveAt': 1700000000000,
+            'createdAt': 1700000000001,
+          },
+        ),
+        serverCreatedAtSeconds: 1700000002,
+        serverCreatedAtNanoseconds: 0,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await database.listManualExchangeRates(), isEmpty);
+    expect((await database.getSyncProfile())?.remoteCursorSeconds, 1700000001);
+    expect(await database.select(database.transactions).get(), hasLength(2));
+  });
+
   test('currency metadata is rejected if it makes a stored transfer inconsistent',
       () async {
     await database.claimSyncIdentity('ledgerpulse-test-user');
