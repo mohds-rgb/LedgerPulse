@@ -222,6 +222,22 @@ service cloud.firestore {
         );
     }
 
+    function validManualLinkJoin(groupId) {
+      let account = getAfter(groupMemberPath(groupId, request.auth.uid)).data;
+      let manual = getAfter(groupMemberPath(groupId, account.linkedMemberId)).data;
+      let invitation = getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(manual.linkInvitationId)).data;
+      return account.uid == request.auth.uid
+        && account.status == 'active'
+        && account.linkedMemberId is string
+        && manual.status == 'linked'
+        && manual.linkedAccountUid == request.auth.uid
+        && manual.linkInvitationId is string
+        && invitation.status == 'accepted'
+        && invitation.acceptedBy == request.auth.uid
+        && invitation.targetManualMemberId == account.linkedMemberId
+        && account.invitationId == manual.linkInvitationId;
+    }
+
     match /groups/{groupId} {
       allow get, list: if activeGroupMember(groupId)
         && resource.data.status == 'active'
@@ -337,14 +353,7 @@ service cloud.firestore {
           && !resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.updatedAt == request.time
-          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
-          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.status == 'active'
-          && getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId is string
-          && getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.status == 'linked'
-          && getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkedAccountUid == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.status == 'accepted'
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.acceptedBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(getAfter(groupMemberPath(groupId, getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId)).data.linkInvitationId)).data.targetManualMemberId == getAfter(groupMemberPath(groupId, request.auth.uid)).data.linkedMemberId);
+          && validManualLinkJoin(groupId);
 
       allow delete: if false;
 
