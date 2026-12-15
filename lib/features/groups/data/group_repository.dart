@@ -266,6 +266,7 @@ class GroupRepository {
           'memberUids': FieldValue.arrayUnion([user.uid]),
           'activeMemberCount': FieldValue.increment(1),
           'lastMemberChangeId': user.uid,
+          'lastMemberChangeBy': user.uid,
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
