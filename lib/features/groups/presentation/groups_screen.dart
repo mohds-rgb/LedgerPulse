@@ -430,6 +430,9 @@ class GroupDetailScreen extends ConsumerWidget {
   }
 }
 
+String _ledgerMemberId(QueryDocumentSnapshot<Map<String, dynamic>> member) =>
+    member.data()['linkedMemberId'] as String? ?? member.id;
+
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.value);
   final String value;
@@ -555,11 +558,13 @@ Future<void> _invite(
 }
 
 Future<void> _submitExpense(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale, bool isManager) async {
-  var payerId = uid;
+  final currentMember = members.firstWhere((member) => member.data()['uid'] == uid);
+  final ledgerIds = members.map(_ledgerMemberId).toList();
+  var payerId = _ledgerMemberId(currentMember);
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final splitControllers = <String, TextEditingController>{
-    for (final member in members) member.id: TextEditingController(text: '0'),
+    for (final member in members) _ledgerMemberId(member): TextEditingController(text: '0'),
   };
   var equalSplit = true;
   final confirmed = await showDialog<bool>(
@@ -578,7 +583,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                   value: payerId,
                   decoration: const InputDecoration(labelText: 'Paid by'),
                   items: members.map((member) => DropdownMenuItem(
-                    value: member.id,
+                    value: _ledgerMemberId(member),
                     child: Text(member.data()['displayName'] as String? ?? 'Member'),
                   )).toList(),
                   onChanged: (value) { if (value != null) setState(() => payerId = value); },
@@ -597,7 +602,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                 const SizedBox(height: 8),
                 const Text('Enter each member share. The total must equal the expense exactly.'),
                 ...members.map((member) => TextField(
-                  controller: splitControllers[member.id],
+                  controller: splitControllers[_ledgerMemberId(member)],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: (member.data()['displayName'] as String? ?? 'Member') + ' (' + currencyCode + ')',
@@ -626,34 +631,25 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
       if (amount == null || amount <= 0) throw ArgumentError('Enter a valid positive amount.');
       Map<String, int> splits;
       if (equalSplit) {
-        splits = GroupSplitCalculator.equal(
-          amountMinor: amount,
-          memberIds: members.map((member) => member.id),
-        );
+        splits = GroupSplitCalculator.equal(amountMinor: amount, memberIds: ledgerIds);
       } else {
         final exactShares = <String, int>{};
         for (final member in members) {
-          final share = parseAmountToMinor(
-            splitControllers[member.id]!.text,
-            decimalDigits: scale,
-          );
-          if (share == null) {
-            throw ArgumentError('Enter a valid share for every member.');
-          }
-          exactShares[member.id] = share;
+          final id = _ledgerMemberId(member);
+          final share = parseAmountToMinor(splitControllers[id]!.text, decimalDigits: scale);
+          if (share == null) throw ArgumentError('Enter a valid share for every member.');
+          exactShares[id] = share;
         }
         splits = exactShares;
         GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
       }
-      if (!splits.containsKey(uid)) {
-        throw ArgumentError('Your own share must be included in the split.');
-      }
+      if (!splits.containsKey(payerId)) throw ArgumentError('The payer must be included in the split.');
       await repository.submitExpenseProposal(
         groupId: groupId,
         amountMinor: amount,
         currencyCode: currencyCode,
         description: descriptionController.text,
-        participantIds: members.map((member) => member.id).toList(),
+        participantIds: ledgerIds,
         exactSplitAmounts: splits,
         payerMemberId: payerId,
       );
@@ -669,8 +665,9 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
 }
 
 Future<void> _submitSettlement(BuildContext context, GroupRepository repository, String groupId, List<QueryDocumentSnapshot<Map<String, dynamic>>> members, String uid, String currencyCode, int scale, bool isManager) async {
-  var fromMemberId = uid;
-  var recipient = members.firstWhere((member) => member.id != fromMemberId).id;
+  final currentMember = members.firstWhere((member) => member.data()['uid'] == uid);
+  var fromMemberId = _ledgerMemberId(currentMember);
+  var recipient = members.map(_ledgerMemberId).firstWhere((id) => id != fromMemberId);
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final confirmed = await showDialog<bool>(
@@ -686,14 +683,14 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
                 value: fromMemberId,
                 decoration: const InputDecoration(labelText: 'Paid by'),
                 items: members.map((member) => DropdownMenuItem(
-                  value: member.id,
+                  value: _ledgerMemberId(member),
                   child: Text(member.data()['displayName'] as String? ?? 'Member'),
                 )).toList(),
                 onChanged: (value) {
                   if (value != null) setState(() {
                     fromMemberId = value;
                     if (recipient == fromMemberId) {
-                      recipient = members.firstWhere((member) => member.id != fromMemberId).id;
+                      recipient = members.map(_ledgerMemberId).firstWhere((id) => id != fromMemberId);
                     }
                   });
                 },
@@ -701,8 +698,8 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
             DropdownButtonFormField<String>(
               value: recipient,
               decoration: const InputDecoration(labelText: 'Paid to'),
-              items: members.where((member) => member.id != fromMemberId).map((member) => DropdownMenuItem(
-                value: member.id,
+              items: members.where((member) => _ledgerMemberId(member) != fromMemberId).map((member) => DropdownMenuItem(
+                value: _ledgerMemberId(member),
                 child: Text(member.data()['displayName'] as String? ?? 'Member'),
               )).toList(),
               onChanged: (value) { if (value != null) setState(() => recipient = value); },
