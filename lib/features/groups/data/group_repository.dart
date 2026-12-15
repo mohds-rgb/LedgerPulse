@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/group_balance_calculator.dart';
 import '../domain/group_split_calculator.dart';
 
 class GroupRepository {
@@ -334,6 +335,19 @@ class GroupRepository {
             if (!member.exists || member.data()?['status'] != 'active') {
               throw StateError('A settlement participant is no longer an active group member.');
             }
+          }
+          final ledgerSnapshot = await transaction.get(
+            groupRef.collection('approvedEntries').orderBy('createdAt'),
+          );
+          final balances = GroupBalanceCalculator.calculate(
+            ledgerSnapshot.docs.map((document) => document.data()),
+          );
+          final fromBalance = balances[fromId] ?? 0;
+          final toBalance = balances[toId] ?? 0;
+          if (fromBalance >= 0 || toBalance <= 0 ||
+              BigInt.from(amount) > -BigInt.from(fromBalance) ||
+              BigInt.from(amount) > BigInt.from(toBalance)) {
+            throw StateError('Settlement exceeds the current debt or is directed from a creditor to a non-creditor.');
           }
         } else {
           throw StateError('Unsupported proposal type.');
