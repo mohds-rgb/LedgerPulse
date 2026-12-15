@@ -147,6 +147,7 @@ class GroupRepository {
     batch.update(groupRef, {
       'activeMemberCount': FieldValue.increment(1),
       'lastMemberChangeId': id,
+      'lastMemberChangeBy': user.uid,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
@@ -242,6 +243,7 @@ class GroupRepository {
         transaction.update(groupRef, {
           'memberUids': FieldValue.arrayUnion([user.uid]),
           'lastMemberChangeId': user.uid,
+          'lastMemberChangeBy': user.uid,
           'updatedAt': FieldValue.serverTimestamp(),
         });
       } else {
@@ -542,6 +544,7 @@ class GroupRepository {
     required String role,
     required String status,
   }) async {
+    final user = _verifiedUser();
     if (!{'admin', 'member'}.contains(role) ||
         !{'active', 'removed'}.contains(status)) {
       throw ArgumentError('Member role or status is invalid.');
@@ -558,11 +561,13 @@ class GroupRepository {
       'role': role,
       'status': status,
       'updatedAt': FieldValue.serverTimestamp(),
+      'updatedBy': user.uid,
     });
     if (previousStatus != status) {
       final groupUpdate = <String, dynamic>{
         'activeMemberCount': FieldValue.increment(status == 'active' ? 1 : -1),
         'lastMemberChangeId': memberId,
+        'lastMemberChangeBy': user.uid,
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (currentUid is String) {
