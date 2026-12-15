@@ -555,6 +555,12 @@ class GroupRepository {
     final current = await memberRef.get();
     final currentData = current.data();
     if (currentData == null) throw StateError('Group member does not exist.');
+    if (currentData['role'] == 'owner') {
+      throw StateError('The group owner role cannot be changed or removed.');
+    }
+    if (currentData['memberKind'] == 'manual' && role != 'member') {
+      throw StateError('Manual participants cannot hold account management roles.');
+    }
     final currentUid = currentData['uid'];
     final previousStatus = currentData['status'];
     final batch = _firestore.batch();
