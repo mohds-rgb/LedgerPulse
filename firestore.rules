@@ -38,11 +38,11 @@ service cloud.firestore {
     match /users/{userId}/syncEvents/{eventId} {
       allow get, list: if request.auth != null
                        && request.auth.uid == userId
-                       && request.auth.token.email_verified == true;
+                       && request.auth.token.email.lower()_verified == true;
 
       allow create: if request.auth != null
                     && request.auth.uid == userId
-                    && request.auth.token.email_verified == true
+                    && request.auth.token.email.lower()_verified == true
                     && request.resource.data.keys().hasOnly([
                       'eventId',
                       'uid',
@@ -159,7 +159,7 @@ service cloud.firestore {
     // Group membership documents are the authoritative access-control records.
     function signedInVerified() {
       return request.auth != null
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email.lower()_verified == true;
     }
 
     function groupMemberPath(groupId, uid) {
@@ -459,7 +459,7 @@ service cloud.firestore {
       match /invitations/{invitationId} {
         allow get: if groupManager(groupId)
           || (signedInVerified()
-            && resource.data.inviteeEmail == request.auth.token.email
+            && resource.data.inviteeEmail == request.auth.token.email.lower()
             && resource.data.status == 'pending'
             && resource.data.expiresAt > request.time);
         allow list: if groupManager(groupId);
@@ -484,7 +484,7 @@ service cloud.firestore {
         allow update: if (
           signedInVerified()
           && resource.data.status == 'pending'
-          && resource.data.inviteeEmail == request.auth.token.email
+          && resource.data.inviteeEmail == request.auth.token.email.lower()
           && resource.data.expiresAt > request.time
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'acceptedBy', 'acceptedAt', 'inviteeEmail'])
