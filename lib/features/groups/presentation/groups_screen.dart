@@ -8,6 +8,7 @@ import '../../../core/money/money_parser.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../firebase/firebase_runtime.dart';
 import '../data/group_repository.dart';
+import '../domain/group_balance_calculator.dart';
 import '../domain/group_split_calculator.dart';
 
 class GroupsScreen extends ConsumerWidget {
@@ -344,7 +345,14 @@ class GroupDetailScreen extends ConsumerWidget {
                 builder: (context, snapshot) {
                   if (snapshot.hasError) return const Text('Could not calculate balances.');
                   if (!snapshot.hasData) return const LinearProgressIndicator();
-                  final balances = _balances(snapshot.data!.docs);
+                  late final Map<String, int> balances;
+                  try {
+                    balances = GroupBalanceCalculator.calculate(
+                      snapshot.data!.docs.map((document) => document.data()),
+                    );
+                  } catch (_) {
+                    return const Text('Ledger data needs review before balances can be displayed.');
+                  }
                   if (balances.isEmpty) return const Text('No approved expenses or settlements yet.');
                   return Column(
                     children: balances.entries.map((entry) {
@@ -415,42 +423,6 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(value, style: Theme.of(context).textTheme.titleMedium),
   );
-}
-
-Map<String, int> _balances(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
-  final result = <String, int>{};
-  void add(String id, int amount) => result[id] = (result[id] ?? 0) + amount;
-  for (final doc in docs) {
-    final data = doc.data();
-    final amount = data['amountMinor'];
-    if (amount is! int || amount <= 0 || amount > GroupSplitCalculator.maxSafeMinor) continue;
-    if (data['type'] == 'expense') {
-      final payer = data['paidByMemberId'];
-      final raw = data['splitAmounts'];
-      if (payer is! String || raw is! Map) continue;
-      final splits = <String, int>{};
-      for (final item in raw.entries) {
-        if (item.key is String && item.value is int && (item.value as int) >= 0) splits[item.key as String] = item.value as int;
-      }
-      try {
-        GroupSplitCalculator.validateExact(amountMinor: amount, allocations: splits);
-      } catch (_) {
-        continue;
-      }
-      add(payer, amount);
-      for (final item in splits.entries) {
-        add(item.key, -item.value);
-      }
-    } else if (data['type'] == 'settlement') {
-      final from = data['fromMemberId'];
-      final to = data['toMemberId'];
-      if (from is String && to is String && from != to) {
-        add(from, amount);
-        add(to, -amount);
-      }
-    }
-  }
-  return {for (final item in result.entries) if (item.value != 0) item.key: item.value};
 }
 
 Future<void> _manageMember(
