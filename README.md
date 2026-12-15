@@ -23,7 +23,7 @@ The project is being developed with an emphasis on reliable financial data handl
 - **Manual exchange rates:** represent rates as rational numerator/denominator values, with their direction and effective time recorded.
 - **Cross-currency transfers:** record transfers using a deliberately selected rate and preserve the applied rate and converted amount with the linked ledger entries.
 - **Currency and rate synchronization:** synchronize custom currency definitions and manual rate history through durable, validated cloud events and cloud archives.
-- **Shared groups:** create private groups with manual participants and verified account invitations, with owner/admin/member permissions.
+- **Shared groups:** create private groups with manual participants, verified account invitations, and secure manual-to-account linking that preserves ledger history, with owner/admin/member permissions.
 - **Expense splits and settlements:** support deterministic equal splits, exact custom allocations, pending approvals, immutable approved entries, and group balance calculations.
 - **Group security:** keep shared group records separate from each user's private ledger; enforce membership and role checks in Firestore Rules.
 - **Local data and synchronization:** use a local database and a durable outbox-based synchronization design.
