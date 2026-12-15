@@ -86,6 +86,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 10. **No automatic invite delivery.** The app displays Group ID and Invitation ID for the inviter to share privately. It does not send email or SMS.
 11. **No actual payment settlement.** A settlement record is an approved user-entered record, not proof of a bank transfer or cash payment.
 12. **Local Firestore cache retention.** Removing a member blocks future server-authorized access, but Firestore may retain data previously synchronized to that device's local cache. This phase does not implement secure cache purging on membership revocation; do not treat remote access revocation as retroactive erasure of already downloaded data.
+13. **Authentication hardening.** The current app uses email/password and checks an eight-character minimum in the client UI; that client check is not a server-enforced password policy. MFA and reauthentication for manager approvals/role changes are not implemented. Configure Firebase Authentication's password policy and consider MFA/reauthentication before production use.
 
 ## Deferred verification checklist
 
