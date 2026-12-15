@@ -271,7 +271,9 @@ class CloudArchivedEvent {
         parents.contains(eventId) ||
         entityId.isEmpty ||
         !allowedEntityTypes.contains(entityType) ||
-        (entityType == 'currency' && !RegExp(r'^[A-Z]{3}$').hasMatch(entityId)) ||
+        (entityType == 'currency' &&
+            (!RegExp(r'^[A-Z]{3}$').hasMatch(entityId) ||
+                const {'USD', 'SYP', 'EUR', 'TRY', 'JPY', 'BHD'}.contains(entityId))) ||
         (entityType == 'exchange_rate' && !_isUuidV4(entityId)) ||
         !{'upsert', 'delete'}.contains(operation) ||
         ((entityType == 'currency' || entityType == 'exchange_rate') &&
