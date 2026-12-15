@@ -63,10 +63,7 @@ class GroupRepository {
     });
     batch.set(group.collection('members').doc(user.uid), {
       'uid': user.uid,
-      'displayName': (user.displayName?.trim().isNotEmpty == true)
-          ? user.displayName!.trim().substring(0, user.displayName!.trim().length.clamp(0, 80))
-          : (user.email ?? 'Owner').split('@').first.substring(
-              0, (user.email ?? 'Owner').split('@').first.length.clamp(0, 80)),
+      'displayName': _displayName(user),
       'memberKind': 'account',
       'role': 'owner',
       'status': 'active',
@@ -169,10 +166,8 @@ class GroupRepository {
       });
       transaction.set(memberRef, {
         'uid': user.uid,
-        'displayName': (user.displayName?.trim().isNotEmpty == true)
-            ? user.displayName!.trim()
-            : (user.email ?? 'Member').split('@').first,
-        'memberKind': 'account',
+        'displayName': _displayName(user),
+      'memberKind': 'account',
         'role': 'member',
         'status': 'active',
         'createdBy': user.uid,
