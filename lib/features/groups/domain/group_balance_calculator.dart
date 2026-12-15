@@ -43,6 +43,7 @@ class GroupBalanceCalculator {
           for (final split in splits.entries) {
             add(split.key, -BigInt.from(split.value));
           }
+          break;
         case 'settlement':
           final from = entry['fromMemberId'];
           final to = entry['toMemberId'];
@@ -51,6 +52,7 @@ class GroupBalanceCalculator {
           }
           add(from, amount);
           add(to, -amount);
+          break;
         default:
           throw const FormatException('A group ledger entry has an unsupported type.');
       }
