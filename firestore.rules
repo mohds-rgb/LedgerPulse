@@ -347,7 +347,8 @@ service cloud.firestore {
           && resource.data.inviteeEmail == request.auth.token.email
           && resource.data.expiresAt > request.time
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+            .hasOnly(['status', 'acceptedBy', 'acceptedAt', 'inviteeEmail'])
+          && !('inviteeEmail' in request.resource.data)
           && request.resource.data.status == 'accepted'
           && request.resource.data.acceptedBy == request.auth.uid
           && request.resource.data.acceptedAt == request.time
@@ -358,7 +359,8 @@ service cloud.firestore {
           && request.resource.data.status == 'revoked'
           && request.resource.data.revokedAt == request.time
         );
-        allow delete: if false;
+        allow delete: if groupManager(groupId)
+          && (resource.data.status != 'pending' || resource.data.expiresAt <= request.time);
       }
 
       match /proposals/{proposalId} {
