@@ -43,7 +43,7 @@ A manual member is a participant record, not an authenticated identity. A linked
 5. A proposal is not a booked group entry. Only an authorized manager's approval creates the immutable approved entry.
 6. Approval validates that split participants still exist and are active, that allocations are non-negative, and that the allocation sum exactly matches the expense amount.
 7. Approval and proposal status transition occur in one Firestore transaction. Repeated approval attempts fail once the proposal is no longer pending.
-8. Never overwrite or delete an approved financial entry. A correction must be represented by a new, traceable compensating record; a destructive edit is not permitted.
+8. Never overwrite or delete an approved financial entry. A dedicated audited correction/adjustment workflow is not included in this phase; do not improvise a correction by changing or deleting the original record.
 9. Group balances are records of obligations between participants. LedgerPulse does not move money, hold funds, connect to banks, or confirm that an external payment actually occurred.
 10. No exchange rate is invented or fetched. Currency conversion is not applied to group balances.
 
