@@ -310,6 +310,15 @@ class GroupDetailScreen extends ConsumerWidget {
                             children: [
                               Text(data['description'] as String? ?? 'Request', style: const TextStyle(fontWeight: FontWeight.w600)),
                               Text((data['type'] == 'settlement' ? 'Settlement · ' : 'Expense · ') + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
+                              if (data['type'] == 'expense' && data['splitAmounts'] is Map)
+                                Text('Shares: ' + (data['splitAmounts'] as Map).entries.map((item) {
+                                  final memberId = item.key.toString();
+                                  final memberName = memberMap[memberId]?['displayName'] as String? ?? 'Unknown member';
+                                  final share = item.value is int ? item.value as int : 0;
+                                  return memberName + ': ' + formatMinorAmount(share, currencyCode: currencyCode, decimalDigits: minorUnitScale);
+                                }).join(' · ')),
+                              if (data['type'] == 'settlement')
+                                Text('From ' + (memberMap[data['fromMemberId']]?['displayName'] as String? ?? 'Unknown') + ' to ' + (memberMap[data['toMemberId']]?['displayName'] as String? ?? 'Unknown')),
                               if (isManager)
                                 Row(
                                   children: [
