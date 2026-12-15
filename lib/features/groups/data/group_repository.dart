@@ -309,17 +309,23 @@ class GroupRepository {
         !{'active', 'removed'}.contains(status)) {
       throw ArgumentError('Member role or status is invalid.');
     }
-    await _groups().doc(groupId).collection('members').doc(memberId).update({
+    final groupRef = _groups().doc(groupId);
+    final memberRef = groupRef.collection('members').doc(memberId);
+    final current = await memberRef.get();
+    final currentUid = current.data()?['uid'];
+    final batch = _firestore.batch();
+    batch.update(memberRef, {
       'role': role,
       'status': status,
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    if (status == 'removed' && memberId.length == 36) {
-      await _groups().doc(groupId).update({
-        'memberUids': FieldValue.arrayRemove([memberId]),
+    if (status == 'removed' && currentUid is String) {
+      batch.update(groupRef, {
+        'memberUids': FieldValue.arrayRemove([currentUid]),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     }
+    await batch.commit();
   }
 }
 
