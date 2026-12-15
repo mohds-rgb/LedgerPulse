@@ -226,7 +226,7 @@ service cloud.firestore {
 
       allow update: if groupManager(groupId)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'memberUids', 'activeMemberCount', 'updatedAt'])
+          .hasOnly(['name', 'memberUids', 'activeMemberCount', 'lastMemberChangeId', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
@@ -235,20 +235,55 @@ service cloud.firestore {
         && request.resource.data.activeMemberCount is int
         && request.resource.data.activeMemberCount >= 1
         && request.resource.data.activeMemberCount <= 50
-        && (request.resource.data.activeMemberCount == resource.data.activeMemberCount
-          || request.resource.data.activeMemberCount == resource.data.activeMemberCount + 1
-          || request.resource.data.activeMemberCount == resource.data.activeMemberCount - 1)
         && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.activeMemberCount == resource.data.activeMemberCount
+            && request.resource.data.memberUids == resource.data.memberUids
+            && request.resource.data.get('lastMemberChangeId', '') == resource.data.get('lastMemberChangeId', ''))
+          || (
+            request.resource.data.activeMemberCount == resource.data.activeMemberCount + 1
+            && request.resource.data.lastMemberChangeId is string
+            && (!exists(groupMemberPath(groupId, request.resource.data.lastMemberChangeId))
+              || get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'removed')
+            && getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'active'
+            && (
+              (getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid is string
+                && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+                && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+                && request.resource.data.memberUids.hasAny([getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid]))
+              || (getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid == null
+                && request.resource.data.memberUids == resource.data.memberUids)
+            )
+          )
+          || (
+            request.resource.data.activeMemberCount == resource.data.activeMemberCount - 1
+            && request.resource.data.lastMemberChangeId is string
+            && exists(groupMemberPath(groupId, request.resource.data.lastMemberChangeId))
+            && get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'active'
+            && getAfter(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.status == 'removed'
+            && (
+              (get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid is string
+                && resource.data.memberUids.hasAny([get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid])
+                && request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1
+                && resource.data.memberUids.hasAll(request.resource.data.memberUids)
+                && !request.resource.data.memberUids.hasAny([get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid]))
+              || (get(groupMemberPath(groupId, request.resource.data.lastMemberChangeId)).data.uid == null
+                && request.resource.data.memberUids == resource.data.memberUids)
+            )
+          )
+        )
         || (signedInVerified()
           && resource.data.status == 'active'
           && request.auth.uid != resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['memberUids', 'activeMemberCount', 'updatedAt'])
+            .hasOnly(['memberUids', 'activeMemberCount', 'lastMemberChangeId', 'updatedAt'])
           && request.resource.data.memberUids is list
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
           && request.resource.data.activeMemberCount == resource.data.activeMemberCount + 1
           && request.resource.data.activeMemberCount <= 50
+          && request.resource.data.lastMemberChangeId == request.auth.uid
+          && !exists(groupMemberPath(groupId, request.auth.uid))
           && request.resource.data.memberUids.hasAny([request.auth.uid])
           && request.resource.data.updatedAt == request.time
           && getAfter(groupMemberPath(groupId, request.auth.uid)).data.uid == request.auth.uid
@@ -293,6 +328,7 @@ service cloud.firestore {
           && request.resource.data.displayName.size() <= 80
           && request.resource.data.createdAt == request.time
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
         ) || (
           signedInVerified()
           && memberId == request.auth.uid
@@ -311,6 +347,7 @@ service cloud.firestore {
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.invitationId is string
           && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.status == 'accepted'
           && getAfter(/databases/$(database)/documents/groups/$(groupId)/invitations/$(request.resource.data.invitationId)).data.acceptedBy == request.auth.uid
         );
@@ -323,9 +360,11 @@ service cloud.firestore {
           && request.resource.data.status in ['active', 'removed']
           && (request.resource.data.role == resource.data.role || groupOwner(groupId))
           && (request.resource.data.status == resource.data.status
-            || (resource.data.status == 'active' && request.resource.data.status == 'removed'
+            || (getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+              && resource.data.status == 'active' && request.resource.data.status == 'removed'
               && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount - 1)
-            || (resource.data.status == 'removed' && request.resource.data.status == 'active'
+            || (getAfter(/databases/$(database)/documents/groups/$(groupId)).data.lastMemberChangeId == memberId
+              && resource.data.status == 'removed' && request.resource.data.status == 'active'
               && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount == get(/databases/$(database)/documents/groups/$(groupId)).data.activeMemberCount + 1))
           && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
 
