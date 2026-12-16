@@ -84,7 +84,6 @@ String ledgerKnownText(BuildContext context, String english) {
     'Forgot password?': 'هل نسيت كلمة المرور؟',
     'Email address verified': 'تم التحقق من عنوان البريد الإلكتروني',
     'Verify your email address before cloud upload': 'تحقق من بريدك الإلكتروني قبل الرفع إلى السحابة',
-    'Check your inbox for the verification email, then return here and refresh verification.': 'تحقق من بريدك الوارد لرسالة التحقق، ثم عُد إلى هنا وحدّث حالة التحقق.',
     'Create a LedgerPulse account': 'إنشاء حساب LedgerPulse',
     'Sign in to LedgerPulse': 'تسجيل الدخول إلى LedgerPulse',
     'Create a group, add people manually, or invite verified LedgerPulse accounts.': 'أنشئ مجموعة أو أضف أشخاصاً يدوياً أو ادعُ حسابات LedgerPulse الموثّقة.',
