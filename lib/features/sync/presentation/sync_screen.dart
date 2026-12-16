@@ -10,6 +10,8 @@ import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/backup/encrypted_backup_envelope.dart';
+import '../../../core/backup/backup_password_dialog.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../firebase/firebase_runtime.dart';
 import '../data/cloud_event_archive.dart';
@@ -298,8 +300,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
                 Text(
                   ledgerText(
                     context,
-                    en: 'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. Export and restore read/write Firestore documents and use your free quota.',
-                    ar: 'الأرشيف ملف JSON عادي ويحتوي على معلومات مالية حساسة. احتفظ به في مكان خاص ومحمي. تستخدم عمليتا التصدير والاستعادة عمليات قراءة وكتابة لمستندات Firestore وتستهلكان من حصتك المجانية.',
+                    en: 'New cloud archive files are password-encrypted. Keep the password separately; it cannot be recovered. Older JSON archives remain importable only after an explicit plaintext warning. Export and restore use your free Firestore quota.',
+                    ar: 'تُشفّر ملفات الأرشيف السحابي الجديدة بكلمة مرور. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها. تظل ملفات JSON القديمة قابلة للاستيراد بعد تأكيد تحذير صريح بشأن عدم التشفير. تستخدم عمليتا التصدير والاستعادة حصتك المجانية من Firestore.',
                   ),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
@@ -770,6 +772,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
   }
 
   Future<void> _exportCloudArchive() async {
+    final password = await showBackupPasswordDialog(context, confirmPassword: true);
+    if (!mounted || password == null) return;
     setState(() {
       _working = true;
       _error = null;
@@ -777,26 +781,29 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     });
     try {
       final json = await ref.read(cloudSyncServiceProvider).exportCloudArchiveJson();
-      final bytes = Uint8List.fromList(utf8.encode(json));
-      if (bytes.length > CloudEventArchive.maxArchiveBytes) {
-        throw StateError(
-          'The archive exceeds the safe 50 MiB file size. No file was saved.',
-        );
+      if (utf8.encode(json).length > CloudEventArchive.maxArchiveBytes) {
+        throw StateError('The archive exceeds the safe 50 MiB file size. No file was saved.');
       }
+      final bytes = await EncryptedBackupEnvelope.encrypt(
+        payload: json,
+        payloadType: 'cloud-event-archive',
+        password: password,
+        payloadLimitBytes: CloudEventArchive.maxArchiveBytes,
+      );
       final now = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
       final path = await FilePicker.platform.saveFile(
-        dialogTitle: ledgerText(context, en: 'Save LedgerPulse cloud archive', ar: 'حفظ أرشيف LedgerPulse السحابي'),
-        fileName: 'ledgerpulse-cloud-archive-$now.json',
+        dialogTitle: ledgerText(context, en: 'Save encrypted LedgerPulse cloud archive', ar: 'حفظ أرشيف LedgerPulse السحابي المشفّر'),
+        fileName: 'ledgerpulse-cloud-archive-$now.lparchive',
         type: FileType.custom,
-        allowedExtensions: const ['json'],
-        bytes: bytes,
+        allowedExtensions: const ['lparchive'],
+        bytes: Uint8List.fromList(bytes),
       );
       if (mounted) {
         setState(() => _message = path == null
             ? ledgerText(context, en: 'Cloud archive export was cancelled.', ar: 'تم إلغاء تصدير الأرشيف السحابي.')
-            : ledgerText(context, en: 'Cloud archive saved successfully. Store it securely; it is not encrypted.', ar: 'تم حفظ الأرشيف السحابي بنجاح. احتفظ به في مكان آمن؛ فالملف غير مشفّر.'));
+            : ledgerText(context, en: 'Encrypted cloud archive saved. Keep its password separately; it cannot be recovered.', ar: 'تم حفظ الأرشيف السحابي المشفّر. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها.'));
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _working = false);
@@ -812,17 +819,40 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     try {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['json'],
+        allowedExtensions: const ['lparchive', 'json'],
         withData: true,
         allowMultiple: false,
       );
       if (picked == null || picked.files.isEmpty) return;
       final file = picked.files.single;
       final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty || bytes.length > CloudEventArchive.maxArchiveBytes) {
-        throw const FormatException('The selected archive is empty or exceeds 50 MiB.');
+      if (bytes == null || bytes.isEmpty || bytes.length > EncryptedBackupEnvelope.maxEnvelopeBytes) {
+        throw const FormatException('The selected archive is empty or exceeds the safe file size.');
       }
-      final source = utf8.decode(bytes, allowMalformed: false);
+
+      late final String source;
+      if (file.name.toLowerCase().endsWith('.lparchive')) {
+        if (mounted) setState(() => _working = false);
+        final password = await showBackupPasswordDialog(context, confirmPassword: false);
+        if (!mounted || password == null) return;
+        setState(() => _working = true);
+        source = await EncryptedBackupEnvelope.decrypt(
+          encryptedBytes: bytes,
+          expectedPayloadType: 'cloud-event-archive',
+          password: password,
+          payloadLimitBytes: CloudEventArchive.maxArchiveBytes,
+        );
+      } else {
+        if (bytes.length > CloudEventArchive.maxArchiveBytes) {
+          throw const FormatException('The selected archive exceeds the safe 50 MiB size.');
+        }
+        if (mounted) setState(() => _working = false);
+        final accepted = await confirmLegacyPlaintextBackup(context);
+        if (!mounted || !accepted) return;
+        setState(() => _working = true);
+        source = utf8.decode(bytes, allowMalformed: false);
+      }
+
       final archive = CloudEventArchive.fromJson(source);
       final user = FirebaseAuth.instance.currentUser;
       if (user == null || archive.uid != user.uid) {
@@ -839,7 +869,6 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             en: 'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. The remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
             ar: 'يحتوي الأرشيف على ${archive.eventCount} حدثاً. يمكن استعادته إلى سجل سحابي فارغ، أو استكماله إذا كانت الأحداث الموجودة مطابقة تماماً لسجلات الأرشيف وتشكل جزءاً سببياً مكتملاً منه. لن تُحذف السجلات الموجودة أو تُستبدل. أوقف المزامنة على الأجهزة الأخرى حتى تنتهي الاستعادة؛ فقد يمنع حدث جديد متزامن الاستعادة الآمنة. تقدير الاستخدام الاسمي قبل إعادة محاولة المعاملات: حتى ${archive.estimatedRestoreReads} قراءة لمستندات Firestore وإنشاء ${archive.estimatedRestoreWrites} مستنداً. تشمل القراءات فحص السجل الحالي والتحقق داخل المعاملة من المستندات الناقصة والتحقق النهائي. قد يزيد العدد الفعلي إذا أعاد Firestore تنفيذ المعاملات أو كانت أجهزة أخرى نشطة. لا يستطيع التطبيق معرفة الحصة اليومية المتبقية في خطة Spark، لذلك لا يضمن هذا التقدير أن الاستعادة ستقع ضمن الحصة. لا تفعّل الفوترة لإكمال العملية.',
           )),
-          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -863,7 +892,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           ar: 'اكتملت استعادة الأرشيف السحابي: تمت استعادة ${report.restored} حدثاً، وكان ${report.alreadyPresent} موجوداً مسبقاً. زامن هذا الجهاز لإعادة بناء السجل. الأرشيف السحابي لا يحل محل النسخة الاحتياطية لقاعدة البيانات المحلية.',
         ));
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _working = false);
