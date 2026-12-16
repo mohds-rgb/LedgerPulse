@@ -109,7 +109,6 @@ String _money(int amount, String code, int scale) =>
 int _percentOf(int value, int maximum) {
   if (maximum <= 0 || value <= 0) return 0;
   return (BigInt.from(value) * BigInt.from(100) ~/ BigInt.from(maximum))
-      .clamp(0, 100)
       .toInt();
 }
 
