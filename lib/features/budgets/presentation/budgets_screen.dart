@@ -360,6 +360,7 @@ class _BudgetCard extends ConsumerWidget {
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: ledgerText(context, en: 'Category limit (${budget.currencyCode})', ar: 'حد الفئة (${budget.currencyCode})'),
+                    helperText: ledgerText(context, en: 'Up to $currencyScale decimal places.', ar: 'حتى $currencyScale منازل عشرية.'),
                   ),
                 ),
                 const SizedBox(height: 12),
