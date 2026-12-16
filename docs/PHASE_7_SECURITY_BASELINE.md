@@ -87,3 +87,16 @@ The recommended direction is SQLite3MultipleCiphers through Drift's documented F
 - [ ] Flutter analyze/tests/build and Android device migration/restore validation remain deferred.
 
 The export encryption controls are source-implemented, but the live SQLite database remains unencrypted. This part is therefore not a claim of complete at-rest protection or production readiness.
+
+
+## Part 3 — Authentication and Firebase initialization hardening
+
+- [x] Sign-in errors for unknown account, wrong password, invalid credential, and disabled account now use the same user-facing message.
+- [x] Registration no longer confirms that an email address is already registered.
+- [x] Firebase initialization and App Check activation status now use generic messages instead of raw provider exception strings.
+- [x] Added source tests for account-enumeration privacy and unknown provider exception non-disclosure.
+- [x] Added `docs/PHASE_7_AUTHENTICATION_HARDENING.md` with Firebase Console gates and residual risks.
+- [ ] Flutter tests/analyze/build and Firebase Auth/App Check integration checks remain deferred.
+- [ ] Firebase email-enumeration protection, server-enforced password policy, MFA, project access review, and App Check registration/enforcement require owner-controlled Console verification; no Console settings were changed.
+
+The client-side changes reduce information disclosed by UI error messages. They do not prove server-side email-enumeration protection is enabled, do not implement MFA or trusted rate limiting, and do not prove App Check enforcement is active.
