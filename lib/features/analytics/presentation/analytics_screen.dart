@@ -78,7 +78,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               const SizedBox(height: 14),
               _Panel(
                 title: 'Cash flow trend',
-                subtitle: 'Last \${insight.lookbackMonths} calendar months · transfers excluded',
+                subtitle: 'Last ${insight.lookbackMonths} calendar months · transfers excluded',
                 child: _MonthlyFlows(insight: insight, scale: scale),
               ),
               const SizedBox(height: 14),
@@ -207,7 +207,7 @@ class _MonthlyFlows extends StatelessWidget {
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.only(left: 44),
-          child: Text('In \${_money(row.incomeMinor, insight.currencyCode, scale)} · Out \${_money(row.expenseMinor, insight.currencyCode, scale)}',
+          child: Text('In ${_money(row.incomeMinor, insight.currencyCode, scale)} · Out ${_money(row.expenseMinor, insight.currencyCode, scale)}',
             style: Theme.of(context).textTheme.bodySmall),
         ),
       ]),
@@ -247,7 +247,7 @@ class _SurvivalCard extends StatelessWidget {
   String _runway(double? months) {
     if (months == null) return 'Not available';
     if (months >= 120) return 'More than 120 months';
-    return '\${months.toStringAsFixed(1)} months';
+    return '${months.toStringAsFixed(1)} months';
   }
   @override
   Widget build(BuildContext context) {
