@@ -33,7 +33,7 @@ class AccountsScreen extends ConsumerWidget {
         stream: database.watchAccounts(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Could not load accounts.'));
+            return const Center(child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -122,7 +122,7 @@ class _AccountCard extends ConsumerWidget {
                       child: ListTile(
                         dense: true,
                         leading: Icon(Icons.edit_outlined),
-                        title: Text('Rename'),
+                        title: Text(ledgerText(context, en: 'Rename', ar: 'إعادة تسمية')),
                       ),
                     ),
                     PopupMenuItem(
@@ -130,7 +130,7 @@ class _AccountCard extends ConsumerWidget {
                       child: ListTile(
                         dense: true,
                         leading: Icon(Icons.archive_outlined),
-                        title: Text('Archive'),
+                        title: Text(ledgerText(context, en: 'Archive', ar: 'أرشفة')),
                       ),
                     ),
                   ],
@@ -152,7 +152,7 @@ class _AccountCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Rename account'),
+        title: Text(ledgerText(context, en: 'Rename account', ar: 'إعادة تسمية الحساب')),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -168,7 +168,7 @@ class _AccountCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () {
@@ -176,7 +176,7 @@ class _AccountCard extends ConsumerWidget {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('Save'),
+            child: Text(ledgerText(context, en: 'Save', ar: 'حفظ')),
           ),
         ],
       ),
@@ -202,7 +202,7 @@ class _AccountCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Archive account?'),
+        title: Text(ledgerText(context, en: 'Archive account?', ar: 'هل تريد أرشفة الحساب؟')),
         content: const Text(
           'Only accounts with a zero balance can be archived. Archived accounts '
           'will be hidden from new entries, while their history is retained.',
@@ -210,11 +210,11 @@ class _AccountCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Archive'),
+            child: Text(ledgerText(context, en: 'Archive', ar: 'أرشفة')),
           ),
         ],
       ),
@@ -224,7 +224,7 @@ class _AccountCard extends ConsumerWidget {
       await ref.read(databaseProvider).archiveAccount(account.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account archived.')),
+          const SnackBar(content: Text(ledgerText(context, en: 'Account archived.', ar: 'تمت أرشفة الحساب.'))),
         );
       }
     } catch (error) {
@@ -255,7 +255,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Create account'),
+        title: Text(ledgerText(context, en: 'Create account', ar: 'إنشاء حساب')),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -275,10 +275,10 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
                   value: accountType,
                   decoration: const InputDecoration(labelText: 'Account type'),
                   items: const [
-                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
-                    DropdownMenuItem(value: 'bank', child: Text('Bank account')),
-                    DropdownMenuItem(value: 'wallet', child: Text('Digital wallet')),
-                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                    DropdownMenuItem(value: 'cash', child: Text(ledgerText(context, en: 'Cash', ar: 'نقدي'))),
+                    DropdownMenuItem(value: 'bank', child: Text(ledgerText(context, en: 'Bank account', ar: 'حساب مصرفي'))),
+                    DropdownMenuItem(value: 'wallet', child: Text(ledgerText(context, en: 'Digital wallet', ar: 'محفظة رقمية'))),
+                    DropdownMenuItem(value: 'other', child: Text(ledgerText(context, en: 'Other', ar: 'أخرى'))),
                   ],
                   onChanged: (value) {
                     if (value != null) setDialogState(() => accountType = value);
@@ -321,10 +321,10 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+              child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
           FilledButton(onPressed: () {
             if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('Create')),
+          }, child: Text(ledgerText(context, en: 'Create', ar: 'إنشاء'))),
         ],
       ),
     ),
@@ -342,7 +342,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account created.')),
+          const SnackBar(content: Text(ledgerText(context, en: 'Account created.', ar: 'تم إنشاء الحساب.'))),
         );
       }
     } catch (error) {
