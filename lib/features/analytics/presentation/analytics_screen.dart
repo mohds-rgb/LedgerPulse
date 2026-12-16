@@ -199,9 +199,9 @@ class _MonthlyFlows extends StatelessWidget {
         Row(children: [
           SizedBox(width: 44, child: Text(DateFormat.MMM().format(row.month))),
           Expanded(child: Column(children: [
-            LinearProgressIndicator(value: (row.incomeMinor / maxValue).clamp(0, 1), minHeight: 6, color: Colors.green.shade700),
+            LinearProgressIndicator(value: (row.incomeMinor / maxValue).clamp(0, 1).toDouble(), minHeight: 6, color: Colors.green.shade700),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: (row.expenseMinor / maxValue).clamp(0, 1), minHeight: 6, color: Theme.of(context).colorScheme.error),
+            LinearProgressIndicator(value: (row.expenseMinor / maxValue).clamp(0, 1).toDouble(), minHeight: 6, color: Theme.of(context).colorScheme.error),
           ])),
         ]),
         const SizedBox(height: 4),
@@ -232,7 +232,7 @@ class _Categories extends StatelessWidget {
           Text(_money(row.amountMinor, insight.currencyCode, scale), style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 5),
-        LinearProgressIndicator(value: (row.amountMinor / maximum).clamp(0, 1), minHeight: 6),
+        LinearProgressIndicator(value: (row.amountMinor / maximum).clamp(0, 1).toDouble(), minHeight: 6),
       ]),
     )).toList());
   }
