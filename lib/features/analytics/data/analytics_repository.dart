@@ -1,5 +1,5 @@
 import '../../../core/database/app_database.dart';
-import 'financial_insights.dart';
+import '../domain/financial_insights.dart';
 
 class AnalyticsRepository {
   const AnalyticsRepository(this._database);
