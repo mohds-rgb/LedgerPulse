@@ -19,7 +19,7 @@ class AccountsScreen extends ConsumerWidget {
         title: Text(ledgerText(context, en: 'Accounts', ar: 'الحسابات')),
         actions: [
           IconButton(
-            tooltip: 'Currencies and exchange rates',
+            tooltip: ledgerText(context, en: 'Currencies and exchange rates', ar: 'العملات وأسعار الصرف'),
             icon: const Icon(Icons.currency_exchange),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -159,9 +159,9 @@ class _AccountCard extends ConsumerWidget {
             controller: controller,
             maxLength: 80,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Account name'),
+            decoration: InputDecoration(labelText: ledgerText(context, en: 'Account name', ar: 'اسم الحساب')),
             validator: (value) => value == null || value.trim().isEmpty
-                ? 'Account name is required.'
+                ? ledgerText(context, en: 'Account name is required.', ar: 'اسم الحساب مطلوب.')
                 : null,
           ),
         ),
@@ -203,10 +203,7 @@ class _AccountCard extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Archive account?', ar: 'هل تريد أرشفة الحساب؟')),
-        content: const Text(
-          'Only accounts with a zero balance can be archived. Archived accounts '
-          'will be hidden from new entries, while their history is retained.',
-        ),
+        content: Text(ledgerText(context, en: 'Only accounts with a zero balance can be archived. Archived accounts will be hidden from new entries, while their history is retained.', ar: 'يمكن أرشفة الحسابات ذات الرصيد الصفري فقط. ستُخفى الحسابات المؤرشفة من الإدخالات الجديدة مع الاحتفاظ بسجلها.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -266,15 +263,15 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
                   controller: nameController,
                   maxLength: 80,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Account name'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Account name', ar: 'اسم الحساب')),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Account name is required.' : null,
+                      ? ledgerText(context, en: 'Account name is required.', ar: 'اسم الحساب مطلوب.') : null,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: accountType,
-                  decoration: const InputDecoration(labelText: 'Account type'),
-                  items: const [
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Account type', ar: 'نوع الحساب')),
+                  items: [
                     DropdownMenuItem(value: 'cash', child: Text(ledgerText(context, en: 'Cash', ar: 'نقدي'))),
                     DropdownMenuItem(value: 'bank', child: Text(ledgerText(context, en: 'Bank account', ar: 'حساب مصرفي'))),
                     DropdownMenuItem(value: 'wallet', child: Text(ledgerText(context, en: 'Digital wallet', ar: 'محفظة رقمية'))),
@@ -287,7 +284,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: currencyCode,
-                  decoration: const InputDecoration(labelText: 'Account currency'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Account currency', ar: 'عملة الحساب')),
                   items: currencies.map((c) => DropdownMenuItem(
                     value: c.code, child: Text('${c.code} · ${c.localizedName}'),
                   )).toList(),
@@ -305,8 +302,8 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
                   controller: openingBalanceController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Opening balance (${selectedCurrency().code})',
-                    helperText: 'Precision: ${selectedCurrency().minorUnitScale} decimal places.',
+                    labelText: ledgerText(context, en: 'Opening balance (${selectedCurrency().code})', ar: 'الرصيد الافتتاحي (${selectedCurrency().code})'),
+                    helperText: ledgerText(context, en: 'Precision: ${selectedCurrency().minorUnitScale} decimal places.', ar: 'دقة العملة: ${selectedCurrency().minorUnitScale} منازل عشرية.'),
                   ),
                   validator: (value) {
                     final amount = parseAmountToMinor(
@@ -398,10 +395,7 @@ class _AccountsEmptyState extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Add a cash, bank, or wallet account to start recording your money.',
-                textAlign: TextAlign.center,
-              ),
+              Text(ledgerText(context, en: 'Add a cash, bank, or wallet account to start recording your money.', ar: 'أضف حساباً نقدياً أو مصرفياً أو محفظة للبدء بتسجيل أموالك.'), textAlign: TextAlign.center),
             ],
           ),
         ),
