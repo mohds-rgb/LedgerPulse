@@ -116,7 +116,7 @@ class _AccountCard extends ConsumerWidget {
                       await _archiveAccount(context, ref);
                     }
                   },
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: 'rename',
                       child: ListTile(
