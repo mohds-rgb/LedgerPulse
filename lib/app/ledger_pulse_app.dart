@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
 
+import '../core/localization/locale_preference_store.dart';
+
 import '../features/accounts/presentation/accounts_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/categories/presentation/categories_screen.dart';
@@ -18,13 +20,31 @@ class LedgerPulseApp extends StatefulWidget {
 }
 
 class _LedgerPulseAppState extends State<LedgerPulseApp> {
+  final LocalePreferenceStore _localeStore = LocalePreferenceStore();
   Locale? _locale;
+  bool _userChangedLocale = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreLocale();
+  }
+
+  Future<void> _restoreLocale() async {
+    final languageCode = await _localeStore.read();
+    if (!mounted || _userChangedLocale || languageCode == null) return;
+    setState(() => _locale = Locale(languageCode));
+  }
 
   void _toggleLanguage() {
-    setState(() {
-      final current = _locale?.languageCode ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-      _locale = Locale(current == 'ar' ? 'en' : 'ar');
-    });
+    final current = _locale?.languageCode ??
+        (WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar'
+            ? 'ar'
+            : 'en');
+    final next = current == 'ar' ? 'en' : 'ar';
+    _userChangedLocale = true;
+    setState(() => _locale = Locale(next));
+    _localeStore.write(next);
   }
 
   @override
