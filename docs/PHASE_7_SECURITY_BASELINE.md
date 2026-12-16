@@ -59,3 +59,18 @@ This change was source-reviewed only; it has not yet been compiled or tested.
 ## Important qualification
 
 The work completed here improves error privacy and establishes a traceable security baseline. It does not prove the app is secure, vulnerability-free, compliant, or ready for public release. The risks above remain open until their release gates are satisfied.
+
+
+## Part 2 — Local data and backup protection assessment
+
+- [x] Inspected the Drift database opening path, current schema version, and database location.
+- [x] Inspected local backup serialization, validation, legacy compatibility, export UI, and restore guard for Firebase-linked ledgers.
+- [x] Inspected the cloud event archive format, bounds, and separation from local snapshot backups.
+- [x] Researched current Drift encryption guidance, SQLite3MultipleCiphers, platform secure storage, and authenticated backup encryption options.
+- [x] Added `docs/PHASE_7_LOCAL_DATA_PROTECTION_PLAN.md` with the recommended architecture, migration invariants, compatibility requirements, and implementation gates.
+- [ ] Runtime encryption not implemented yet: Drift 2.28.1 predates the current recommended SQLite3MultipleCiphers hook path; version alignment and build-hook integration require approval and later build validation.
+- [ ] No secure-storage key is generated or stored yet; Android Auto Backup exclusions cannot be configured or verified because the Android platform project is not committed.
+- [ ] No plaintext database migration, encrypted backup envelope, or export-format change has been applied.
+- [ ] Flutter tests/analyze/build and Android device migration/restore verification remain deferred.
+
+The recommended direction is SQLite3MultipleCiphers through Drift's documented FFI setup, a random database key protected by platform secure storage, and password-protected AES-GCM envelopes for both local and cloud archive exports. This remains a design recommendation, not an implemented control. Existing plaintext databases and JSON backups remain unchanged and importable.
