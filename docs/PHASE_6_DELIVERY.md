@@ -15,6 +15,7 @@
 - Added an in-app language switch in the main navigation.
 - Persisted the selected language locally using an allow-listed `en`/`ar` preference file in the application support directory; only the language code is stored, never financial or account data.
 - Expanded Arabic/English coverage for secondary group-management, expense/settlement request, sign-in, cloud archive, and recovery copy.
+- Completed a focused shared-group UI localization pass: section headings, invitation/link dialogs, private-sharing instructions, and fallback labels now use the active language. Member names, group/invitation IDs, user descriptions, and currency codes remain unchanged as data.
 - Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
 - Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
 - Set Intl's default locale from the active app locale so Intl-backed dates and number grouping follow the selected language.
