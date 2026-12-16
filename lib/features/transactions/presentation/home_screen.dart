@@ -169,7 +169,7 @@ class _TransactionCard extends ConsumerWidget {
               style: TextStyle(fontWeight: FontWeight.w700, color: color),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Transaction actions',
+              tooltip: ledgerText(context, en: 'Transaction actions', ar: 'إجراءات المعاملة'),
               onSelected: (action) async {
                 if (action == 'edit') {
                   await _editTransaction(context, ref);
@@ -186,7 +186,7 @@ class _TransactionCard extends ConsumerWidget {
                     child: ListTile(
                       dense: true,
                       leading: Icon(Icons.edit_outlined),
-                      title: Text('Edit'),
+                      title: Text(ledgerText(context, en: 'Edit', ar: 'تعديل')),
                     ),
                   ),
                   const PopupMenuItem(
@@ -194,7 +194,7 @@ class _TransactionCard extends ConsumerWidget {
                     child: ListTile(
                       dense: true,
                       leading: Icon(Icons.history_rounded),
-                      title: Text('Revision history'),
+                      title: Text(ledgerText(context, en: 'Revision history', ar: 'سجل المراجعات')),
                     ),
                   ),
                 ],
@@ -241,7 +241,7 @@ class _TransactionCard extends ConsumerWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Amount (${item.currencyCode})',
+                    labelText: ledgerText(context, en: 'Amount (${item.currencyCode})', ar: 'المبلغ (${item.currencyCode})'),
                   ),
                   validator: (value) {
                     final amount = parseAmountToMinor(value ?? '', decimalDigits: scale);
@@ -254,17 +254,17 @@ class _TransactionCard extends ConsumerWidget {
                 TextFormField(
                   controller: categoryController,
                   maxLength: 80,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Category', ar: 'الفئة')),
                   validator: (value) =>
                       value == null || value.trim().isEmpty
-                          ? 'Category is required.'
+                          ? ledgerText(context, en: 'Category is required.', ar: 'الفئة مطلوبة.')
                           : null,
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: noteController,
                   maxLength: 160,
-                  decoration: const InputDecoration(labelText: 'Note'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Note', ar: 'ملاحظة')),
                 ),
               ],
             ),
@@ -298,7 +298,7 @@ class _TransactionCard extends ConsumerWidget {
             );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Transaction updated.')),
+            SnackBar(content: Text(ledgerText(context, en: 'Transaction updated.', ar: 'تم تحديث المعاملة.'))),
           );
         }
       } catch (error) {
@@ -438,9 +438,9 @@ class _RevisionTile extends ConsumerWidget {
           ),
           Text(DateFormat.yMMMd().add_jm().format(changedAt)),
           if (revision.previousNote != null && revision.previousNote!.isNotEmpty)
-            Text('Note: ${revision.previousNote!}'),
+            Text(ledgerText(context, en: 'Note: ', ar: 'الملاحظة: ') + revision.previousNote!),
           if (revision.reason != null && revision.reason!.isNotEmpty)
-            Text('Reason: ${revision.reason!}'),
+            Text(ledgerText(context, en: 'Reason: ', ar: 'السبب: ') + revision.reason!),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(
@@ -541,7 +541,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                   const Icon(Icons.account_balance_wallet_outlined, size: 44),
                   const SizedBox(height: 12),
                   const Text(
-                    'Create an account first from the Accounts tab, then add a transaction.',
+                    ledgerText(context, en: 'Create an account first from the Accounts tab, then add a transaction.', ar: 'أنشئ حساباً أولاً من تبويب الحسابات، ثم أضف معاملة.'),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -602,8 +602,8 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                           const SizedBox(height: 16),
                           DropdownButtonFormField<String>(
                             value: entryType,
-                            decoration: const InputDecoration(labelText: 'Entry type'),
-                            items: const [
+                            decoration: InputDecoration(labelText: ledgerText(context, en: 'Entry type', ar: 'نوع القيد')),
+                            items: [
                               DropdownMenuItem(
                                 value: 'expense',
                                 child: Text(ledgerText(context, en: 'Expense', ar: 'مصروف')),
@@ -632,8 +632,8 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                             keyboardType:
                                 const TextInputType.numberWithOptions(decimal: true),
                             decoration: InputDecoration(
-                              labelText: 'Amount (${selectedAccount.currencyCode})',
-                              helperText: 'Up to ${currencyScales[selectedAccount.currencyCode] ?? 2} decimal places.',
+                              labelText: ledgerText(context, en: 'Amount (${selectedAccount.currencyCode})', ar: 'المبلغ (${selectedAccount.currencyCode})'),
+                              helperText: ledgerText(context, en: 'Up to ${currencyScales[selectedAccount.currencyCode] ?? 2} decimal places.', ar: 'حتى ${currencyScales[selectedAccount.currencyCode] ?? 2} منازل عشرية.'),
                               prefixIcon: const Icon(Icons.payments_outlined),
                             ),
                           ),
@@ -641,7 +641,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                           DropdownButtonFormField<String>(
                             value: selectedAccountId,
                             isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Account'),
+                            decoration: InputDecoration(labelText: ledgerText(context, en: 'Account', ar: 'الحساب')),
                             items: accounts
                                 .map(
                                   (account) => DropdownMenuItem(
@@ -667,7 +667,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                           DropdownButtonFormField<String>(
                             value: selectedCategory,
                             isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Category'),
+                            decoration: InputDecoration(labelText: ledgerText(context, en: 'Category', ar: 'الفئة')),
                             items: categoryNames
                                 .map(
                                   (value) => DropdownMenuItem(
@@ -691,8 +691,8 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                             DropdownButtonFormField<String>(
                               value: necessityType,
                               decoration:
-                                  const InputDecoration(labelText: 'Spending type'),
-                              items: const [
+                                  InputDecoration(labelText: ledgerText(context, en: 'Spending type', ar: 'نوع الإنفاق')),
+                              items: [
                                 DropdownMenuItem(
                                   value: 'essential',
                                   child: Text(ledgerText(context, en: 'Essential', ar: 'أساسي')),
@@ -717,8 +717,8 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                           TextField(
                             controller: noteController,
                             maxLength: 160,
-                            decoration: const InputDecoration(
-                              labelText: 'Note (optional)',
+                            decoration: InputDecoration(
+                              labelText: ledgerText(context, en: 'Note (optional)', ar: 'ملاحظة (اختيارية)'),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -878,7 +878,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                       value: fromAccountId,
                       isExpanded: true,
                       decoration:
-                          const InputDecoration(labelText: 'From account'),
+                          InputDecoration(labelText: ledgerText(context, en: 'From account', ar: 'من الحساب')),
                       items: eligibleSources
                           .map((account) => DropdownMenuItem(
                                 value: account.id,
@@ -903,7 +903,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                     DropdownButtonFormField<String>(
                       value: toAccountId,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'To account'),
+                      decoration: InputDecoration(labelText: ledgerText(context, en: 'To account', ar: 'إلى الحساب')),
                       items: destinations
                           .map((account) => DropdownMenuItem(
                                 value: account.id,
@@ -927,7 +927,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                         value: matchingRates.any((rate) => rate.id == selectedRateId)
                             ? selectedRateId : null,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Manual exchange rate'),
+                        decoration: InputDecoration(labelText: ledgerText(context, en: 'Manual exchange rate', ar: 'سعر الصرف اليدوي')),
                         items: matchingRates.map((rate) => DropdownMenuItem(
                           value: rate.id,
                           child: Text('${rate.numerator} / ${rate.denominator} · ${rate.source}'),
@@ -939,7 +939,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                       if (matchingRates.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
-                          child: Text('No manual rate exists for this direction. Add one in Currencies & Exchange Rates first.'),
+                          child: Text(ledgerText(context, en: 'No manual rate exists for this direction. Add one in Currencies & Exchange Rates first.', ar: 'لا يوجد سعر صرف يدوي لهذا الاتجاه. أضف سعراً أولاً من شاشة العملات وأسعار الصرف.')),
                         ),
                     ],
                     const SizedBox(height: 12),
@@ -948,8 +948,8 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Amount (${source.currencyCode})',
-                        helperText: 'Up to ${currencyScales[source.currencyCode] ?? 2} decimal places.',
+                        labelText: ledgerText(context, en: 'Amount (${source.currencyCode})', ar: 'المبلغ (${source.currencyCode})'),
+                        helperText: ledgerText(context, en: 'Up to ${currencyScales[source.currencyCode] ?? 2} decimal places.', ar: 'حتى ${currencyScales[source.currencyCode] ?? 2} منازل عشرية.'),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -957,7 +957,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                       controller: noteController,
                       maxLength: 160,
                       decoration:
-                          const InputDecoration(labelText: 'Note (optional)'),
+                          InputDecoration(labelText: ledgerText(context, en: 'Note (optional)', ar: 'ملاحظة (اختيارية)')),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
@@ -1038,15 +1038,11 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Your ledger starts here',
+              ledgerText(context, en: 'Your ledger starts here', ar: 'سجلك المالي يبدأ هنا'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Create an account, then record income, expenses, and transfers. '
-              'Entries are saved on this device while offline.',
-              textAlign: TextAlign.center,
-            ),
+            Text(ledgerText(context, en: 'Create an account, then record income, expenses, and transfers. Entries are saved on this device while offline.', ar: 'أنشئ حساباً، ثم سجّل الدخل والمصروفات والتحويلات. تُحفظ القيود على هذا الجهاز عند العمل دون اتصال.'), textAlign: TextAlign.center),
           ],
         ),
       ),
