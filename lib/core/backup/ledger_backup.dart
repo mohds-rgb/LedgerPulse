@@ -7,7 +7,7 @@ const int _maxSqliteInteger = 0x7FFFFFFFFFFFFFFF;
 
 /// A versioned, portable snapshot of all locally stored LedgerPulse records.
 ///
-/// Backups are deliberately plain JSON in this MVP. Callers must warn users
+/// The inner backup payload is JSON. File export callers must wrap it in the
 /// that the file contains sensitive financial information and is not encrypted.
 class LedgerBackup {
   LedgerBackup({
