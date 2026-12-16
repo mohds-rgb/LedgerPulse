@@ -88,7 +88,7 @@ class _DeletedRecordCard extends ConsumerWidget {
         ),
         title: Text(isTransfer ? ledgerText(context, en: 'Deleted transfer pair', ar: 'طرفا تحويل محذوفان') : item.category),
         subtitle: Text(
-          '${DateFormat.yMMMd().format(date)} · '
+          '${DateFormat.yMMMd().format(date)} · ' +
           ledgerText(context, en: isTransfer ? 'Both transfer sides will be restored' : 'Deleted transaction', ar: isTransfer ? 'ستتم استعادة طرفي التحويل' : 'معاملة محذوفة'),
         ),
         trailing: Column(
