@@ -16,6 +16,9 @@
 - Persisted the selected language locally using an allow-listed `en`/`ar` preference file in the application support directory; only the language code is stored, never financial or account data.
 - Expanded Arabic/English coverage for secondary group-management, expense/settlement request, sign-in, cloud archive, and recovery copy.
 - Completed a focused shared-group UI localization pass: section headings, invitation/link dialogs, private-sharing instructions, and fallback labels now use the active language. Member names, group/invitation IDs, user descriptions, and currency codes remain unchanged as data.
+- Completed a focused synchronization and cloud-recovery localization pass: account creation/sign-in, email verification, password reset, App Check notices, sync status, conflict review and resolution, and archive recovery prompts now provide Arabic/English UI copy.
+- Replaced provider-authored authentication error text in the synchronization screen with a local allow-listed Firebase error-code mapping and generic fallback messages; raw provider exception messages and error details are not shown.
+- Localized conflict entity labels and fixed explanatory prefixes while preserving account/category names, descriptions, currency codes, amounts, and device identifiers as original data.
 - Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
 - Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
 - Set Intl's default locale from the active app locale so Intl-backed dates and number grouping follow the selected language.
@@ -49,7 +52,7 @@ The widget tests are added but are not claimed as passing. Do not treat this bra
 ## Known limitations and follow-up
 
 - This phase establishes bilingual support and localizes the primary flows and key UI copy; it is not a certified human-reviewed translation of every text literal in the application.
-- Some dynamically composed explanatory copy, secondary prompts, and provider-authored authentication messages in complex group and cloud-archive workflows may still require translation review. User-entered content and server-provided values remain intentionally untranslated.
+- Some dynamically composed explanatory copy and secondary prompts in complex workflows may still require translation review. User-entered content, financial values, identifiers, and server-provided values remain intentionally untranslated.
 - RTL layout requires visual inspection on actual devices, especially in dense forms, charts, dialogs, and navigation.
 - Language persistence is best-effort local file storage; if the operating system denies access, the app falls back to the device language. No account sync or cloud upload is used for this preference.
 - Currency symbol/code and user-defined names remain data, not translated labels.
