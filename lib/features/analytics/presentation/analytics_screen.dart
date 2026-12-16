@@ -264,7 +264,7 @@ class _SurvivalCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [const Icon(Icons.health_and_safety_outlined), const SizedBox(width: 8), Text(ledgerText(context, en: 'Survival Mode', ar: 'وضع الطوارئ'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
           const SizedBox(height: 8),
-          Text(ledgerText(context, en: 'Explore how long your available funds may last under a reduced-spending scenario.', ar: 'استكشف المدة المحتملة لصمود أموالك المتاحة عند خفض الإنفاق.'),)
+          Text(ledgerText(context, en: 'Explore how long your available funds may last under a reduced-spending scenario.', ar: 'استكشف المدة المحتملة لصمود أموالك المتاحة عند خفض الإنفاق.')),
           const SizedBox(height: 14),
           _RunwayRow(label: 'Essential spending / month', value: _money(insight.averageEssentialMonthlyMinor, insight.currencyCode, scale)),
           _RunwayRow(label: 'Discretionary / month', value: _money(insight.averageDiscretionaryMonthlyMinor, insight.currencyCode, scale)),
