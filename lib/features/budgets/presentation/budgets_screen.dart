@@ -19,7 +19,7 @@ class BudgetsScreen extends ConsumerWidget {
         stream: database.watchBudgets(),
         builder: (context, budgetSnapshot) {
           if (budgetSnapshot.hasError) {
-            return const Center(child: Text('Could not load budgets.'));
+            return const Center(child: Text(ledgerText(context, en: 'Could not load budgets.', ar: 'تعذر تحميل الميزانيات.')));
           }
           if (!budgetSnapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -65,7 +65,7 @@ class _BudgetCard extends ConsumerWidget {
             elevation: 0,
             child: ListTile(
               title: Text(budget.name),
-              subtitle: const Text('Could not calculate budget progress.'),
+              subtitle: Text(ledgerText(context, en: 'Could not calculate budget progress.', ar: 'تعذر حساب تقدم الميزانية.')),
             ),
           );
         }
@@ -116,7 +116,7 @@ class _BudgetCard extends ConsumerWidget {
                           child: ListTile(
                             dense: true,
                             leading: Icon(Icons.archive_outlined),
-                            title: Text('Archive budget'),
+                            title: Text(ledgerText(context, en: 'Archive budget', ar: 'أرشفة الميزانية')),
                           ),
                         ),
                       ],
@@ -172,11 +172,11 @@ class _BudgetCard extends ConsumerWidget {
                 const Divider(height: 24),
                 Row(
                   children: [
-                    const Expanded(child: Text('Category limits')),
+                    const Expanded(child: Text(ledgerText(context, en: 'Category limits', ar: 'حدود الفئات'))),
                     TextButton.icon(
                       onPressed: () => _manageAllocations(context, ref),
                       icon: const Icon(Icons.tune_rounded, size: 18),
-                      label: const Text('Manage'),
+                      label: Text(ledgerText(context, en: 'Manage', ar: 'إدارة')),
                     ),
                   ],
                 ),
@@ -250,18 +250,18 @@ class _BudgetCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Archive budget?'),
+        title: Text(ledgerText(context, en: 'Archive budget?', ar: 'هل تريد أرشفة الميزانية؟')),
         content: const Text(
           'The budget will be hidden from the active list. Its record and limits remain in local storage.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Archive'),
+            child: Text(ledgerText(context, en: 'Archive', ar: 'أرشفة')),
           ),
         ],
       ),
@@ -302,7 +302,7 @@ class _BudgetCard extends ConsumerWidget {
                     if (allocations.isEmpty) {
                       return const Padding(
                         padding: EdgeInsets.only(bottom: 12),
-                        child: Text('No category limits added.'),
+                        child: Text(ledgerText(context, en: 'No category limits added.', ar: 'لم تتم إضافة حدود للفئات.')),
                       );
                     }
                     return ConstrainedBox(
@@ -324,7 +324,7 @@ class _BudgetCard extends ConsumerWidget {
                               ),
                             ),
                             trailing: IconButton(
-                              tooltip: 'Remove category limit',
+                              tooltip: ledgerText(context, en: 'Remove category limit', ar: 'إزالة حد الفئة'),
                               onPressed: () async {
                                 try {
                                   await ref
@@ -352,7 +352,7 @@ class _BudgetCard extends ConsumerWidget {
                   maxLength: 80,
                   decoration: const InputDecoration(
                     labelText: 'Expense category',
-                    hintText: 'For example: Food',
+                    hintText: ledgerText(context, en: 'For example: Food', ar: 'مثال: الطعام'),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -370,7 +370,7 @@ class _BudgetCard extends ConsumerWidget {
                     final amount = parseAmountToMinor(amountController.text, decimalDigits: currencyScale);
                     if (amount == null || amount <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Enter a valid positive limit.')),
+                        const SnackBar(content: Text(ledgerText(context, en: 'Enter a valid positive limit.', ar: 'أدخل حداً موجباً وصالحاً.'))),
                       );
                       return;
                     }
@@ -392,7 +392,7 @@ class _BudgetCard extends ConsumerWidget {
                     }
                   },
                   icon: const Icon(Icons.add),
-                  label: const Text('Add category limit'),
+                  label: Text(ledgerText(context, en: 'Add category limit', ar: 'إضافة حد للفئة')),
                 ),
               ],
             ),
@@ -400,7 +400,7 @@ class _BudgetCard extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Done'),
+              child: Text(ledgerText(context, en: 'Done', ar: 'تم')),
             ),
           ],
         ),
@@ -431,7 +431,7 @@ Future<void> _showCreateBudgetDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Create budget'),
+        title: Text(ledgerText(context, en: 'Create budget', ar: 'إنشاء ميزانية')),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -482,8 +482,8 @@ Future<void> _showCreateBudgetDialog(
                   value: periodType,
                   decoration: const InputDecoration(labelText: 'Budget period'),
                   items: const [
-                    DropdownMenuItem(value: 'monthly', child: Text('Current month')),
-                    DropdownMenuItem(value: 'weekly', child: Text('Current week')),
+                    DropdownMenuItem(value: 'monthly', child: Text(ledgerText(context, en: 'Current month', ar: 'الشهر الحالي'))),
+                    DropdownMenuItem(value: 'weekly', child: Text(ledgerText(context, en: 'Current week', ar: 'الأسبوع الحالي'))),
                   ],
                   onChanged: (value) {
                     if (value != null) setDialogState(() => periodType = value);
@@ -493,8 +493,8 @@ Future<void> _showCreateBudgetDialog(
                 const ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.info_outline),
-                  title: Text('Category limits are optional'),
-                  subtitle: Text('You can divide the overall budget into expense categories after creating it.'),
+                  title: Text(ledgerText(context, en: 'Category limits are optional', ar: 'حدود الفئات اختيارية')),
+                  subtitle: Text(ledgerText(context, en: 'You can divide the overall budget into expense categories after creating it.', ar: 'يمكنك تقسيم الميزانية الإجمالية إلى فئات مصروفات بعد إنشائها.')),
                 ),
               ],
             ),
@@ -502,10 +502,10 @@ Future<void> _showCreateBudgetDialog(
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+              child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
           FilledButton(onPressed: () {
             if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('Create')),
+          }, child: Text(ledgerText(context, en: 'Create', ar: 'إنشاء'))),
         ],
       ),
     ),
