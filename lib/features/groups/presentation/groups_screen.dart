@@ -66,7 +66,7 @@ class GroupsScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               final doc = groups[index];
               final data = doc.data();
-              final name = data['name'] as String? ?? 'Shared group';
+              final name = data['name'] as String? ?? ledgerKnownText(context, 'Shared group');
               final code = data['currencyCode'] as String? ?? 'USD';
               return Card(
                 elevation: 0,
@@ -594,7 +594,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                   decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid by', ar: 'دفع بواسطة')),
                   items: members.map((member) => DropdownMenuItem(
                     value: _ledgerMemberId(member),
-                    child: Text(member.data()['displayName'] as String? ?? 'Member'),
+                    child: Text(member.data()['displayName'] as String? ?? ledgerKnownText(context, 'Member')),
                   )).toList(),
                   onChanged: (value) { if (value != null) setState(() => payerId = value); },
                 ),
@@ -615,7 +615,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                   controller: splitControllers[_ledgerMemberId(member)],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: (member.data()['displayName'] as String? ?? 'Member') + ' (' + currencyCode + ')',
+                    labelText: (member.data()['displayName'] as String? ?? ledgerKnownText(context, 'Member')) + ' (' + currencyCode + ')',
                   ),
                 )),
               ] else
@@ -694,7 +694,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
                 decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid by', ar: 'دفع بواسطة')),
                 items: members.map((member) => DropdownMenuItem(
                   value: _ledgerMemberId(member),
-                  child: Text(member.data()['displayName'] as String? ?? 'Member'),
+                  child: Text(member.data()['displayName'] as String? ?? ledgerKnownText(context, 'Member')),
                 )).toList(),
                 onChanged: (value) {
                   if (value != null) setState(() {
@@ -710,7 +710,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
               decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid to', ar: 'دُفع إلى')),
               items: members.where((member) => _ledgerMemberId(member) != fromMemberId).map((member) => DropdownMenuItem(
                 value: _ledgerMemberId(member),
-                child: Text(member.data()['displayName'] as String? ?? 'Member'),
+                child: Text(member.data()['displayName'] as String? ?? ledgerKnownText(context, 'Member')),
               )).toList(),
               onChanged: (value) { if (value != null) setState(() => recipient = value); },
             ),
