@@ -251,9 +251,7 @@ class _BudgetCard extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Archive budget?', ar: 'هل تريد أرشفة الميزانية؟')),
-        content: const Text(
-          'The budget will be hidden from the active list. Its record and limits remain in local storage.',
-        ),
+        content: Text(ledgerText(context, en: 'The budget will be hidden from the active list. Its record and limits remain in local storage.', ar: 'ستُخفى الميزانية من القائمة النشطة، مع الاحتفاظ بسجلها وحدودها في التخزين المحلي.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -287,7 +285,7 @@ class _BudgetCard extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Category limits · ${budget.name}'),
+          title: Text(ledgerText(context, en: 'Category limits · ${budget.name}', ar: 'حدود الفئات · ${budget.name}')),
           content: SizedBox(
             width: double.maxFinite,
             child: Column(
@@ -351,7 +349,7 @@ class _BudgetCard extends ConsumerWidget {
                   controller: categoryController,
                   maxLength: 80,
                   decoration: const InputDecoration(
-                    labelText: 'Expense category',
+                    labelText: ledgerText(context, en: 'Expense category', ar: 'فئة المصروف'),
                     hintText: ledgerText(context, en: 'For example: Food', ar: 'مثال: الطعام'),
                   ),
                 ),
@@ -361,7 +359,7 @@ class _BudgetCard extends ConsumerWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Category limit (${budget.currencyCode})',
+                    labelText: ledgerText(context, en: 'Category limit (${budget.currencyCode})', ar: 'حد الفئة (${budget.currencyCode})'),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -442,14 +440,14 @@ Future<void> _showCreateBudgetDialog(
                   controller: nameController,
                   maxLength: 80,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Budget name'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Budget name', ar: 'اسم الميزانية')),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Budget name is required.' : null,
+                      ? ledgerText(context, en: 'Budget name is required.', ar: 'اسم الميزانية مطلوب.') : null,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: currencyCode,
-                  decoration: const InputDecoration(labelText: 'Budget currency'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Budget currency', ar: 'عملة الميزانية')),
                   items: currencies.map((c) => DropdownMenuItem(
                     value: c.code, child: Text('${c.code} · ${c.localizedName}'),
                   )).toList(),
@@ -466,8 +464,8 @@ Future<void> _showCreateBudgetDialog(
                   controller: limitController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Overall limit (${selectedCurrency().code})',
-                    helperText: 'Precision: ${selectedCurrency().minorUnitScale} decimal places.',
+                    labelText: ledgerText(context, en: 'Overall limit (${selectedCurrency().code})', ar: 'الحد الإجمالي (${selectedCurrency().code})'),
+                    helperText: ledgerText(context, en: 'Precision: ${selectedCurrency().minorUnitScale} decimal places.', ar: 'دقة العملة: ${selectedCurrency().minorUnitScale} منازل عشرية.'),
                   ),
                   validator: (value) {
                     final amount = parseAmountToMinor(
@@ -480,8 +478,8 @@ Future<void> _showCreateBudgetDialog(
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: periodType,
-                  decoration: const InputDecoration(labelText: 'Budget period'),
-                  items: const [
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Budget period', ar: 'فترة الميزانية')),
+                  items: [
                     DropdownMenuItem(value: 'monthly', child: Text(ledgerText(context, en: 'Current month', ar: 'الشهر الحالي'))),
                     DropdownMenuItem(value: 'weekly', child: Text(ledgerText(context, en: 'Current week', ar: 'الأسبوع الحالي'))),
                   ],
@@ -568,10 +566,7 @@ class _BudgetsEmptyState extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Create a weekly or monthly spending limit, then add category limits to keep spending on track.',
-              textAlign: TextAlign.center,
-            ),
+            Text(ledgerText(context, en: 'Create a weekly or monthly spending limit, then add category limits to keep spending on track.', ar: 'أنشئ حداً أسبوعياً أو شهرياً للإنفاق، ثم أضف حدوداً للفئات للمساعدة في ضبط المصروفات.'), textAlign: TextAlign.center),
           ],
         ),
       ),
