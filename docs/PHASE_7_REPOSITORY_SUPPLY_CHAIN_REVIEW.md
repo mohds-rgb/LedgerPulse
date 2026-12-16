@@ -47,7 +47,7 @@ Important distinction:
 Observed:
 - The initial source-import commit contains 71 tracked files.
 - No filenames matching common secret/config/private-key/database/export patterns were present in that initial tree.
-- The current Phase 7 branch contains 100 tracked files and no committed `pubspec.lock` or `.github/workflows/*` CI workflow.
+- The current Phase 7 branch contains 101 tracked files and no committed `pubspec.lock` or `.github/workflows/*` CI workflow.
 - Targeted repository code searches for common private-key headers, Firebase API-key prefix, service-account private-key fields, and common credential labels returned no matches on the searchable default-branch code.
 
 Limitations:
@@ -58,14 +58,14 @@ Limitations:
 ### 5. Commit authenticity and branch protection
 
 Observed:
-- The 359 commits visible in the Phase 7 branch history were reported by GitHub as unsigned (`verified: false`, reason `unsigned`).
+- The 363 commits visible in the Phase 7 branch history were reported by GitHub as unsigned (`verified: false`, reason `unsigned`).
 - The repository is private and `main` is the default branch.
 - The integration could not read branch-protection settings (GitHub returned an access-denied response). Therefore branch protection, required reviews, required status checks, and force-push restrictions are unverified.
 - No GitHub Actions workflow files were present in the inspected branch tree.
 
 Recommendations for owner review:
 1. Enable signed commits for future work where practical, and verify signatures in GitHub before relying on commit authorship. Historical unsigned commits will remain unsigned.
-2. Review repository Settings → Branches / Rulesets and protect `main): require pull requests, block force pushes and deletion, and require appropriate checks/reviews when CI is introduced.
+2. Review repository Settings → Branches / Rulesets and protect `main`: require pull requests, block force pushes and deletion, and require appropriate checks/reviews when CI is introduced.
 3. Keep the Phase 7 branch isolated. Do not merge it into `main` without explicit approval.
 4. Consider Dependabot alerts and dependency review only after confirming availability and settings in the GitHub account; do not assume they are active.
 
@@ -88,3 +88,20 @@ No repository settings, access roles, branch protection, Actions permissions, or
 ## Security conclusion
 
 The repository ignore coverage has been improved for encrypted exports, and several supply-chain gaps are now documented. No exposed credential was confirmed by this limited review, but a full historical secret scan was not performed. Dependency versions are not yet locked, commit signatures are absent in the inspected history, and branch protection/security alert settings could not be verified. These remain open release gates.
+
+
+## Part 4 verification addendum
+
+A follow-up check against the current branch tip (`8a32263a4e1820ca2bf75eacec0849716d60849a`) confirmed:
+
+- The current recursive Git tree contains 101 tracked files. The original source-import commit tree contains 71 tracked files.
+- The current tree contains no `.github/workflows/*`, `pubspec.lock`, generated Firebase client configuration, signing key/certificate file, service-account JSON file, committed local database, or exported backup file. Source files whose names contain the word "backup" are application code, not user backup artifacts.
+- The current `.gitignore` explicitly excludes `*.lpbackup` and `*.lparchive`, along with common local Firebase configuration, signing materials, private-key formats, local databases, and backups.
+- The Phase 7 branch history currently contains 363 commits. GitHub reports all 363 commits as unsigned (`verified: false`). This describes signature metadata only; it is not evidence that the commits were malicious or that their content was compromised.
+- Eight targeted code searches (private-key header, `private_key`, Firebase client-key prefix, common GitHub token prefixes, generic password assignment, `client_secret`, and service-account marker) returned no matches in GitHub code search. **Important:** this search endpoint searches the repository's default branch, not the Phase 7 branch or every historical blob. It is not a full secret scan and does not establish that the current branch history is clean.
+- The GitHub integration rejected the Dependabot alerts endpoint and does not expose Secret Scanning alert APIs in this workflow. Dependabot/Secret Scanning status therefore remains unverified; no clean-alert claim is made.
+- The repository metadata confirms the repository is private and `main` is the default branch. Branch protection and ruleset enforcement remain unverified because the required settings endpoint was not available to this connection.
+
+## Updated decision
+
+No further automated dependency upgrades, lockfile, CI workflow, branch rule, or security alert setting was added. These require the real Flutter toolchain, owner review, and/or repository settings access. The next verification checkpoint should use a local clone to scan the full reachable Git history with an approved secret scanner, resolve dependencies and generate a genuine lockfile, and review package advisories against the resolved graph. If any real credential is found, revoke it before attempting history cleanup.
