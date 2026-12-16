@@ -1,0 +1,50 @@
+name: LedgerPulse verification
+
+on:
+  push:
+    branches:
+      - phase-8-advanced-verification
+  pull_request:
+    branches:
+      - phase-8-advanced-verification
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledgerpulse-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-verification:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze Dart and Flutter code
+        run: flutter analyze
+
+      - name: Run test suite
+        run: flutter test --reporter expanded
