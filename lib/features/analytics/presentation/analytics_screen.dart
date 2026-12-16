@@ -253,8 +253,11 @@ class _SurvivalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final essentialRunway = insight.essentialOnlyRunwayMonths;
     final scenarioRunway = insight.runwayMonths(discretionaryReductionPercent: reduction);
-    final projectedSpend = insight.averageEssentialMonthlyMinor +
-        (insight.averageDiscretionaryMonthlyMinor * (100 - reduction) ~/ 100);
+    final reducedDiscretionary =
+        (BigInt.from(insight.averageDiscretionaryMonthlyMinor) *
+                BigInt.from(100 - reduction) ~/ BigInt.from(100))
+            .toInt();
+    final projectedSpend = insight.averageEssentialMonthlyMinor + reducedDiscretionary;
     return Card(
       elevation: 0,
       color: Theme.of(context).colorScheme.secondaryContainer.withValues(alpha: .45),
