@@ -218,7 +218,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (_message != null) _StatusText(_message!),
         if (FirebaseRuntime.appCheckError != null) ...[
           const SizedBox(height: 16),
-          const _StatusText(ledgerKnownText(context, 'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.'),
+          const _StatusText('App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.',
             isError: true,
           ),
         ],
@@ -248,7 +248,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           ),
         ),
         if (!user.emailVerified) ...[
-          const _StatusText(ledgerKnownText(context, 'Check your inbox for the verification email, then return here and refresh verification.'),
+          const _StatusText('Check your inbox for the verification email, then return here and refresh verification.',
             isError: true,
           ),
           OutlinedButton(
@@ -351,7 +351,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (FirebaseRuntime.appCheckInitialized)
           _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
-          const _StatusText(ledgerKnownText(context, 'App Check initialization needs attention before enforcement.'),
+          const _StatusText('App Check initialization needs attention before enforcement.',
             isError: true,
           ),
         if (_error != null) _StatusText(_error!, isError: true),
@@ -677,8 +677,10 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         setState(() {
           _message = '${report.uploaded} uploaded · ${report.downloaded} applied from cloud · ${report.conflicts} need review · ${report.remaining} waiting to upload.';
           _error = report.authRequired
-              ? 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.'
-              : report.error;
+              ? ledgerText(context, en: 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.', ar: 'جلسة Firebase غير صالحة. سجّل الخروج ثم أعد تسجيل الدخول قبل المزامنة.')
+              : report.error == null
+                  ? null
+                  : ledgerText(context, en: 'Synchronization could not be completed. Check your connection and account status.', ar: 'تعذرت المزامنة. تحقق من الاتصال وحالة الحساب.');
         });
       }
       if (report.authRequired) {
@@ -704,11 +706,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         _retryTimer = null;
       }
       if (mounted && sameAccount) {
-        setState(() => _error = error is StateError
-            ? error.message.toString()
-            : terminalAuthFailure
-                ? 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.'
-                : authErrorMessage(error));
+        setState(() => _error = terminalAuthFailure
+            ? ledgerText(context, en: 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.', ar: 'جلسة Firebase غير صالحة. سجّل الخروج ثم أعد تسجيل الدخول قبل المزامنة.')
+            : ledgerText(context, en: 'Synchronization could not be completed. Check your connection and account status.', ar: 'تعذرت المزامنة. تحقق من الاتصال وحالة الحساب.'));
       }
       final retryable = SyncRetryPolicy.isRetryable(error);
       if (sameAccount && !terminalAuthFailure && retryable) {
@@ -860,7 +860,7 @@ class _StatusText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Text(
-        value,
+        ledgerKnownText(context, value),
         style: TextStyle(
           color: isError ? Theme.of(context).colorScheme.error : null,
         ),
