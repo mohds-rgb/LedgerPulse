@@ -146,7 +146,7 @@ class _DeletedRecordCard extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ledgerText(context, en: 'Could not restore record: $error', ar: 'تعذرت استعادة السجل. حاول مجدداً.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'The operation could not be completed. Please try again.', ar: 'تعذرت استعادة السجل. حاول مجدداً.'))),
         );
       }
     }
