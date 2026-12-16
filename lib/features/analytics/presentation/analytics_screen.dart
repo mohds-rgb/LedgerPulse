@@ -44,7 +44,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       body: FutureBuilder<({List<CurrencyInsights> insights, List<LedgerCurrency> currencies})>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const Center(child: Text(ledgerText(context, en: 'Could not load financial insights. Refresh and try again.', ar: 'تعذر تحميل الرؤى المالية. حدّث الصفحة وحاول مجدداً.')));
+          if (snapshot.hasError) return Center(child: Text(ledgerText(context, en: 'Could not load financial insights. Refresh and try again.', ar: 'تعذر تحميل الرؤى المالية. حدّث الصفحة وحاول مجدداً.')));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
           if (data.insights.isEmpty) return const _EmptyInsights();
