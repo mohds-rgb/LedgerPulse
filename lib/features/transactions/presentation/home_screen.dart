@@ -304,7 +304,7 @@ class _TransactionCard extends ConsumerWidget {
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(ledgerText(context, en: 'تعذر تحديث السجل. تحقق من البيانات وحاول مجدداً.', ar: 'تعذر تحديث السجل. تحقق من البيانات وحاول مجدداً.'))),
+            SnackBar(content: Text(ledgerText(context, en: 'Could not update transaction: $error', ar: 'تعذر تحديث السجل. تحقق من البيانات وحاول مجدداً.'))),
           );
         }
       }
@@ -348,7 +348,7 @@ class _TransactionCard extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ledgerText(context, en: 'تعذر حذف السجل. حاول مجدداً.', ar: 'تعذر حذف السجل. حاول مجدداً.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Could not delete transaction: $error', ar: 'تعذر حذف السجل. حاول مجدداً.'))),
         );
       }
     }
@@ -490,7 +490,7 @@ class _RevisionTile extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ledgerText(context, en: 'تعذرت استعادة النسخة السابقة. حاول مجدداً.', ar: 'تعذرت استعادة النسخة السابقة. حاول مجدداً.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Could not restore revision: $error', ar: 'تعذرت استعادة النسخة السابقة. حاول مجدداً.'))),
         );
       }
     }
@@ -764,7 +764,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                                             .showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              ledgerText(context, en: 'تعذر حفظ السجل. تحقق من البيانات وحاول مجدداً.', ar: 'تعذر حفظ السجل. تحقق من البيانات وحاول مجدداً.'),
+                                              ledgerText(context, en: 'Could not save this entry: $error', ar: 'تعذر حفظ السجل. تحقق من البيانات وحاول مجدداً.'),
                                             ),
                                           ),
                                         );
@@ -997,7 +997,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                                   ScaffoldMessenger.of(sheetContext).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        ledgerText(context, en: 'تعذر إتمام التحويل. تحقق من البيانات وحاول مجدداً.', ar: 'تعذر إتمام التحويل. تحقق من البيانات وحاول مجدداً.'),
+                                        ledgerText(context, en: 'Could not complete transfer: $error', ar: 'تعذر إتمام التحويل. تحقق من البيانات وحاول مجدداً.'),
                                       ),
                                     ),
                                   );
