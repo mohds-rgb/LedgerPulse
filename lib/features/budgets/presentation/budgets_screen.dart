@@ -348,7 +348,7 @@ class _BudgetCard extends ConsumerWidget {
                 TextField(
                   controller: categoryController,
                   maxLength: 80,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: ledgerText(context, en: 'Expense category', ar: 'فئة المصروف'),
                     hintText: ledgerText(context, en: 'For example: Food', ar: 'مثال: الطعام'),
                   ),
