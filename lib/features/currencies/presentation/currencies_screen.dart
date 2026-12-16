@@ -261,7 +261,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
       }
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ledgerText(context, en: 'Could not save exchange rate: $error', ar: 'تعذر حفظ سعر الصرف. تحقق من القيم وحاول مجدداً.'))),
+        SnackBar(content: Text(ledgerText(context, en: 'The operation could not be completed. Please try again.', ar: 'تعذر حفظ سعر الصرف. تحقق من القيم وحاول مجدداً.'))),
       );
     }
   }
