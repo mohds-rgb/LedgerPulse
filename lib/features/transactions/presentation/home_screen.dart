@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -18,7 +19,7 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Overview'),
+        title: Text(ledgerText(context, en: 'Overview', ar: 'نظرة عامة')),
         actions: [
           IconButton(
             tooltip: 'Transfer between accounts',
@@ -83,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showEntrySheet(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('New entry'),
+        label: Text(ledgerText(context, en: 'New entry', ar: 'إضافة سجل جديد')),
       ),
     );
   }
