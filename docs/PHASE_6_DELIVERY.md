@@ -72,3 +72,12 @@ The widget tests are added but are not claimed as passing. Do not treat this bra
 ## Security statement
 
 This is a source-level implementation and documentation review only. No penetration test, emulator-based Firestore Rules test, concurrency test, or formal security audit was performed. No claim is made that the application is vulnerability-free or production-secure.
+
+
+### Part 6 — Accessibility and interaction review
+
+- Added localized accessibility labels and percentage values to monthly income/expense indicators, category-spending indicators, overall budget progress, and per-category budget progress. Percentage metadata uses `BigInt` integer arithmetic to avoid overflow and does not change ledger calculations.
+- Added a localized semantic formatter to the Survival Mode discretionary-spending slider so assistive technologies announce the purpose and selected percentage in the active language.
+- Changed analytics chart detail padding to directional start padding so the layout follows RTL/LTR direction.
+- Existing primary icon actions continue to provide localized tooltips; Flutter Material controls retain their standard interactive semantics and minimum control sizing.
+- Device-level screen-reader, contrast, large-text, keyboard/switch access, and touch-target checks have not been performed. In particular, the eight-destination bottom navigation still requires visual and touch-target inspection on narrow devices before release. No claim of full accessibility conformance is made.
