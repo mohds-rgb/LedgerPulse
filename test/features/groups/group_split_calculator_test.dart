@@ -71,7 +71,7 @@ void main() {
     expect(
       () => GroupSplitCalculator.validateExact(
         amountMinor: 10,
-        allocations: {'a' * 81: 10},
+        allocations: {List<String>.filled(81, 'a').join(): 10},
       ),
       throwsArgumentError,
     );
