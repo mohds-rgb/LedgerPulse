@@ -74,3 +74,16 @@ The work completed here improves error privacy and establishes a traceable secur
 - [ ] Flutter tests/analyze/build and Android device migration/restore verification remain deferred.
 
 The recommended direction is SQLite3MultipleCiphers through Drift's documented FFI setup, a random database key protected by platform secure storage, and password-protected AES-GCM envelopes for both local and cloud archive exports. This remains a design recommendation, not an implemented control. Existing plaintext databases and JSON backups remain unchanged and importable.
+
+
+## Part 2 implementation status
+
+- [x] Added authenticated password-encrypted envelopes for local LedgerBackup and cloud event archive exports.
+- [x] New local exports use `.lpbackup`; new cloud archives use `.lparchive`; both use AES-256-GCM with Argon2id-derived keys and authenticated metadata.
+- [x] Added explicit password confirmation on export, password entry on import, and minimum 12-character password validation. Passwords are never stored by the app.
+- [x] Preserved legacy plaintext JSON import with an explicit warning; the inner backup/archive formats and versions remain unchanged.
+- [x] Added encryption-envelope tests; they are authored but not executed.
+- [ ] Database-at-rest encryption and keychain/Keystore integration remain gated: there is no Android platform project/manifest in this branch to configure Auto Backup exclusions or validate the cipher build and migration. No database or key migration was activated.
+- [ ] Flutter analyze/tests/build and Android device migration/restore validation remain deferred.
+
+The export encryption controls are source-implemented, but the live SQLite database remains unencrypted. This part is therefore not a claim of complete at-rest protection or production readiness.
