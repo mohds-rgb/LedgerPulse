@@ -156,7 +156,7 @@ Future<void> _acceptInvitation(BuildContext context) async {
         invitationId: inviteController.text.trim(),
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(ledgerText(context, en: 'You joined the group.', ar: 'انضممت إلى المجموعة.'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ledgerText(context, en: 'You joined the group.', ar: 'انضممت إلى المجموعة.'))));
       }
     } catch (error) {
       _showError(context, error);
@@ -229,7 +229,7 @@ class GroupDetailScreen extends ConsumerWidget {
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: repository.watchMembers(groupId),
         builder: (context, memberSnapshot) {
-          if (memberSnapshot.hasError) return const Center(child: Text(ledgerText(context, en: 'Group members are unavailable.', ar: 'أعضاء المجموعة غير متاحين.')));
+          if (memberSnapshot.hasError) return Center(child: Text(ledgerText(context, en: 'Group members are unavailable.', ar: 'أعضاء المجموعة غير متاحين.')));
           if (!memberSnapshot.hasData) return const Center(child: CircularProgressIndicator());
           final members = memberSnapshot.data!.docs;
           final memberMap = <String, Map<String, dynamic>>{};
@@ -271,12 +271,12 @@ class GroupDetailScreen extends ConsumerWidget {
                           },
                           itemBuilder: (context) => [
                             if (manual)
-                              const PopupMenuItem(value: 'link', child: Text(ledgerText(context, en: 'Link to verified account', ar: 'ربط بحساب موثّق'))),
+                              PopupMenuItem(value: 'link', child: Text(ledgerText(context, en: 'Link to verified account', ar: 'ربط بحساب موثّق'))),
                             if (!manual && myRole == 'owner' && data['role'] != 'admin')
-                              const PopupMenuItem(value: 'promote', child: Text(ledgerText(context, en: 'Make admin', ar: 'تعيين مسؤول'))),
+                              PopupMenuItem(value: 'promote', child: Text(ledgerText(context, en: 'Make admin', ar: 'تعيين مسؤول'))),
                             if (!manual && myRole == 'owner' && data['role'] == 'admin')
-                              const PopupMenuItem(value: 'demote', child: Text(ledgerText(context, en: 'Make member', ar: 'تعيين عضواً'))),
-                            const PopupMenuItem(value: 'remove', child: Text(ledgerText(context, en: 'Remove from group', ar: 'إزالة من المجموعة'))),
+                              PopupMenuItem(value: 'demote', child: Text(ledgerText(context, en: 'Make member', ar: 'تعيين عضواً'))),
+                            PopupMenuItem(value: 'remove', child: Text(ledgerText(context, en: 'Remove from group', ar: 'إزالة من المجموعة'))),
                           ],
                         )
                       : null,
