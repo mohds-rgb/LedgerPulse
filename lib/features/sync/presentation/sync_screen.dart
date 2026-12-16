@@ -397,7 +397,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(ledgerText(context, en: '${_entityLabel(conflict.entityType)} changed on another device', ar: 'تم تغيير ${_entityLabel(context, conflict.entityType)} على جهاز آخر'),
+            Text(ledgerText(context, en: '${_entityLabel(context, conflict.entityType)} changed on another device', ar: 'تم تغيير ${_entityLabel(context, conflict.entityType)} على جهاز آخر'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
