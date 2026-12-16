@@ -120,9 +120,9 @@ class _Message extends StatelessWidget {
         children: [
           Icon(icon, size: 52),
           const SizedBox(height: 16),
-          Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+          Text(ledgerKnownText(context, title), style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text(message, textAlign: TextAlign.center),
+          Text(ledgerKnownText(context, message), textAlign: TextAlign.center),
         ],
       ),
     ),
