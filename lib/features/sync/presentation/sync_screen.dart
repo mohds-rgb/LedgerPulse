@@ -288,13 +288,19 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
               children: [
                 Text(ledgerKnownText(context, 'Cloud archive & recovery'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
-                Text(ledgerKnownText(context, 'Export a complete archive of immutable cloud events, or restore it to an empty cloud stream. ')
-                  'Restore never deletes or overwrites existing events. It can resume when existing events exactly match archive records and their causal parents are also present.',
-                ),
+                Text(ledgerText(
+                  context,
+                  en: 'Export a complete archive of immutable cloud events, or restore it to an empty cloud stream. Restore never deletes or overwrites existing events. It can resume when existing events exactly match archive records and their causal parents are also present.',
+                  ar: 'صدّر أرشيفاً كاملاً لأحداث السحابة غير القابلة للتعديل، أو استعده إلى سجل سحابي فارغ. لا تحذف الاستعادة الأحداث الموجودة أو تستبدلها. ويمكن استكمالها عندما تطابق الأحداث الموجودة سجلات الأرشيف تماماً وتكون جميع الأحداث الأصلية السببية موجودة.',
+                )),
                 const SizedBox(height: 8),
-                Text(ledgerKnownText(context, 'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. ')
-                  'Export and restore read/write Firestore documents and use your free quota.',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  ledgerText(
+                    context,
+                    en: 'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. Export and restore read/write Firestore documents and use your free quota.',
+                    ar: 'الأرشيف ملف JSON عادي ويحتوي على معلومات مالية حساسة. احتفظ به في مكان خاص ومحمي. تستخدم عمليتا التصدير والاستعادة عمليات قراءة وكتابة لمستندات Firestore وتستهلكان من حصتك المجانية.',
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -344,12 +350,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           label: Text(ledgerText(context, en: 'Sign out', ar: 'تسجيل الخروج')),
         ),
         const SizedBox(height: 12),
-        Text(ledgerKnownText(context, 'LedgerPulse uploads and downloads immutable event records. Incoming ')
-          'changes are applied only when the local record is unchanged since its '
-          'last acknowledged baseline. Concurrent edits are held for your review; '
-          'the app never silently overwrites one financial version with another. '
-          'SQLite remains the active local ledger.',
-        ),
+        Text(ledgerText(
+          context,
+          en: 'LedgerPulse uploads and downloads immutable event records. Incoming changes are applied only when the local record is unchanged since its last acknowledged baseline. Concurrent edits are held for your review; the app never silently overwrites one financial version with another. SQLite remains the active local ledger.',
+          ar: 'يرفع LedgerPulse سجلات الأحداث غير القابلة للتعديل وينزّلها. لا تُطبّق التغييرات الواردة إلا إذا لم يتغير السجل المحلي منذ آخر نسخة مؤكدة. تُحال التعديلات المتزامنة إلى مراجعتك؛ ولا يستبدل التطبيق نسخة مالية بأخرى بصمت. وتبقى SQLite السجل المحلي النشط.',
+        )),
         if (FirebaseRuntime.appCheckInitialized)
           _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
