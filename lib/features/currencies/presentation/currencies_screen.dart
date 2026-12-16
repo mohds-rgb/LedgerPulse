@@ -168,7 +168,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                     controller: numerator,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(labelText: ledgerText(context, en: 'Numerator', ar: 'البسط')),
-                    validator: _positiveIntegerValidator,
+                    validator: (value) => _positiveIntegerValidator(context, value),
                   )),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
@@ -178,7 +178,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                     controller: denominator,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(labelText: ledgerText(context, en: 'Denominator', ar: 'المقام')),
-                    validator: _positiveIntegerValidator,
+                    validator: (value) => _positiveIntegerValidator(context, value),
                   )),
                 ]),
                 const SizedBox(height: 8),
@@ -262,7 +262,9 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
   source.dispose();
 }
 
-String? _positiveIntegerValidator(String? value) {
+String? _positiveIntegerValidator(BuildContext context, String? value) {
   final parsed = int.tryParse(value ?? '');
-  return parsed == null || parsed <= 0 ? ledgerText(context, en: 'Enter a positive integer.', ar: 'أدخل عدداً صحيحاً موجباً.') : null;
+  return parsed == null || parsed <= 0
+      ? ledgerText(context, en: 'Enter a positive integer.', ar: 'أدخل عدداً صحيحاً موجباً.')
+      : null;
 }
