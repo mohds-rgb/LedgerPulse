@@ -37,3 +37,7 @@ ios/Runner/GoogleService-Info.plist
 *.sqlite3
 *.backup
 *.bak
+
+# Encrypted financial exports are still sensitive user data.
+*.lpbackup
+*.lparchive
