@@ -151,7 +151,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           stream: database.watchPendingSyncCount(),
           builder: (context, pending) => ListTile(
             leading: const Icon(Icons.pending_actions),
-            title: const Text('Queued local changes'),
+            title: Text(ledgerText(context, en: 'Queued local changes', ar: 'التغييرات المحلية في قائمة الانتظار')),
             trailing: Text('${pending.data ?? 0}'),
           ),
         ),
@@ -216,7 +216,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (!_registerMode)
           TextButton(
             onPressed: _working ? null : _sendPasswordReset,
-            child: const Text('Forgot password?'),
+            child: Text(ledgerText(context, en: 'Forgot password?', ar: 'هل نسيت كلمة المرور؟')),
           ),
         if (_error != null) _StatusText(_error!, isError: true),
         if (_message != null) _StatusText(_message!),
@@ -259,11 +259,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           ),
           OutlinedButton(
             onPressed: _working ? null : _sendVerificationEmail,
-            child: const Text('Resend verification email'),
+            child: Text(ledgerText(context, en: 'Resend verification email', ar: 'إعادة إرسال رسالة التحقق')),
           ),
           TextButton(
             onPressed: _working ? null : _refreshEmailVerification,
-            child: const Text('I verified my email'),
+            child: Text(ledgerText(context, en: 'I verified my email', ar: 'لقد تحققت من بريدي الإلكتروني')),
           ),
         ],
         const SizedBox(height: 12),
@@ -272,7 +272,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           builder: (context, snapshot) => Card(
             child: ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
-              title: const Text('Pending cloud events'),
+              title: Text(ledgerText(context, en: 'Pending cloud events', ar: 'أحداث سحابية معلقة')),
               subtitle: Text('${snapshot.data ?? 0} waiting to upload'),
             ),
           ),
@@ -329,7 +329,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
               return const Card(
                 child: ListTile(
                   leading: Icon(Icons.verified_outlined),
-                  title: Text('No unresolved sync conflicts'),
+                  title: Text(ledgerText(context, en: 'No unresolved sync conflicts', ar: 'لا توجد تعارضات مزامنة غير محسومة')),
                   subtitle: Text('Changes are applied only when the local record has not changed since its last acknowledged version.'),
                 ),
               );
@@ -358,7 +358,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           'SQLite remains the active local ledger.',
         ),
         if (FirebaseRuntime.appCheckInitialized)
-          const _StatusText('App Check initialized.')
+          const _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
           const _StatusText(
             'App Check initialization needs attention before enforcement.',
@@ -414,11 +414,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
               children: [
                 OutlinedButton(
                   onPressed: _working ? null : () => _resolveConflict(conflict, false),
-                  child: const Text('Keep this device'),
+                  child: Text(ledgerText(context, en: 'Keep this device', ar: 'الاحتفاظ بهذا الجهاز')),
                 ),
                 FilledButton.tonal(
                   onPressed: _working ? null : () => _confirmCloudResolution(conflict),
-                  child: const Text('Use cloud version'),
+                  child: Text(ledgerText(context, en: 'Use cloud version', ar: 'استخدام النسخة السحابية')),
                 ),
               ],
             ),
@@ -432,18 +432,18 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Replace the local version?'),
+        title: Text(ledgerText(context, en: 'Replace the local version?', ar: 'هل تريد استبدال النسخة المحلية؟')),
         content: const Text(
           'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Use cloud version'),
+            child: Text(ledgerText(context, en: 'Use cloud version', ar: 'استخدام النسخة السحابية')),
           ),
         ],
       ),
@@ -798,18 +798,18 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Restore cloud event archive?'),
+          title: Text(ledgerText(context, en: 'Restore cloud event archive?', ar: 'هل تريد استعادة أرشيف الأحداث السحابي؟')),
           content: Text(
             'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. Your project's remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Continue restore'),
+              child: Text(ledgerText(context, en: 'Continue restore', ar: 'متابعة الاستعادة')),
             ),
           ],
         ),
