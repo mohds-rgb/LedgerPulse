@@ -65,7 +65,7 @@ void main() {
     final changedCipherText = Map<String, dynamic>.from(decoded);
     final cipherText = changedCipherText['cipherText'] as String;
     changedCipherText['cipherText'] =
-        '${cipherText.substring(0, cipherText.length - 1)}${cipherText.endsWith('A') ? 'B' : 'A'}';
+        '${cipherText.startsWith('A') ? 'B' : 'A'}${cipherText.substring(1)}';
     await expectLater(
       EncryptedBackupEnvelope.decrypt(
         encryptedBytes: utf8.encode(jsonEncode(changedCipherText)),
