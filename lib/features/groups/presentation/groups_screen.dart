@@ -742,13 +742,10 @@ Future<void> _decide(BuildContext context, GroupRepository repository, String gr
 
 void _showError(BuildContext context, Object error) {
   if (!context.mounted) return;
-  final String message;
-  if (error is ArgumentError) {
-    message = error.message?.toString() ?? 'Check the entered values.';
-  } else if (error is StateError || error is FormatException) {
-    message = error.toString().replaceFirst('Bad state: ', '').replaceFirst('FormatException: ', '');
-  } else {
-    message = 'The request could not be completed. Check your connection and permissions, then try again.';
-  }
+  final message = ledgerText(
+    context,
+    en: 'The request could not be completed. Check your connection and permissions, then try again.',
+    ar: 'تعذر إكمال الطلب. تحقق من الاتصال والصلاحيات ثم حاول مجدداً.',
+  );
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
