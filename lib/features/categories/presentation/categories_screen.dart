@@ -231,7 +231,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
           );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(ledgerText(context, en: 'Category created.', ar: 'تم إنشاء الفئة.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Category created.', ar: 'تم إنشاء الفئة.'))),
         );
       }
     } catch (error) {
@@ -275,7 +275,7 @@ Future<void> _archiveCategory(
     await ref.read(databaseProvider).archiveCategory(category.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(ledgerText(context, en: 'Category archived.', ar: 'تمت أرشفة الفئة.'))),
+        SnackBar(content: Text(ledgerText(context, en: 'Category archived.', ar: 'تمت أرشفة الفئة.'))),
       );
     }
   } catch (error) {
