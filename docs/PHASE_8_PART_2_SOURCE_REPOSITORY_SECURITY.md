@@ -2,39 +2,50 @@
 
 ## Scope
 
-This part records the repository-level checks that can be performed through the connected GitHub repository interface. It does not claim a complete local Git-history secret scan, a malware scan, or a dependency vulnerability audit.
+This part records repository-level checks available through the connected GitHub interface. It does not claim a complete local Git-history secret scan, malware scan, or full dependency advisory audit.
 
 ## Verified evidence
 
-- Branch reviewed: `phase-8-advanced-verification`.
-- Reviewed branch head: `c66f3e0d3aa8f0ce4e97bffc08001b83891c119e`.
-- GitHub Actions run #14 completed successfully: dependency resolution, Drift code generation, `flutter analyze --no-fatal-infos`, and `flutter test --reporter expanded`.
-- Recursive tree at the reviewed branch head contained 163 entries.
+- Branch: `phase-8-advanced-verification`.
+- GitHub Actions run #14 completed successfully on Flutter 3.35.7 / Dart 3.9.2: dependency resolution, Drift code generation, `flutter analyze --no-fatal-infos`, and `flutter test --reporter expanded`.
+- `pubspec.lock` is now present and tracked on this branch. Its contents were retrieved from GitHub and verified as a generated Pub lockfile containing 115 resolved packages: 110 hosted packages and 5 SDK packages. No Git or Path dependency sources were found. Hosted package entries include SHA-256 content hashes.
+- The lockfile's SDK constraints (`dart: ">=3.9.0 <4.0.0"`, `flutter: ">=3.35.6"`) are compatible with the patched stable SDK selected below.
 - `.gitignore` is tracked and excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted financial export extensions (`*.lpbackup`, `*.lparchive`).
-- No tracked path matching the reviewed sensitive filename patterns was found in the current tree.
-- No `pubspec.lock` is tracked at this branch head. Dependency resolution passed in CI, but this is not a reproducible, committed dependency lock.
-- No `android/` platform directory is tracked at this branch head; Android build/install verification is therefore not yet available from this repository state.
+- No tracked path matching the reviewed sensitive filename patterns was found in the current tree. This is not a content scan or historical scan.
+- No `android/` platform directory is tracked in the reviewed repository state; Android build/install verification remains unavailable until platform scaffolding is deliberately added and reviewed.
 - The Phase 8 branch reports `protected: false` through the branch metadata endpoint.
-- The latest branch commit reports GitHub signature verification as `verified: false`, reason `unsigned`.
+- The latest branch commit inspected before this update reported GitHub signature verification as `verified: false`, reason `unsigned`.
 - Repository metadata confirms a private repository with `main` as the default branch.
+
+## SDK security advisory and approved remediation
+
+GitHub Security Advisory `GHSA-frr6-h895-5pxp` identifies a high-severity TLS certificate validation issue affecting Dart/Flutter applications using `dart:io` on Android, Windows, and certain Linux environments. Stable Flutter versions before 3.47.8 and Dart versions before 3.13.7 are affected. The upstream advisory and Flutter changelog identify Flutter 3.47.8 / Dart 3.13.7 as the first patched stable baseline.
+
+The project owner approved upgrading the verification workflow. The workflow now pins Flutter **3.50.3 stable**, which includes Dart **3.14.3** according to the current stable release listing, and is newer than the patched baseline. The SDK upgrade is limited to this Phase 8 CI workflow; the app has not yet been rebuilt or redistributed with the patched SDK. Existing installed binaries are not remediated by changing CI alone.
+
+Sources:
+- Dart SDK advisory: https://github.com/dart-lang/sdk/security/advisories/GHSA-frr6-h895-5pxp
+- Flutter changelog: https://flutter.googlesource.com/mirrors/flutter/+/2fd8904afdf5438d7aee6065d550cec670ab0423/CHANGELOG.md
+- Flutter stable release listing: https://flutterreleases.com/links
 
 ## Access and verification limitations
 
-- The connected GitHub integration was denied access to `main` branch protection (HTTP 403). The state of main protection, required reviews, required checks, and force-push restrictions is therefore **unverified**, not assumed disabled.
+- The connected GitHub integration was denied access to `main` branch protection (HTTP 403). The state of main protection, required reviews, required checks, and force-push restrictions is **unverified**, not assumed disabled.
 - The repository rulesets endpoint was unavailable on the current GitHub plan/permissions. No ruleset state is inferred.
 - Secret Scanning and Dependabot alert endpoints are not exposed through the current connection. Their enablement and alert state remain unverified.
-- The connected interface does not provide a safe, complete scan of every reachable historical Git blob. The current-tree filename review and previous targeted code searches are not substitutes for a full-history secret scan.
-- The full history scan must be performed against a local full clone using an approved secret scanner with redacted output. If any credential is found, revoke/rotate it before considering history cleanup.
-- Dependency advisories must be reviewed against the exact resolved graph. Because the generated local `pubspec.lock` is not present in this branch, a complete lockfile-based audit is still pending.
+- The connected interface does not provide a safe, complete scan of every reachable historical Git blob. Current-tree filename review is not a substitute for a full-history secret scan.
+- A lockfile is now available, but a complete vulnerability audit of every resolved package and transitive dependency remains pending.
+- The updated Flutter 3.50.3 workflow has not yet completed CI. Compatibility is not claimed until dependency resolution, code generation, analysis, and tests pass on that SDK.
 
-## Required owner-side gates
+## Required gates
 
-1. Preserve the generated `pubspec.lock` from the approved Flutter 3.35.7 / Dart 3.9.2 environment and commit it to this verification branch after reviewing the diff. Do not fabricate or hand-author it.
-2. Run a full reachable-history secret scan on a local full clone. Keep output redacted; never paste secret values into issues, chat, or CI logs.
+1. Verify the updated Flutter 3.50.3 / Dart 3.14.3 CI run and resolve any compatibility issues without weakening financial correctness or security checks.
+2. Run a full reachable-history secret scan on a local full clone using an approved scanner. Keep output redacted; never paste secret values into issues, chat, or CI logs. Revoke/rotate any discovered credential before considering history cleanup.
 3. Review GitHub Settings for `main` protection, required pull requests/status checks, force-push and deletion restrictions, signed-commit expectations, Secret Scanning, and Dependabot availability on the current free plan.
-4. Keep this branch separate. Do not merge into `main` without explicit project-owner approval.
-5. Do not enable paid plans, billing, paid CI, or paid security services.
+4. Complete a lockfile-based dependency advisory review and document any accepted residual risk.
+5. Keep this branch separate. Do not merge into `main` without explicit project-owner approval.
+6. Do not enable paid plans, billing, paid CI, or paid security services.
 
 ## Part 2 disposition
 
-**Partially completed.** Current-tree hygiene and available branch metadata were reviewed. The full-history secret scan, lockfile-based dependency audit, and owner-only GitHub settings checks remain open. No repository security settings were changed.
+**Partially completed.** Current-tree hygiene, branch metadata, and lockfile presence/content were reviewed. The CI SDK upgrade has been committed but not yet verified by a completed run. Full-history secret scanning, GitHub owner-only settings checks, and the package advisory audit remain open.
