@@ -100,3 +100,18 @@ The export encryption controls are source-implemented, but the live SQLite datab
 - [ ] Firebase email-enumeration protection, server-enforced password policy, MFA, project access review, and App Check registration/enforcement require owner-controlled Console verification; no Console settings were changed.
 
 The client-side changes reduce information disclosed by UI error messages. They do not prove server-side email-enumeration protection is enabled, do not implement MFA or trusted rate limiting, and do not prove App Check enforcement is active.
+
+
+## Part 4 — Repository and software supply-chain review
+
+- [x] Reviewed current and initial tracked trees for sensitive-looking filenames and configuration artifacts.
+- [x] Added `*.lpbackup` and `*.lparchive` to `.gitignore` because encrypted exports remain sensitive financial data.
+- [x] Reviewed `pubspec.yaml`; no `pubspec.lock` is tracked. Lockfile generation and dependency audit are deferred until the Flutter/Dart verification environment is available.
+- [x] Reviewed Firebase options placeholder, Firebase setup scripts, and ignore coverage for service-account/signing/private-key artifacts.
+- [x] Inspected the visible Phase 7 history: 359 commits were reported unsigned by GitHub.
+- [x] Recorded that no CI workflow files were present in the inspected branch tree.
+- [x] Documented limitations: full historical secret scanning was not performed; GitHub Secret Scanning/Dependabot alert state and branch protection could not be verified through the available integration.
+- [ ] Local full-history secret scan, credential rotation assessment, lockfile generation, and dependency vulnerability audit remain deferred to the advanced verification checkpoint.
+- [ ] Signed commits, branch protection, Dependabot, and CI settings require owner review; no GitHub account or repository security settings were changed.
+
+See `docs/PHASE_7_REPOSITORY_SUPPLY_CHAIN_REVIEW.md` for evidence, recommendations, and limitations.
