@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/money/money_format.dart';
@@ -38,7 +39,7 @@ class GroupsScreen extends ConsumerWidget {
     }
     final repository = GroupRepository();
     return Scaffold(
-      appBar: AppBar(title: const Text('Shared groups'), actions: [IconButton(tooltip: 'Accept invitation', icon: const Icon(Icons.mark_email_unread_outlined), onPressed: () => _acceptInvitation(context))]),
+      appBar: AppBar(title: Text(ledgerText(context, en: 'Shared groups', ar: 'المجموعات المشتركة')), actions: [IconButton(tooltip: 'Accept invitation', icon: const Icon(Icons.mark_email_unread_outlined), onPressed: () => _acceptInvitation(context))]),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: repository.watchMyGroups(),
         builder: (context, snapshot) {
@@ -91,7 +92,7 @@ class GroupsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createGroup(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Create group'),
+        label: Text(ledgerText(context, en: 'Create group', ar: 'إنشاء مجموعة')),
       ),
     );
   }
@@ -100,7 +101,7 @@ class GroupsScreen extends ConsumerWidget {
 class _GroupsAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _GroupsAppBar();
   @override
-  Widget build(BuildContext context) => AppBar(title: const Text('Shared groups'));
+  Widget build(BuildContext context) => AppBar(title: Text(ledgerText(context, en: 'Shared groups', ar: 'المجموعات المشتركة')));
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
@@ -288,12 +289,12 @@ class GroupDetailScreen extends ConsumerWidget {
                     OutlinedButton.icon(
                       onPressed: () => _addManual(context, repository, groupId),
                       icon: const Icon(Icons.person_add_alt_1),
-                      label: const Text('Add manual member'),
+                      label: Text(ledgerText(context, en: 'Add manual member', ar: 'إضافة عضو يدوي')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _invite(context, repository, groupId),
                       icon: const Icon(Icons.mail_outline),
-                      label: const Text('Invite account'),
+                      label: Text(ledgerText(context, en: 'Invite account', ar: 'دعوة حساب')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _cleanupInvites(context, repository, groupId),
@@ -480,7 +481,7 @@ Future<void> _addManual(BuildContext context, GroupRepository repository, String
   final value = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Add manual member'),
+      title: Text(ledgerText(context, en: 'Add manual member', ar: 'إضافة عضو يدوي')),
       content: TextField(controller: controller, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Display name')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
