@@ -49,7 +49,7 @@ class CurrenciesScreen extends ConsumerWidget {
                     '${currency.name} · Symbol: ${currency.symbol} · '
                     '${currency.minorUnitScale} decimal places',
                   ),
-                  trailing: Text(currency.isActive ? 'Active' : 'Inactive'),
+                  trailing: Text(ledgerKnownText(context, currency.isActive ? 'Active' : 'Inactive')),
                 ),
               )),
               const SizedBox(height: 20),
