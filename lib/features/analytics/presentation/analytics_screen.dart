@@ -50,8 +50,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           final code = data.insights.any((x) => x.currencyCode == _selectedCurrency)
               ? _selectedCurrency! : data.insights.first.currencyCode;
           final insight = data.insights.firstWhere((x) => x.currencyCode == code);
-          final currency = data.currencies.where((x) => x.code == code).firstOrNull;
-          final scale = currency?.minorUnitScale ?? 2;
+          final matchingCurrencies = data.currencies.where((x) => x.code == code).toList();
+          final scale = matchingCurrencies.isEmpty ? 2 : matchingCurrencies.first.minorUnitScale;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
