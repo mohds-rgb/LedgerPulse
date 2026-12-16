@@ -379,7 +379,7 @@ class _TransactionCard extends ConsumerWidget {
               }
               final revisions = snapshot.data!;
               if (revisions.isEmpty) {
-                return const Center(
+                return Center(
                   child: Text(ledgerText(context, en: 'No previous revisions have been recorded.', ar: 'لا توجد تعديلات سابقة مسجلة.')),
                 );
               }
@@ -512,8 +512,8 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
         stream: database.watchAccounts(),
         builder: (context, accountSnapshot) {
           if (accountSnapshot.hasError) {
-            return const Padding(
-              padding: EdgeInsets.all(24),
+            return Padding(
+              padding: const EdgeInsets.all(24),
               child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')),
             );
           }
@@ -799,8 +799,8 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
       stream: database.watchAccounts(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Padding(
-            padding: EdgeInsets.all(24),
+          return Padding(
+            padding: const EdgeInsets.all(24),
             child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')),
           );
         }
@@ -812,8 +812,8 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
         }
         final accounts = snapshot.data!;
         if (accounts.length < 2) {
-          return const Padding(
-            padding: EdgeInsets.all(24),
+          return Padding(
+            padding: const EdgeInsets.all(24),
             child: Text(
               ledgerText(context, en: 'Create at least two active accounts to make a transfer.', ar: 'أنشئ حسابين نشطين على الأقل لإجراء تحويل.'),
               textAlign: TextAlign.center,
@@ -926,8 +926,8 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                         },
                       ),
                       if (matchingRates.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
                           child: Text(ledgerText(context, en: 'No manual rate exists for this direction. Add one in Currencies & Exchange Rates first.', ar: 'لا يوجد سعر صرف يدوي لهذا الاتجاه. أضف سعراً أولاً من شاشة العملات وأسعار الصرف.')),
                         ),
                     ],
