@@ -325,16 +325,16 @@ class GroupDetailScreen extends ConsumerWidget {
                               Text(data['description'] as String? ?? 'Request', style: const TextStyle(fontWeight: FontWeight.w600)),
                               Text((data['type'] == 'settlement' ? 'Settlement · ' : 'Expense · ') + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
                               if (data['type'] == 'expense')
-                                Text('Paid by: ' + (memberMap[data['paidByMemberId']]?['displayName'] as String? ?? 'Unknown member')),
+                                Text(ledgerKnownText(context, 'Paid by: ') + (memberMap[data['paidByMemberId']]?['displayName'] as String? ?? 'Unknown member')),
                               if (data['type'] == 'expense' && data['splitAmounts'] is Map)
-                                Text('Shares: ' + (data['splitAmounts'] as Map).entries.map((item) {
+                                Text(ledgerKnownText(context, 'Shares: ') + (data['splitAmounts'] as Map).entries.map((item) {
                                   final memberId = item.key.toString();
                                   final memberName = memberMap[memberId]?['displayName'] as String? ?? 'Unknown member';
                                   final share = item.value is int ? item.value as int : 0;
                                   return memberName + ': ' + formatMinorAmount(share, currencyCode: currencyCode, decimalDigits: minorUnitScale);
                                 }).join(' · ')),
                               if (data['type'] == 'settlement')
-                                Text('From ' + (memberMap[data['fromMemberId']]?['displayName'] as String? ?? 'Unknown') + ' to ' + (memberMap[data['toMemberId']]?['displayName'] as String? ?? 'Unknown')),
+                                Text(ledgerKnownText(context, 'From ') + (memberMap[data['fromMemberId']]?['displayName'] as String? ?? 'Unknown') + ' to ' + (memberMap[data['toMemberId']]?['displayName'] as String? ?? 'Unknown')),
                               if (isManager)
                                 Row(
                                   children: [
@@ -424,7 +424,7 @@ class GroupDetailScreen extends ConsumerWidget {
                 label: Text(ledgerText(context, en: 'Submit settlement for approval', ar: 'إرسال تسوية للموافقة')),
               ),
               const SizedBox(height: 12),
-              const Text('Submitted requests do not change balances. Only an owner or admin can approve them. Approved records are immutable; corrections must be recorded as new entries.', style: TextStyle(fontSize: 12)),
+              Text(ledgerKnownText(context, 'Submitted requests do not change balances. Only an owner or admin can approve them. Approved records are immutable; corrections must be recorded as new entries.'), style: TextStyle(fontSize: 12)),
             ],
           );
         },
@@ -442,7 +442,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(value, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(ledgerKnownText(context, value), style: Theme.of(context).textTheme.titleMedium),
   );
 }
 
@@ -500,7 +500,7 @@ Future<void> _cleanupInvites(BuildContext context, GroupRepository repository, S
     final count = await repository.cleanupExpiredInvitations(groupId);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Removed ' + count.toString() + ' expired invitations.')),
+        SnackBar(content: Text(ledgerKnownText(context, 'Removed ') + count.toString() + ' expired invitations.')),
       );
     }
   } catch (error) {
@@ -527,7 +527,7 @@ Future<void> _invite(
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Create invitation')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: Text(ledgerKnownText(context, 'Create invitation'))),
       ],
     ),
   );
@@ -542,14 +542,14 @@ Future<void> _invite(
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Invitation created'),
+            title: Text(ledgerKnownText(context, 'Invitation created')),
             content: SelectableText(
               (targetManualMemberId == null ? 'Invite the account to join' : 'Link the existing manual participant to the account') +
               '. Share privately:\nGroup ID: ' + groupId +
               '\nInvitation ID: ' + inviteId +
               '\nThe invitation is restricted to the specified verified email and expires in 7 days.',
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerKnownText(context, 'Close')))],
           ),
         );
       }
@@ -574,7 +574,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('Submit expense'),
+        title: Text(ledgerKnownText(context, 'Submit expense')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -596,14 +596,14 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                 value: equalSplit,
                 decoration: const InputDecoration(labelText: 'Split method'),
                 items: const [
-                  DropdownMenuItem(value: true, child: Text('Split equally')),
-                  DropdownMenuItem(value: false, child: Text('Enter exact shares')),
+                  DropdownMenuItem(value: true, child: Text(ledgerKnownText(context, 'Split equally'))),
+                  DropdownMenuItem(value: false, child: Text(ledgerKnownText(context, 'Enter exact shares'))),
                 ],
                 onChanged: (value) => setState(() => equalSplit = value ?? true),
               ),
               if (!equalSplit) ...[
                 const SizedBox(height: 8),
-                const Text('Enter each member share. The total must equal the expense exactly.'),
+                Text(ledgerKnownText(context, 'Enter each member share. The total must equal the expense exactly.')),
                 ...members.map((member) => TextField(
                   controller: splitControllers[_ledgerMemberId(member)],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -614,16 +614,16 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
               ] else
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Text('The amount is split across all active members. Any remainder is allocated deterministically in member-ID order.'),
+                  child: Text(ledgerKnownText(context, 'The amount is split across all active members. Any remainder is allocated deterministically in member-ID order.')),
                 ),
               const SizedBox(height: 8),
-              const Text('A manager must approve the request before it affects balances.'),
+              Text(ledgerKnownText(context, 'A manager must approve the request before it affects balances.')),
             ],
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(ledgerKnownText(context, 'Submit'))),
         ],
       ),
     ),
@@ -677,7 +677,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('Submit settlement'),
+        title: Text(ledgerKnownText(context, 'Submit settlement')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -713,7 +713,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(ledgerKnownText(context, 'Submit'))),
         ],
       ),
     ),
