@@ -10,7 +10,6 @@ import '../../../core/providers/database_provider.dart';
 int _budgetPercent(int value, int limit) {
   if (value <= 0 || limit <= 0) return 0;
   return (BigInt.from(value) * BigInt.from(100) ~/ BigInt.from(limit))
-      .clamp(0, 100)
       .toInt();
 }
 
