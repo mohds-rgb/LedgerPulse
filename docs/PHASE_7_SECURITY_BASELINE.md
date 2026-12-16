@@ -129,3 +129,18 @@ See `docs/PHASE_7_REPOSITORY_SUPPLY_CHAIN_REVIEW.md` for evidence, recommendatio
 - [ ] Independent penetration test — not performed.
 
 The new regression tests are source artifacts only until executed in the approved Flutter environment. Emulator scenarios are a documented test matrix, not passing test results. The client-trusted group accounting limitation remains critical for real-value group finance: the current Rules do not independently recompute all split totals and balance deltas. No production-security or vulnerability-free claim is made.
+
+
+## Part 6 — Session and local-account lifecycle review
+
+- [x] Reviewed Firebase auth state/ID-token transitions, sign-out, sync UID checks, and the local ledger's single-UID binding.
+- [x] Clear the password form controller after every authentication attempt and on Firebase identity changes.
+- [x] Add explicit sign-out confirmation explaining that sign-out disconnects cloud sync but does not delete, encrypt, or lock local financial data.
+- [x] Document the single-device/local-first privacy boundary and the need for a future local app-lock or separate local profiles for shared devices.
+- [ ] Local app-lock, per-user local profiles, SQLite encryption/key storage, and Android backup exclusions remain unimplemented and require separate design/platform verification.
+- [ ] Flutter/device lifecycle tests and Firebase token revocation/cross-account integration tests remain deferred.
+- [ ] Firebase Console session/password/MFA/App Check settings remain owner-side verification gates.
+
+See `docs/PHASE_7_SESSION_LIFECYCLE_REVIEW.md` for findings, source changes, and release gates.
+
+The local ledger remains accessible independently of Firebase sign-in. The existing local sync UID binding prevents another Firebase account from claiming the same cloud sync ledger, but it is not a local access-control boundary. Do not describe sign-out as local erasure or local locking.
