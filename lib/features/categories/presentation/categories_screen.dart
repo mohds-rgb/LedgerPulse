@@ -17,7 +17,7 @@ class CategoriesScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         children: [
           Text(
-            'Expense categories',
+            ledgerText(context, en: 'Expense categories', ar: 'فئات المصروفات'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -33,7 +33,7 @@ class CategoriesScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Income categories',
+            ledgerText(context, en: 'Income categories', ar: 'فئات الدخل'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -48,10 +48,7 @@ class CategoriesScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Built-in categories are available when recording entries. '
-            'Custom categories created here are saved locally on this device.',
-          ),
+          Text(ledgerText(context, en: 'Built-in categories are available when recording entries. Custom categories created here are saved locally on this device.', ar: 'تتوفر الفئات المدمجة عند تسجيل القيود. تُحفظ الفئات المخصصة التي تنشئها هنا محلياً على هذا الجهاز.')),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -148,16 +145,16 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
                 controller: nameController,
                 maxLength: 80,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Category name'),
+                decoration: InputDecoration(labelText: ledgerText(context, en: 'Category name', ar: 'اسم الفئة')),
                 validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Category name is required.'
+                    ? ledgerText(context, en: 'Category name is required.', ar: 'اسم الفئة مطلوب.')
                     : null,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: kind,
-                decoration: const InputDecoration(labelText: 'Category type'),
-                items: const [
+                decoration: InputDecoration(labelText: ledgerText(context, en: 'Category type', ar: 'نوع الفئة')),
+                items: [
                   DropdownMenuItem(
                     value: 'expense',
                     child: Text(ledgerText(context, en: 'Expense', ar: 'مصروف')),
@@ -182,8 +179,8 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
                 DropdownButtonFormField<String>(
                   value: necessityType,
                   decoration:
-                      const InputDecoration(labelText: 'Spending classification'),
-                  items: const [
+                      InputDecoration(labelText: ledgerText(context, en: 'Spending classification', ar: 'تصنيف الإنفاق')),
+                  items: [
                     DropdownMenuItem(
                       value: 'essential',
                       child: Text(ledgerText(context, en: 'Essential', ar: 'أساسي')),
