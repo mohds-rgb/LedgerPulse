@@ -90,7 +90,7 @@ void main() {
         account(id: 'eur', currency: 'EUR', opening: 20000),
       ],
       transactions: [
-        entry(id: 'usd-expense', currency: 'USD', amount: 1000),
+        entry(id: 'usd-expense', currency: 'USD', amount: 1000, accountId: 'usd'),
         entry(id: 'eur-expense', currency: 'EUR', amount: 2000, accountId: 'eur'),
       ],
     );
