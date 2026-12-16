@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -13,12 +14,12 @@ class RecoveryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final database = ref.watch(databaseProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Deleted records')),
+      appBar: AppBar(title: Text(ledgerText(context, en: 'Deleted records', ar: 'السجلات المحذوفة'))),
       body: StreamBuilder<List<LedgerTransaction>>(
         stream: database.watchDeletedTransactions(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Could not load deleted records.'));
+            return Center(child: Text(ledgerText(context, en: 'Could not load deleted records.', ar: 'تعذر تحميل السجلات المحذوفة.')));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -104,7 +105,7 @@ class _DeletedRecordCard extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => _restore(context, ref),
-              child: const Text('Restore'),
+              child: Text(ledgerText(context, en: 'Restore', ar: 'استعادة')),
             ),
           ],
         ),
@@ -116,7 +117,7 @@ class _DeletedRecordCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Restore record?'),
+        title: Text(ledgerText(context, en: 'Restore record?', ar: 'هل تريد استعادة السجل؟')),
         content: Text(
           item.transferId == null
               ? 'This transaction will return to the active ledger.'
@@ -125,11 +126,11 @@ class _DeletedRecordCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Restore'),
+            child: Text(ledgerText(context, en: 'Restore', ar: 'استعادة')),
           ),
         ],
       ),
@@ -139,7 +140,7 @@ class _DeletedRecordCard extends ConsumerWidget {
       await ref.read(databaseProvider).restoreDeletedTransaction(item.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Record restored.')),
+          SnackBar(content: Text(ledgerText(context, en: 'Record restored.', ar: 'تمت استعادة السجل.'))),
         );
       }
     } catch (error) {
