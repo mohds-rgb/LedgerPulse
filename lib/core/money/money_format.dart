@@ -16,7 +16,11 @@ String formatMinorAmount(
   final whole = absolute ~/ factor;
   final fraction = decimalDigits == 0
       ? ''
-      : '.${(absolute % factor).toString().padLeft(decimalDigits, '0')}';
-  final number = '${NumberFormat('#,##0').format(whole)}$fraction';
+      : NumberFormat('0').format(absolute % factor).padLeft(decimalDigits, '0');
+  final decimalSeparator = decimalDigits == 0
+      ? ''
+      : NumberFormat.decimalPattern().symbols.DECIMAL_SEP;
+  final number = '${NumberFormat('#,##0').format(whole)}'
+      '${decimalDigits == 0 ? '' : decimalSeparator}$fraction';
   return '${negative ? '−' : ''}$number $currencyCode';
 }
