@@ -121,18 +121,16 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       children: [
         const Icon(Icons.cloud_off_outlined, size: 52),
         const SizedBox(height: 16),
-        Text('Local-only mode', style: Theme.of(context).textTheme.headlineSmall),
+        Text(ledgerKnownText(context, 'Local-only mode'), style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text(
-          'Your financial records are stored on this device. Firebase is not '
+        Text(ledgerKnownText(context, 'Your financial records are stored on this device. Firebase is not ')
           'initialized, so no data is sent to the cloud.',
         ),
         const SizedBox(height: 16),
         const Card(
           child: Padding(
             padding: EdgeInsets.all(16),
-            child: Text(
-              'To enable account and cloud upload: configure the Android app '
+            child: Text(ledgerKnownText(context, 'To enable account and cloud upload: configure the Android app ')
               'in your Firebase project, enable Email/Password sign-in, create '
               'a Firestore database, run flutterfire configure, then rebuild '
               'with LEDGERPULSE_FIREBASE_ENABLED=true.',
@@ -141,8 +139,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         ),
         if (FirebaseRuntime.initializationError != null) ...[
           const SizedBox(height: 8),
-          Text(
-            'Firebase setup needs attention. The local ledger is still available.',
+          Text(ledgerKnownText(context, 'Firebase setup needs attention. The local ledger is still available.'),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
@@ -152,7 +149,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           builder: (context, pending) => ListTile(
             leading: const Icon(Icons.pending_actions),
             title: Text(ledgerText(context, en: 'Queued local changes', ar: 'التغييرات المحلية في قائمة الانتظار')),
-            trailing: Text('${pending.data ?? 0}'),
+            trailing: Text(ledgerKnownText(context, '${pending.data ?? 0}')),
           ),
         ),
       ],
@@ -170,8 +167,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Use email and password. Phone-number sign-in is not included because SMS can incur charges.',
+        Text(ledgerKnownText(context, 'Use email and password. Phone-number sign-in is not included because SMS can incur charges.'),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -222,8 +218,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (_message != null) _StatusText(_message!),
         if (FirebaseRuntime.appCheckError != null) ...[
           const SizedBox(height: 16),
-          const _StatusText(
-            'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.',
+          const _StatusText(ledgerKnownText(context, 'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.'),
             isError: true,
           ),
         ],
@@ -238,7 +233,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       children: [
         const Icon(Icons.cloud_done_outlined, size: 48),
         const SizedBox(height: 12),
-        Text('Account connected', style: Theme.of(context).textTheme.headlineSmall),
+        Text(ledgerKnownText(context, 'Account connected'), style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -253,8 +248,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           ),
         ),
         if (!user.emailVerified) ...[
-          const _StatusText(
-            'Check your inbox for the verification email, then return here and refresh verification.',
+          const _StatusText(ledgerKnownText(context, 'Check your inbox for the verification email, then return here and refresh verification.'),
             isError: true,
           ),
           OutlinedButton(
@@ -273,7 +267,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             child: ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
               title: Text(ledgerText(context, en: 'Pending cloud events', ar: 'أحداث سحابية معلقة')),
-              subtitle: Text('${snapshot.data ?? 0} waiting to upload'),
+              subtitle: Text(ledgerKnownText(context, '${snapshot.data ?? 0} waiting to upload')),
             ),
           ),
         ),
@@ -290,15 +284,13 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Cloud archive & recovery', style: Theme.of(context).textTheme.titleMedium),
+                Text(ledgerKnownText(context, 'Cloud archive & recovery'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
-                const Text(
-                  'Export a complete archive of immutable cloud events, or restore it to an empty cloud stream. '
+                Text(ledgerKnownText(context, 'Export a complete archive of immutable cloud events, or restore it to an empty cloud stream. ')
                   'Restore never deletes or overwrites existing events. It can resume when existing events exactly match archive records and their causal parents are also present.',
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. '
+                Text(ledgerKnownText(context, 'The archive is plain JSON and contains sensitive financial information. Keep it in a private, protected location. ')
                   'Export and restore read/write Firestore documents and use your free quota.',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
@@ -330,14 +322,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
                 child: ListTile(
                   leading: Icon(Icons.verified_outlined),
                   title: Text(ledgerText(context, en: 'No unresolved sync conflicts', ar: 'لا توجد تعارضات مزامنة غير محسومة')),
-                  subtitle: Text('Changes are applied only when the local record has not changed since its last acknowledged version.'),
+                  subtitle: Text(ledgerKnownText(context, 'Changes are applied only when the local record has not changed since its last acknowledged version.')),
                 ),
               );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Needs your review (${conflicts.length})', style: Theme.of(context).textTheme.titleMedium),
+                Text(ledgerKnownText(context, 'Needs your review (${conflicts.length})'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 for (final conflict in conflicts) _buildConflictCard(context, conflict),
               ],
@@ -350,8 +342,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           label: Text(ledgerText(context, en: 'Sign out', ar: 'تسجيل الخروج')),
         ),
         const SizedBox(height: 12),
-        const Text(
-          'LedgerPulse uploads and downloads immutable event records. Incoming '
+        Text(ledgerKnownText(context, 'LedgerPulse uploads and downloads immutable event records. Incoming ')
           'changes are applied only when the local record is unchanged since its '
           'last acknowledged baseline. Concurrent edits are held for your review; '
           'the app never silently overwrites one financial version with another. '
@@ -360,8 +351,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (FirebaseRuntime.appCheckInitialized)
           _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
-          const _StatusText(
-            'App Check initialization needs attention before enforcement.',
+          const _StatusText(ledgerKnownText(context, 'App Check initialization needs attention before enforcement.'),
             isError: true,
           ),
         if (_error != null) _StatusText(_error!, isError: true),
@@ -397,16 +387,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${_entityLabel(conflict.entityType)} changed on another device',
+            Text(ledgerKnownText(context, '${_entityLabel(conflict.entityType)} changed on another device'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            Text('Remote device: ${conflict.deviceId}'),
+            Text(ledgerKnownText(context, 'Remote device: ${conflict.deviceId}')),
             const SizedBox(height: 10),
-            Text('This device: $localSummary'),
+            Text(ledgerKnownText(context, 'This device: $localSummary')),
             const SizedBox(height: 4),
-            Text('Cloud version: $remoteSummary'),
+            Text(ledgerKnownText(context, 'Cloud version: $remoteSummary')),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -433,8 +422,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Replace the local version?', ar: 'هل تريد استبدال النسخة المحلية؟')),
-        content: const Text(
-          'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.',
+        content: Text(ledgerKnownText(context, 'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.'),
         ),
         actions: [
           TextButton(
@@ -799,8 +787,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(ledgerText(context, en: 'Restore cloud event archive?', ar: 'هل تريد استعادة أرشيف الأحداث السحابي؟')),
-          content: Text(
-            'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. Your project's remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
+          content: Text(ledgerKnownText(context, 'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. Your project')s remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
           ),
           actions: [
             TextButton(
