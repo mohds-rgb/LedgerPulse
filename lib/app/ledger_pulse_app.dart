@@ -4,6 +4,7 @@ import '../features/accounts/presentation/accounts_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/categories/presentation/categories_screen.dart';
 import '../features/groups/presentation/groups_screen.dart';
+import '../features/analytics/presentation/analytics_screen.dart';
 import '../features/transactions/presentation/home_screen.dart';
 import '../features/sync/presentation/sync_screen.dart';
 
@@ -45,6 +46,7 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
     HomeScreen(),
     AccountsScreen(),
     BudgetsScreen(),
+    AnalyticsScreen(),
     CategoriesScreen(),
     GroupsScreen(),
     SyncScreen(),
@@ -72,6 +74,11 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
             icon: Icon(Icons.savings_outlined),
             selectedIcon: Icon(Icons.savings),
             label: 'Budgets',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.query_stats_outlined),
+            selectedIcon: Icon(Icons.query_stats_rounded),
+            label: 'Insights',
           ),
           NavigationDestination(
             icon: Icon(Icons.category_outlined),
