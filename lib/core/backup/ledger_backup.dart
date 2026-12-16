@@ -412,7 +412,7 @@ class LedgerBackup {
       if (rate == null) {
         _invalid('A cross-currency transfer references a missing manual exchange-rate record.');
       }
-      if (rate!['baseCurrencyCode'] != from['currencyCode'] ||
+      if (rate['baseCurrencyCode'] != from['currencyCode'] ||
           rate['quoteCurrencyCode'] != to['currencyCode'] ||
           rate['numerator'] != from['exchangeRateNumerator'] ||
           rate['denominator'] != from['exchangeRateDenominator'] ||
