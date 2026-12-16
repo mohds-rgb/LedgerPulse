@@ -86,6 +86,13 @@ String ledgerKnownText(BuildContext context, String english) {
     'Verify your email address before cloud upload': 'تحقق من بريدك الإلكتروني قبل الرفع إلى السحابة',
     'Create a LedgerPulse account': 'إنشاء حساب LedgerPulse',
     'Sign in to LedgerPulse': 'تسجيل الدخول إلى LedgerPulse',
+    'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.': 'جلسة Firebase غير صالحة. سجّل الخروج ثم أعد تسجيل الدخول قبل المزامنة.',
+    'Synchronization could not be completed. Check your connection and account status.': 'تعذرت المزامنة. تحقق من الاتصال وحالة الحساب.',
+    'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.': 'تعذرت تهيئة App Check. لا تفعّل فرض App Check قبل التحقق من تسجيل التطبيق وإعداد المزوّد.',
+    'App Check initialization needs attention before enforcement.': 'تحتاج تهيئة App Check إلى مراجعة قبل تفعيل الفرض.',
+    'Check your inbox for the verification email, then return here and refresh verification.': 'تحقق من بريدك الوارد لرسالة التحقق، ثم عُد إلى هنا وحدّث حالة التحقق.',
+    'Cloud archive export was cancelled.': 'تم إلغاء تصدير الأرشيف السحابي.',
+    'Cloud archive saved successfully. Store it securely; it is not encrypted.': 'تم حفظ الأرشيف السحابي بنجاح. احتفظ به في مكان آمن؛ فالملف غير مشفّر.',
     'Create a group, add people manually, or invite verified LedgerPulse accounts.': 'أنشئ مجموعة أو أضف أشخاصاً يدوياً أو ادعُ حسابات LedgerPulse الموثّقة.',
   };
   if (Localizations.localeOf(context).languageCode != 'ar') return english;
