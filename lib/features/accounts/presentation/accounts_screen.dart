@@ -190,7 +190,7 @@ class _AccountCard extends ConsumerWidget {
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(ledgerText(context, en: 'Could not rename account: $error', ar: 'تعذرت إعادة تسمية الحساب. حاول مجدداً.'))),
+            SnackBar(content: Text(ledgerText(context, en: 'The operation could not be completed. Please try again.', ar: 'تعذرت إعادة تسمية الحساب. حاول مجدداً.'))),
           );
         }
       }
@@ -230,7 +230,7 @@ class _AccountCard extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ledgerText(context, en: 'Could not archive account: $error', ar: 'تعذرت أرشفة الحساب. تحقق من الرصيد وحاول مجدداً.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'The operation could not be completed. Please try again.', ar: 'تعذرت أرشفة الحساب. تحقق من الرصيد وحاول مجدداً.'))),
         );
       }
     }
@@ -347,7 +347,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
       }
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ledgerText(context, en: 'Could not create account: $error', ar: 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.'))),
+        SnackBar(content: Text(ledgerText(context, en: 'The operation could not be completed. Please try again.', ar: 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.'))),
       );
     }
   }
