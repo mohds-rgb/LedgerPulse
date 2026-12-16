@@ -1,7 +1,7 @@
 import 'dart:collection';
 import 'dart:convert';
 
-/// Portable, owner-bound export of the immutable Firestore event stream.
+/// Portable, owner-bound representation of the immutable Firestore event stream.\n/// The inner JSON must be wrapped in EncryptedBackupEnvelope before file export.
 ///
 /// This is intentionally distinct from LedgerBackup: it contains cloud event
 /// envelopes and causal parent IDs, not a materialized local database snapshot.
