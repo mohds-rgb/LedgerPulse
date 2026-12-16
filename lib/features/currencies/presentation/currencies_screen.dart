@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -12,10 +13,10 @@ class CurrenciesScreen extends ConsumerWidget {
     final database = ref.watch(databaseProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Currencies & exchange rates'),
+        title: Text(ledgerText(context, en: 'Currencies & exchange rates', ar: 'العملات وأسعار الصرف')),
         actions: [
           IconButton(
-            tooltip: 'Add manual exchange rate',
+            tooltip: ledgerText(context, en: 'Add manual exchange rate', ar: 'إضافة سعر صرف يدوي'),
             onPressed: () => _addRate(context, ref),
             icon: const Icon(Icons.add_chart),
           ),
@@ -25,7 +26,7 @@ class CurrenciesScreen extends ConsumerWidget {
         future: database.listCurrencies(activeOnly: false),
         builder: (context, currencySnapshot) {
           if (currencySnapshot.hasError) {
-            return const Center(child: Text('Could not load currencies.'));
+            return Center(child: Text(ledgerText(context, en: 'Could not load currencies.', ar: 'تعذر تحميل العملات.')));
           }
           if (!currencySnapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -59,7 +60,7 @@ class CurrenciesScreen extends ConsumerWidget {
                 future: database.listManualExchangeRates(),
                 builder: (context, rateSnapshot) {
                   if (rateSnapshot.hasError) {
-                    return const Text('Could not load exchange rates.');
+                    return Text(ledgerText(context, en: 'Could not load exchange rates.', ar: 'تعذر تحميل أسعار الصرف.'));
                   }
                   if (!rateSnapshot.hasData) {
                     return const LinearProgressIndicator();
@@ -109,7 +110,7 @@ class CurrenciesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addRate(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Add rate'),
+        label: Text(ledgerText(context, en: 'Add rate', ar: 'إضافة سعر')),
       ),
     );
   }
@@ -133,7 +134,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('Add manual exchange rate'),
+        title: Text(ledgerText(context, en: 'Add manual exchange rate', ar: 'إضافة سعر صرف يدوي')),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -191,7 +192,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                   maxLength: 120,
                   decoration: const InputDecoration(
                     labelText: 'Rate source',
-                    hintText: 'e.g. Manually provided reference',
+                    hintText: ledgerText(context, en: 'e.g. Manually provided reference', ar: 'مثال: مرجع تم توفيره يدوياً'),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Source is required.' : null,
@@ -225,13 +226,13 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () {
               if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
             },
-            child: const Text('Save rate'),
+            child: Text(ledgerText(context, en: 'Save rate', ar: 'حفظ السعر')),
           ),
         ],
       ),
@@ -250,7 +251,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Exchange rate saved.')),
+          SnackBar(content: Text(ledgerText(context, en: 'Exchange rate saved.', ar: 'تم حفظ سعر الصرف.'))),
         );
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
