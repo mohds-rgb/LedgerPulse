@@ -118,9 +118,9 @@ class _TransactionCard extends ConsumerWidget {
         item.type == 'transfer_out';
     final isExpense = item.type == 'expense' || item.type == 'transfer_out';
     final title = item.type == 'transfer_in'
-        ? 'Transfer received'
+        ? ledgerText(context, en: 'Transfer received', ar: 'تحويل وارد')
         : item.type == 'transfer_out'
-            ? 'Transfer sent'
+            ? ledgerText(context, en: 'Transfer sent', ar: 'تحويل صادر')
             : item.category;
     final date = DateTime.fromMillisecondsSinceEpoch(item.occurredAt);
     final color = item.type == 'expense'
@@ -241,7 +241,7 @@ class _TransactionCard extends ConsumerWidget {
                   validator: (value) {
                     final amount = parseAmountToMinor(value ?? '', decimalDigits: scale);
                     return amount == null || amount <= 0
-                        ? 'Enter a valid amount.'
+                        ? ledgerText(context, en: 'Enter a valid amount.', ar: 'أدخل مبلغاً صالحاً.')
                         : null;
                   },
                 ),
@@ -316,8 +316,8 @@ class _TransactionCard extends ConsumerWidget {
         title: Text(ledgerText(context, en: 'Delete transaction?', ar: 'هل تريد حذف السجل؟')),
         content: Text(
           item.transferId == null
-              ? 'This record will be hidden from the active ledger. Its local row will remain as a soft-deleted record.'
-              : 'This is a linked transfer. Both sides will be hidden from the active ledger together.',
+              ? ledgerText(context, en: 'This record will be hidden from the active ledger. Its local row will remain as a soft-deleted record.', ar: 'سيُخفى هذا السجل من السجل النشط، مع الاحتفاظ به محلياً كسجل محذوف حذفاً منطقياً.')
+              : ledgerText(context, en: 'This is a linked transfer. Both sides will be hidden from the active ledger together.', ar: 'هذا تحويل مترابط. سيُخفى طرفا التحويل من السجل النشط معاً.'),
         ),
         actions: [
           TextButton(
@@ -585,7 +585,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            entryType == 'income' ? 'New income' : 'New expense',
+                            ledgerText(context, en: entryType == 'income' ? 'New income' : 'New expense', ar: entryType == 'income' ? 'دخل جديد' : 'مصروف جديد'),
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 16),
@@ -724,7 +724,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(
                                           content: Text(
-                                            'Enter a valid amount greater than zero.',
+                                            ledgerText(context, en: 'Enter a valid amount greater than zero.', ar: 'أدخل مبلغاً صالحاً أكبر من صفر.'),
                                           ),
                                         ),
                                       );
@@ -760,7 +760,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                                       }
                                     }
                                   },
-                            child: Text(saving ? 'Saving…' : 'Save entry'),
+                            child: Text(ledgerText(context, en: saving ? 'Saving…' : 'Save entry', ar: saving ? 'جارٍ الحفظ…' : 'حفظ القيد')),
                           ),
                         ],
                       ),
@@ -815,7 +815,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
           return const Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'Create at least two active accounts to make a transfer.',
+              ledgerText(context, en: 'Create at least two active accounts to make a transfer.', ar: 'أنشئ حسابين نشطين على الأقل لإجراء تحويل.'),
               textAlign: TextAlign.center,
             ),
           );
@@ -859,7 +859,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Transfer between accounts',
+                      ledgerText(context, en: 'Transfer between accounts', ar: 'تحويل بين الحسابات'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 16),
@@ -962,7 +962,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                      'Enter a valid positive amount.',
+                                      ledgerText(context, en: 'Enter a valid positive amount.', ar: 'أدخل مبلغاً صالحاً موجباً.'),
                                     ),
                                   ),
                                 );
@@ -993,7 +993,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                                 }
                               }
                             },
-                      child: Text(saving ? 'Saving…' : 'Save transfer'),
+                      child: Text(ledgerText(context, en: saving ? 'Saving…' : 'Save transfer', ar: saving ? 'جارٍ الحفظ…' : 'حفظ التحويل')),
                     ),
                   ],
                 ),
