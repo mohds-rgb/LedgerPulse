@@ -123,18 +123,20 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         const SizedBox(height: 16),
         Text(ledgerKnownText(context, 'Local-only mode'), style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        Text(ledgerKnownText(context, 'Your financial records are stored on this device. Firebase is not ')
-          'initialized, so no data is sent to the cloud.',
-        ),
+        Text(ledgerText(
+          context,
+          en: 'Your financial records are stored on this device. Firebase is not initialized, so no data is sent to the cloud.',
+          ar: 'تُخزّن سجلاتك المالية على هذا الجهاز. لم تتم تهيئة Firebase، لذلك لا تُرسل أي بيانات إلى السحابة.',
+        )),
         const SizedBox(height: 16),
-        const Card(
+        Card(
           child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(ledgerKnownText(context, 'To enable account and cloud upload: configure the Android app ')
-              'in your Firebase project, enable Email/Password sign-in, create '
-              'a Firestore database, run flutterfire configure, then rebuild '
-              'with LEDGERPULSE_FIREBASE_ENABLED=true.',
-            ),
+            padding: const EdgeInsets.all(16),
+            child: Text(ledgerText(
+              context,
+              en: 'To enable account and cloud upload: configure the Android app in your Firebase project, enable Email/Password sign-in, create a Firestore database, run flutterfire configure, then rebuild with LEDGERPULSE_FIREBASE_ENABLED=true.',
+              ar: 'لتفعيل الحساب والرفع السحابي: هيّئ تطبيق Android في مشروع Firebase، وفعّل تسجيل الدخول بالبريد وكلمة المرور، وأنشئ قاعدة Firestore، ثم شغّل flutterfire configure وأعد البناء مع LEDGERPULSE_FIREBASE_ENABLED=true.',
+            )),
           ),
         ),
         if (FirebaseRuntime.initializationError != null) ...[
