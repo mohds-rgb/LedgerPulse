@@ -106,11 +106,7 @@ class _CategoryList extends StatelessWidget {
               leading: const Icon(Icons.label_outline),
               title: Text(categories[index].name),
               subtitle: Text(
-                categories[index].necessityType == 'essential'
-                    ? 'Essential'
-                    : categories[index].necessityType == 'discretionary'
-                        ? 'Discretionary'
-                        : 'Not applicable',
+                ledgerText(context, en: categories[index].necessityType == 'essential' ? 'Essential' : categories[index].necessityType == 'discretionary' ? 'Discretionary' : 'Not applicable', ar: categories[index].necessityType == 'essential' ? 'أساسي' : categories[index].necessityType == 'discretionary' ? 'غير أساسي' : 'لا ينطبق'),
               ),
               trailing: IconButton(
                 tooltip: ledgerText(context, en: 'Archive category', ar: 'أرشفة الفئة'),
@@ -253,7 +249,7 @@ Future<void> _archiveCategory(
       title: Text(ledgerText(context, en: 'Archive category?', ar: 'هل تريد أرشفة الفئة؟')),
       content: Text(
         '“${category.name}” will no longer appear when recording new entries. '
-        'Existing transaction history will remain unchanged.',
+        ledgerText(context, en: 'Existing transaction history will remain unchanged.', ar: 'سيبقى سجل المعاملات الحالية دون تغيير.'),
       ),
       actions: [
         TextButton(
