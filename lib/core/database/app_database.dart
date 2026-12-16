@@ -1566,7 +1566,7 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  Future<void> markSyncEventFailed(String eventId, Object error) async {
+  Future<void> markSyncEventFailed(String eventId, String safeMessage) async {
     await transaction(() async {
       final event = await (select(syncOutbox)
             ..where((row) => row.id.equals(eventId)))
@@ -1575,14 +1575,17 @@ class AppDatabase extends _$AppDatabase {
       // A network failure can arrive after an inbound event or conflict
       // resolution has moved this row out of the pending state. Do not attach
       // retry metadata to a conflicted/superseded/synced event.
-      final message = error.toString();
+      // Callers must pass a classified, privacy-safe message, never an exception.
+      final message = safeMessage.length > 240
+          ? safeMessage.substring(0, 240)
+          : safeMessage;
       await (update(syncOutbox)
             ..where((row) => row.id.equals(eventId) &
                 row.status.equals('pending')))
           .write(
         SyncOutboxCompanion(
           attempts: Value(event.attempts + 1),
-          lastError: Value(message.length > 500 ? message.substring(0, 500) : message),
+          lastError: Value(message),
         ),
       );
     });
