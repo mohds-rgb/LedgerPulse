@@ -81,3 +81,21 @@ This is a source-level implementation and documentation review only. No penetrat
 - Changed analytics chart detail padding to directional start padding so the layout follows RTL/LTR direction.
 - Added localized tooltips to account and budget overflow/action menus; chart semantics identify the relevant month or category and expose the corresponding percentage value. Existing primary icon actions continue to provide localized tooltips; Flutter Material controls retain their standard interactive semantics and minimum control sizing.
 - Device-level screen-reader, contrast, large-text, keyboard/switch access, and touch-target checks have not been performed. In particular, the eight-destination bottom navigation still requires visual and touch-target inspection on narrow devices before release. No claim of full accessibility conformance is made.
+
+
+## Part 7 — final localization coverage review
+
+- Reviewed the feature presentation screens for remaining app-authored English UI copy, empty states, warnings, and error feedback. User-entered names/descriptions, currency codes, IDs, provider/server content, and technical identifiers remain data and are not translated.
+- Localized the shared-groups setup-required, verified-account-required, access-error, and no-groups-yet states using the existing fixed-copy Arabic/English map. These states previously bypassed the localization helper through constant widgets.
+- Localized the Analytics monthly metric labels (Income and Expenses) in both supported languages.
+- Rechecked that group workflow error feedback remains generic and does not expose raw exception/provider details. Existing authentication errors continue to use an allow-listed mapping; financial values and identifiers are not passed through translation helpers.
+- Reviewed backup/restore, account, budget, category, currency, transaction/recovery, synchronization, analytics, and group empty/error/confirmation flows. Some technical terms and product/service names intentionally remain in English (for example Firebase, App Check, JSON, and LedgerPulse) where translation would reduce clarity or alter identifiers.
+
+### Phase 6 final status and deferred verification
+
+- Source-level localization and UX work for the approved Phase 6 scope is complete on phase-6-localization-ux; this is not a claim of runtime or release readiness.
+- Arabic/English copy coverage is broad but not certified as a complete professional translation of every low-frequency prompt or platform-generated system surface. Human language review remains recommended.
+- Device verification remains deferred: RTL/LTR layout, narrow-screen navigation, chart labels, large text, contrast, screen-reader announcements, keyboard/switch navigation, and touch-target sizing must be inspected on supported devices.
+- Flutter formatting, static analysis, unit/widget tests, Firebase Emulator/Rules tests, concurrency tests, and Android build/package checks have not been run under the project's agreed deferred-verification policy.
+- No penetration test, independent security audit, or production-readiness assessment was performed. Phase 6 changes did not alter financial arithmetic, sync semantics, Firestore rules, or group authorization logic.
+- The branch has not been merged into main or another phase branch.
