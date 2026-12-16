@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../firebase/firebase_runtime.dart';
-import '../../auth/presentation/auth_error_message.dart';
 import '../data/cloud_event_archive.dart';
 import '../data/sync_providers.dart';
 import '../data/sync_retry_policy.dart';
@@ -165,7 +164,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         const Icon(Icons.lock_outline, size: 48),
         const SizedBox(height: 12),
         Text(
-          _registerMode ? 'Create a LedgerPulse account' : 'Sign in to LedgerPulse',
+          _registerMode
+              ? ledgerText(context, en: 'Create a LedgerPulse account', ar: 'إنشاء حساب LedgerPulse')
+              : ledgerText(context, en: 'Sign in to LedgerPulse', ar: 'تسجيل الدخول إلى LedgerPulse'),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
@@ -220,7 +221,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (_message != null) _StatusText(_message!),
         if (FirebaseRuntime.appCheckError != null) ...[
           const SizedBox(height: 16),
-          const _StatusText('App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.',
+          _StatusText(ledgerText(context, en: 'App Check could not initialize. Do not enable App Check enforcement until the app registration and provider setup are verified.', ar: 'تعذرت تهيئة App Check. لا تفعّل فرض App Check قبل التحقق من تسجيل التطبيق وإعداد المزوّد.'),
             isError: true,
           ),
         ],
@@ -245,12 +246,12 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           title: Text(user.email ?? ledgerText(context, en: 'Firebase user', ar: 'مستخدم Firebase')),
           subtitle: Text(
             user.emailVerified
-                ? 'Email address verified'
-                : 'Verify your email address before cloud upload',
+                ? ledgerText(context, en: 'Email address verified', ar: 'تم التحقق من عنوان البريد الإلكتروني')
+                : ledgerText(context, en: 'Verify your email address before cloud upload', ar: 'تحقق من بريدك الإلكتروني قبل الرفع إلى السحابة'),
           ),
         ),
         if (!user.emailVerified) ...[
-          const _StatusText('Check your inbox for the verification email, then return here and refresh verification.',
+          _StatusText(ledgerText(context, en: 'Check your inbox for the verification email, then return here and refresh verification.', ar: 'تحقق من بريدك الوارد لرسالة التحقق، ثم عُد إلى هنا وحدّث حالة التحقق.'),
             isError: true,
           ),
           OutlinedButton(
@@ -277,7 +278,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         FilledButton.icon(
           onPressed: _working || !user.emailVerified ? null : _syncNow,
           icon: const Icon(Icons.sync),
-          label: Text(_working ? 'Synchronizing…' : ledgerText(context, en: 'Synchronize now', ar: 'زامن الآن')),
+          label: Text(_working ? ledgerText(context, en: 'Synchronizing…', ar: 'جارٍ التزامن…') : ledgerText(context, en: 'Synchronize now', ar: 'زامن الآن')),
         ),
         const SizedBox(height: 12),
         Card(
@@ -358,7 +359,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         if (FirebaseRuntime.appCheckInitialized)
           _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
-          const _StatusText('App Check initialization needs attention before enforcement.',
+          _StatusText(ledgerText(context, en: 'App Check initialization needs attention before enforcement.', ar: 'تحتاج تهيئة App Check إلى مراجعة قبل تفعيل الفرض.'),
             isError: true,
           ),
         if (_error != null) _StatusText(_error!, isError: true),
@@ -377,12 +378,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     }
     final remotePayload = envelope['payload'];
     final remoteSummary = _conflictSummary(
+      context,
       conflict.entityType,
       remotePayload,
     );
     final localSummary = conflict.localPayloadJson == null
-        ? 'No local snapshot'
+        ? ledgerText(context, en: 'No local snapshot', ar: 'لا توجد لقطة محلية')
         : _conflictSummary(
+            context,
             conflict.entityType,
             _decodeJson(conflict.localPayloadJson!),
           );
@@ -394,15 +397,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(ledgerKnownText(context, '${_entityLabel(conflict.entityType)} changed on another device'),
+            Text(ledgerText(context, en: '${_entityLabel(conflict.entityType)} changed on another device', ar: 'تم تغيير ${_entityLabel(context, conflict.entityType)} على جهاز آخر'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            Text(ledgerKnownText(context, 'Remote device: ${conflict.deviceId}')),
+            Text(ledgerText(context, en: 'Remote device: ${conflict.deviceId}', ar: 'الجهاز الآخر: ${conflict.deviceId}')),
             const SizedBox(height: 10),
-            Text(ledgerKnownText(context, 'This device: $localSummary')),
+            Text(ledgerText(context, en: 'This device: $localSummary', ar: 'هذا الجهاز: $localSummary')),
             const SizedBox(height: 4),
-            Text(ledgerKnownText(context, 'Cloud version: $remoteSummary')),
+            Text(ledgerText(context, en: 'Cloud version: $remoteSummary', ar: 'النسخة السحابية: $remoteSummary')),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -429,7 +432,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Replace the local version?', ar: 'هل تريد استبدال النسخة المحلية؟')),
-        content: Text(ledgerKnownText(context, 'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.'),
+        content: Text(ledgerText(context, en: 'The cloud version will replace this device’s current record. Pending local changes for this record will be superseded. A backup is recommended before continuing.', ar: 'ستستبدل النسخة السحابية السجل الحالي على هذا الجهاز، وستحل محل التغييرات المحلية المعلقة لهذا السجل. نوصي بإنشاء نسخة احتياطية قبل المتابعة.'),
         ),
         actions: [
           TextButton(
@@ -459,8 +462,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           );
       if (mounted) {
         setState(() => _message = useCloud
-            ? 'Cloud version applied to this device.'
-            : 'Local version kept and queued as a new cloud event.');
+            ? ledgerText(context, en: 'Cloud version applied to this device.', ar: 'تم تطبيق النسخة السحابية على هذا الجهاز.')
+            : ledgerText(context, en: 'Local version kept and queued as a new cloud event.', ar: 'تم الاحتفاظ بالنسخة المحلية وإضافتها إلى قائمة الانتظار كحدث سحابي جديد.'));
       }
     } catch (error) {
       if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
@@ -470,16 +473,16 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     if (mounted) _attemptAutomaticSync();
   }
 
-  String _entityLabel(String type) {
+  String _entityLabel(BuildContext context, String type) {
     switch (type) {
-      case 'account': return 'Account';
-      case 'category': return 'Category';
-      case 'budget': return 'Budget';
-      case 'budget_allocation': return 'Budget allocation';
-      case 'transaction': return 'Transaction';
-      case 'transfer': return 'Transfer';
-      case 'transaction_revision': return 'Transaction revision';
-      default: return 'Financial record';
+      case 'account': return ledgerText(context, en: 'Account', ar: 'حساب');
+      case 'category': return ledgerText(context, en: 'Category', ar: 'فئة');
+      case 'budget': return ledgerText(context, en: 'Budget', ar: 'ميزانية');
+      case 'budget_allocation': return ledgerText(context, en: 'Budget allocation', ar: 'تخصيص ميزانية');
+      case 'transaction': return ledgerText(context, en: 'Transaction', ar: 'معاملة');
+      case 'transfer': return ledgerText(context, en: 'Transfer', ar: 'تحويل');
+      case 'transaction_revision': return ledgerText(context, en: 'Transaction revision', ar: 'تعديل معاملة');
+      default: return ledgerText(context, en: 'Financial record', ar: 'سجل مالي');
     }
   }
 
@@ -487,35 +490,59 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     try { return jsonDecode(value); } catch (_) { return null; }
   }
 
-  String _conflictSummary(String type, dynamic value) {
-    if (value is! Map) return 'Details unavailable';
+  String _conflictSummary(BuildContext context, String type, dynamic value) {
+    if (value is! Map) return ledgerText(context, en: 'Details unavailable', ar: 'التفاصيل غير متاحة');
     final map = Map<String, dynamic>.from(value);
     switch (type) {
       case 'account':
-        return '${map['name'] ?? 'Account'} · ${map['currencyCode'] ?? ''}';
+        return '${map['name'] ?? ledgerText(context, en: 'Account', ar: 'حساب')} · ${map['currencyCode'] ?? ''}';
       case 'category':
-        return '${map['name'] ?? 'Category'} · ${map['kind'] ?? ''}';
+        return '${map['name'] ?? ledgerText(context, en: 'Category', ar: 'فئة')} · ${map['kind'] ?? ''}';
       case 'budget':
-        return '${map['name'] ?? 'Budget'} · ${map['currencyCode'] ?? ''} · ${map['limitMinor'] ?? ''} minor units';
+        return ledgerText(context, en: 'Budget', ar: 'ميزانية') + ' · ${map['name'] ?? ''} · ${map['currencyCode'] ?? ''} · ${map['limitMinor'] ?? ''} ' + ledgerText(context, en: 'minor units', ar: 'وحدة صغرى');
       case 'budget_allocation':
-        return '${map['categoryName'] ?? 'Category'} · ${map['limitMinor'] ?? ''} minor units';
+        return '${map['categoryName'] ?? ledgerText(context, en: 'Category', ar: 'فئة')} · ${map['limitMinor'] ?? ''} ' + ledgerText(context, en: 'minor units', ar: 'وحدة صغرى');
       case 'transaction':
         final transaction = map['transaction'];
         if (transaction is Map) {
           return '${transaction['type'] ?? ''} · ${transaction['amountMinor'] ?? ''} ${transaction['currencyCode'] ?? ''} · ${transaction['category'] ?? ''}';
         }
-        return 'Transaction details unavailable';
+        return ledgerText(context, en: 'Transaction details unavailable', ar: 'تفاصيل المعاملة غير متاحة');
       case 'transfer':
         final rows = map['transactions'];
         if (rows is List && rows.isNotEmpty && rows.first is Map) {
           final row = rows.first as Map;
-          return '${rows.length} linked rows · ${row['amountMinor'] ?? ''} ${row['currencyCode'] ?? ''}';
+          return ledgerText(context, en: '${rows.length} linked rows', ar: '${rows.length} سجلات مرتبطة') + ' · ${row['amountMinor'] ?? ''} ${row['currencyCode'] ?? ''}';
         }
-        return 'Transfer details unavailable';
+        return ledgerText(context, en: 'Transfer details unavailable', ar: 'تفاصيل التحويل غير متاحة');
       case 'transaction_revision':
-        return 'Previous amount: ${map['previousAmountMinor'] ?? ''} · ${map['previousCategory'] ?? ''}';
+        return ledgerText(context, en: 'Previous amount:', ar: 'المبلغ السابق:') + ' ${map['previousAmountMinor'] ?? ''} · ${map['previousCategory'] ?? ''}';
       default:
-        return 'Financial record details unavailable';
+        return ledgerText(context, en: 'Financial record details unavailable', ar: 'تفاصيل السجل المالي غير متاحة');
+    }
+  }
+
+  String _authErrorMessage(BuildContext context, Object error) {
+    final code = error is FirebaseAuthException ? error.code : '';
+    switch (code) {
+      case 'invalid-email':
+        return ledgerText(context, en: 'Enter a valid email address.', ar: 'أدخل عنوان بريد إلكتروني صالحاً.');
+      case 'user-disabled':
+        return ledgerText(context, en: 'This account has been disabled.', ar: 'تم تعطيل هذا الحساب.');
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return ledgerText(context, en: 'The email or password is incorrect.', ar: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+      case 'email-already-in-use':
+        return ledgerText(context, en: 'An account already exists for this email.', ar: 'يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.');
+      case 'weak-password':
+        return ledgerText(context, en: 'Choose a stronger password with at least 8 characters.', ar: 'اختر كلمة مرور أقوى تتكون من 8 أحرف على الأقل.');
+      case 'too-many-requests':
+        return ledgerText(context, en: 'Too many attempts. Try again later.', ar: 'محاولات كثيرة جداً. حاول مرة أخرى لاحقاً.');
+      case 'network-request-failed':
+        return ledgerText(context, en: 'A network connection is required for account access.', ar: 'يلزم اتصال بالشبكة للوصول إلى الحساب.');
+      default:
+        return ledgerText(context, en: 'The account request could not be completed. Check your connection and Firebase setup.', ar: 'تعذر إكمال طلب الحساب. تحقق من الاتصال وإعداد Firebase.');
     }
   }
 
@@ -523,11 +550,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (!email.contains('@')) {
-      setState(() => _error = 'Enter a valid email address.');
+      setState(() => _error = ledgerText(context, en: 'Enter a valid email address.', ar: 'أدخل عنوان بريد إلكتروني صالحاً.'));
       return;
     }
     if (password.length < 8) {
-      setState(() => _error = 'Password must contain at least 8 characters.');
+      setState(() => _error = ledgerText(context, en: 'Password must contain at least 8 characters.', ar: 'يجب ألا تقل كلمة المرور عن 8 أحرف.'));
       return;
     }
     setState(() {
@@ -552,7 +579,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             FirebaseAuth.instance.currentUser?.emailVerified == true;
       }
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -562,7 +589,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
   Future<void> _sendPasswordReset() async {
     final email = _emailController.text.trim();
     if (!email.contains('@')) {
-      setState(() => _error = 'Enter your email address first.');
+      setState(() => _error = ledgerText(context, en: 'Enter your email address first.', ar: 'أدخل عنوان بريدك الإلكتروني أولاً.'));
       return;
     }
     setState(() {
@@ -572,9 +599,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     });
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-      if (mounted) setState(() => _message = 'Password reset email requested.');
+      if (mounted) setState(() => _message = ledgerText(context, en: 'Password reset email requested.', ar: 'تم طلب إرسال رسالة إعادة تعيين كلمة المرور.'));
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -588,9 +615,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     });
     try {
       await FirebaseAuth.instance.currentUser?.sendEmailVerification();
-      if (mounted) setState(() => _message = 'Verification email requested.');
+      if (mounted) setState(() => _message = ledgerText(context, en: 'Verification email requested.', ar: 'تم طلب إرسال رسالة التحقق.'));
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -611,11 +638,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       syncAfterVerification = verified;
       if (mounted) {
         setState(() => _message = verified
-            ? 'Email verified. Cloud synchronization is now available.'
-            : 'The email is not verified yet. Open the link in your inbox first.');
+            ? ledgerText(context, en: 'Email verified. Cloud synchronization is now available.', ar: 'تم التحقق من البريد الإلكتروني. أصبحت المزامنة السحابية متاحة الآن.')
+            : ledgerText(context, en: 'The email is not verified yet. Open the link in your inbox first.', ar: 'لم يتم التحقق من البريد الإلكتروني بعد. افتح الرابط في بريدك الوارد أولاً.'));
       }
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -682,7 +709,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       }
       if (mounted && FirebaseAuth.instance.currentUser?.uid == attemptUid) {
         setState(() {
-          _message = '${report.uploaded} uploaded · ${report.downloaded} applied from cloud · ${report.conflicts} need review · ${report.remaining} waiting to upload.';
+          _message = ledgerText(context, en: '${report.uploaded} uploaded · ${report.downloaded} applied from cloud · ${report.conflicts} need review · ${report.remaining} waiting to upload.', ar: 'تم رفع ${report.uploaded} · طُبّق ${report.downloaded} من السحابة · ${report.conflicts} بحاجة إلى مراجعة · ${report.remaining} بانتظار الرفع.');
           _error = report.authRequired
               ? ledgerText(context, en: 'Your Firebase session is no longer valid. Sign out and sign in again before synchronizing.', ar: 'جلسة Firebase غير صالحة. سجّل الخروج ثم أعد تسجيل الدخول قبل المزامنة.')
               : report.error == null
@@ -856,7 +883,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     try {
       await FirebaseAuth.instance.signOut();
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
