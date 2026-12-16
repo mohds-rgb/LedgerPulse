@@ -35,7 +35,7 @@ class RecoveryScreen extends ConsumerWidget {
           }
 
           if (visibleRows.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Column(
@@ -44,12 +44,12 @@ class RecoveryScreen extends ConsumerWidget {
                     Icon(Icons.delete_sweep_outlined, size: 52),
                     SizedBox(height: 12),
                     Text(
-                      'No deleted records',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                      ledgerText(context, en: 'No deleted records', ar: 'لا توجد سجلات محذوفة'),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'Transactions you delete are kept here and can be restored.',
+                      ledgerText(context, en: 'Transactions you delete are kept here and can be restored.', ar: 'تُحتفظ بالمعاملات التي تحذفها هنا ويمكنك استعادتها.'),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -86,10 +86,10 @@ class _DeletedRecordCard extends ConsumerWidget {
         leading: CircleAvatar(
           child: Icon(isTransfer ? Icons.swap_horiz_rounded : Icons.restore),
         ),
-        title: Text(isTransfer ? 'Deleted transfer pair' : item.category),
+        title: Text(isTransfer ? ledgerText(context, en: 'Deleted transfer pair', ar: 'طرفا تحويل محذوفان') : item.category),
         subtitle: Text(
           '${DateFormat.yMMMd().format(date)} · '
-          '${isTransfer ? 'Both transfer sides will be restored' : 'Deleted transaction'}',
+          ledgerText(context, en: isTransfer ? 'Both transfer sides will be restored' : 'Deleted transaction', ar: isTransfer ? 'ستتم استعادة طرفي التحويل' : 'معاملة محذوفة'),
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -120,8 +120,8 @@ class _DeletedRecordCard extends ConsumerWidget {
         title: Text(ledgerText(context, en: 'Restore record?', ar: 'هل تريد استعادة السجل؟')),
         content: Text(
           item.transferId == null
-              ? 'This transaction will return to the active ledger.'
-              : 'Both sides of this transfer will return to their accounts.',
+              ? ledgerText(context, en: 'This transaction will return to the active ledger.', ar: 'ستعود هذه المعاملة إلى السجل النشط.')
+              : ledgerText(context, en: 'Both sides of this transfer will return to their accounts.', ar: 'سيعود طرفا هذا التحويل إلى حسابيهما.'),
         ),
         actions: [
           TextButton(
