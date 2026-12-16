@@ -115,3 +115,17 @@ The client-side changes reduce information disclosed by UI error messages. They 
 - [ ] Signed commits, branch protection, Dependabot, and CI settings require owner review; no GitHub account or repository security settings were changed.
 
 See `docs/PHASE_7_REPOSITORY_SUPPLY_CHAIN_REVIEW.md` for evidence, recommendations, and limitations.
+
+
+## Part 5 — Security regression coverage and validation boundaries
+
+- [x] Reviewed the existing group split, balance replay, and in-process cloud operation queue tests.
+- [x] Exact split validation now rejects empty, whitespace-padded, over-80-character participant identifiers and still enforces the 50-participant maximum and exact minor-unit total.
+- [x] Settlement validation now rejects input balances outside the safe integer minor-unit range before checking debtor/creditor direction and overpayment.
+- [x] Added regression tests for split identifier bounds, participant-count overflow, and unsafe settlement balances.
+- [x] Added `docs/PHASE_7_SECURITY_TEST_MATRIX.md` with the Dart regression inventory and the required Firebase Emulator authorization, group isolation, invitation, accounting, restore, and concurrency cases.
+- [ ] Dart tests, `flutter analyze`, and dependency resolution — not run; deferred to the approved advanced verification checkpoint.
+- [ ] Firebase Emulator Rules tests and multi-client concurrency tests — not run; require a disposable Firebase test project and Emulator setup.
+- [ ] Independent penetration test — not performed.
+
+The new regression tests are source artifacts only until executed in the approved Flutter environment. Emulator scenarios are a documented test matrix, not passing test results. The client-trusted group accounting limitation remains critical for real-value group finance: the current Rules do not independently recompute all split totals and balance deltas. No production-security or vulnerability-free claim is made.
