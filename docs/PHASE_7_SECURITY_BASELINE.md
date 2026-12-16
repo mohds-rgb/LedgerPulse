@@ -1,0 +1,61 @@
+# Phase 7 — Security baseline and initial source review
+
+## Scope and branch isolation
+
+- This review is performed on `phase-7-security-verification`, created from the completed Phase 6 branch tip `b8a15393fd02a10a4235b7998b37ed538062a157`.
+- No changes are made to `main`, and no phase branch is merged.
+- This is a source-level baseline review, not a penetration test, independent audit, or production-security certification.
+- The agreed zero-cost policy remains in force: Firebase Spark only; no billing upgrade, paid backend, paid API, Cloud Functions, or card requirement is introduced.
+
+## Security boundaries observed
+
+- `firestore.rules` requires authenticated, verified users for private sync events and shared-group operations; sync events are create-only/immutable; a final recursive rule denies all other document reads and writes.
+- Group membership documents are used as the authorization source. Group reads are membership-scoped; manager-only operations are guarded by Firestore Rules, not merely by UI checks. Manual participants are restricted from account-management roles.
+- Private personal-ledger data remains under each user's private namespace; shared-group records are a separate data boundary.
+- Sync uploads use event IDs, ownership metadata, immutable event creation, bounded payloads, and transaction-based create-if-absent handling. The local queue serializes operations within one app process only; it is not a distributed lock.
+- Money calculations use integer minor units and bounded values. Group proposal approval and balance writes use a Firestore transaction in the client, with structural/role checks in Rules.
+- `.gitignore` excludes common Firebase configuration, signing material, environment files, private key formats, local databases, and backup files. This is a preventive control only; it does not prove that repository history contains no secrets.
+
+## Initial source finding and remediation
+
+### Sync exception details could be persisted and surfaced
+
+The sync failure path previously passed the raw exception to `markSyncEventFailed`, which stored `error.toString()` in the local outbox. The sync report fallback could also return raw exception text. Provider exceptions may contain implementation, request, path, or account metadata and should not be persisted or shown as UI copy.
+
+Remediation in this branch:
+
+- `cloud_sync_service.dart` now classifies known Firebase errors and uses a generic privacy-safe fallback for unknown exceptions.
+- The sync failure path passes only the sanitized message to local persistence and the sync report.
+- `app_database.dart` now requires a `String safeMessage` rather than an arbitrary exception object, limiting the stored message length and preventing accidental `toString()` persistence through this API.
+
+This change was source-reviewed only; it has not yet been compiled or tested.
+
+## Known risks and release gates
+
+| Priority | Risk | Current understanding | Required gate |
+|---|---|---|---|
+| Critical for real-value group use | Client-trusted group accounting | Firestore Rules validate roles, document shape, proposal linkage, bounded values, and immutability, but do not independently recompute every split total and balance delta. A compromised manager client may still attempt financially invalid aggregate writes within the rules' allowed shape. | Do not represent group balances as independently verified money. A trusted accounting validator would be required for high-value or production-grade group finance; this is outside the current Spark-only architecture unless separately approved. |
+| High | Local data at rest | Local SQLite/Drift data is not app-level encrypted in the current implementation. | Evaluate vetted encryption and platform key management before production; do not improvise cryptography or add a paid dependency/service. |
+| High | Backup confidentiality | Local and cloud archive exports are plain JSON and contain sensitive financial information. | Clearly warn users; evaluate authenticated encryption and secure key lifecycle before public release. |
+| High | Runtime security verification | Firestore Rules/Indexes, concurrency, auth edge cases, and security-sensitive flows have not been verified in Firebase Emulator or a real test project. | Run dedicated Emulator tests and controlled integration checks before release. |
+| High | Removed-member cached data | Rules prevent future server access after removal, but cannot erase data already downloaded/cached on a device. | Define cache-clearing behavior and accurate privacy disclosure; do not promise remote erasure. |
+| Medium | Authentication hardening | Password policy is not yet confirmed as server-enforced; MFA and reauthentication for sensitive actions are not implemented. | Review Firebase Authentication Console settings and decide whether MFA/reauthentication are release requirements. |
+| Medium | App Check enforcement | Client initialization and provider configuration do not prove enforcement is enabled in Firebase Console. | Verify Android registration and provider setup in a test project; enable enforcement only after monitoring and explicit approval. |
+| Medium | Invitation abuse controls | Invitations are email-bound and expire, but there is no trusted per-manager rate limiter in the Spark-only client architecture. | Define operational quotas/abuse monitoring; trusted rate limiting requires a separately approved backend. |
+| Medium | Secret scanning | Ignore patterns exist, but no repository-wide history scan or credential rotation assessment has been performed. | Inspect tracked files and history with an approved secret scanner before release; rotate any exposed credential immediately. |
+
+## Part 1 completion checklist
+
+- [x] Created an isolated Phase 7 branch from the latest Phase 6 branch tip.
+- [x] Reviewed Firestore authorization boundaries and deny-by-default fallback.
+- [x] Reviewed group role/membership controls and known accounting trust limitations.
+- [x] Reviewed sync event immutability, ownership checks, bounded payloads, and in-process operation queue.
+- [x] Reviewed repository ignore patterns and documented their limits.
+- [x] Removed raw sync exception text from the persistence/reporting path at source level.
+- [x] Recorded residual risks and explicit release gates.
+- [ ] Flutter analyze/tests/build and Firebase Emulator tests — intentionally deferred to the agreed verification checkpoint; not run in this part.
+- [ ] Independent security assessment / penetration testing — not performed.
+
+## Important qualification
+
+The work completed here improves error privacy and establishes a traceable security baseline. It does not prove the app is secure, vulnerability-free, compliant, or ready for public release. The risks above remain open until their release gates are satisfied.
