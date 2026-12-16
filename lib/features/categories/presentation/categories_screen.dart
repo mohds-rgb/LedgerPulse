@@ -81,7 +81,7 @@ class _CategoryList extends StatelessWidget {
     if (error) {
       return const Card(
         elevation: 0,
-        child: ListTile(title: Text('Could not load categories.')),
+        child: ListTile(title: Text(ledgerText(context, en: 'Could not load categories.', ar: 'تعذر تحميل الفئات.'))),
       );
     }
     if (isLoading) {
@@ -95,7 +95,7 @@ class _CategoryList extends StatelessWidget {
         elevation: 0,
         child: ListTile(
           leading: Icon(Icons.label_outline),
-          title: Text('No custom categories'),
+          title: Text(ledgerText(context, en: 'No custom categories', ar: 'لا توجد فئات مخصصة')),
         ),
       );
     }
@@ -116,7 +116,7 @@ class _CategoryList extends StatelessWidget {
                         : 'Not applicable',
               ),
               trailing: IconButton(
-                tooltip: 'Archive category',
+                tooltip: ledgerText(context, en: 'Archive category', ar: 'أرشفة الفئة'),
                 icon: const Icon(Icons.archive_outlined),
                 onPressed: () => onArchive(categories[index]),
               ),
@@ -138,7 +138,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Create category'),
+        title: Text(ledgerText(context, en: 'Create category', ar: 'إنشاء فئة')),
         content: Form(
           key: formKey,
           child: Column(
@@ -160,11 +160,11 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
                 items: const [
                   DropdownMenuItem(
                     value: 'expense',
-                    child: Text('Expense'),
+                    child: Text(ledgerText(context, en: 'Expense', ar: 'مصروف')),
                   ),
                   DropdownMenuItem(
                     value: 'income',
-                    child: Text('Income'),
+                    child: Text(ledgerText(context, en: 'Income', ar: 'دخل')),
                   ),
                 ],
                 onChanged: (value) {
@@ -186,11 +186,11 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
                   items: const [
                     DropdownMenuItem(
                       value: 'essential',
-                      child: Text('Essential'),
+                      child: Text(ledgerText(context, en: 'Essential', ar: 'أساسي')),
                     ),
                     DropdownMenuItem(
                       value: 'discretionary',
-                      child: Text('Discretionary'),
+                      child: Text(ledgerText(context, en: 'Discretionary', ar: 'غير أساسي')),
                     ),
                   ],
                   onChanged: (value) {
@@ -206,7 +206,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () {
@@ -214,7 +214,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('Create'),
+            child: Text(ledgerText(context, en: 'Create', ar: 'إنشاء')),
           ),
         ],
       ),
@@ -231,7 +231,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
           );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Category created.')),
+          const SnackBar(content: Text(ledgerText(context, en: 'Category created.', ar: 'تم إنشاء الفئة.'))),
         );
       }
     } catch (error) {
@@ -253,7 +253,7 @@ Future<void> _archiveCategory(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Archive category?'),
+      title: Text(ledgerText(context, en: 'Archive category?', ar: 'هل تريد أرشفة الفئة؟')),
       content: Text(
         '“${category.name}” will no longer appear when recording new entries. '
         'Existing transaction history will remain unchanged.',
@@ -261,11 +261,11 @@ Future<void> _archiveCategory(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Cancel'),
+          child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Archive'),
+          child: Text(ledgerText(context, en: 'Archive', ar: 'أرشفة')),
         ),
       ],
     ),
@@ -275,7 +275,7 @@ Future<void> _archiveCategory(
     await ref.read(databaseProvider).archiveCategory(category.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Category archived.')),
+        const SnackBar(content: Text(ledgerText(context, en: 'Category archived.', ar: 'تمت أرشفة الفئة.'))),
       );
     }
   } catch (error) {
