@@ -144,3 +144,16 @@ The new regression tests are source artifacts only until executed in the approve
 See `docs/PHASE_7_SESSION_LIFECYCLE_REVIEW.md` for findings, source changes, and release gates.
 
 The local ledger remains accessible independently of Firebase sign-in. The existing local sync UID binding prevents another Firebase account from claiming the same cloud sync ledger, but it is not a local access-control boundary. Do not describe sign-out as local erasure or local locking.
+
+
+## Part 7 — Final security assessment and release decision
+
+- [x] Consolidated findings from Parts 1–6 into `docs/PHASE_7_FINAL_SECURITY_ASSESSMENT.md`.
+- [x] Classified critical, high, and medium risks with explicit dispositions.
+- [x] Defined internal-development, limited-pilot, and public-production release profiles.
+- [x] Established the ordered advanced verification plan, including toolchain, dependency audit, full-history secret scan, Firebase Emulator, multi-client concurrency, local data protection, device testing, and independent assessment.
+- [x] Reaffirmed zero-cost scope and the prohibition on merging into `main` without explicit approval.
+- [ ] Critical and high release gates remain open; runtime verification has not been executed.
+- [ ] Public production release is **not approved** at this time.
+
+Phase 7 source-level work and documentation are complete for the planned stage. This does not mean the application is security-verified, vulnerability-free, or production-ready. See the final assessment for the complete risk register and release decision.
