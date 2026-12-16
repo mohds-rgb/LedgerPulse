@@ -250,7 +250,7 @@ class GroupDetailScreen extends ConsumerWidget {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(child: Icon(manual ? Icons.person_outline : Icons.verified_user_outlined)),
-                  title: Text(data['displayName'] as String? ?? 'Member'),
+                  title: Text(data['displayName'] as String? ?? ledgerKnownText(context, 'Member')),
                   subtitle: Text((manual ? ledgerText(context, en: 'Manual member', ar: 'عضو يدوي') : ledgerText(context, en: 'LedgerPulse account', ar: 'حساب LedgerPulse')) + ' · ' + ledgerKnownText(context, (data['role'] as String? ?? 'member'))),
                   trailing: isManager && data['role'] != 'owner'
                       ? PopupMenuButton<String>(
@@ -322,7 +322,7 @@ class GroupDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(data['description'] as String? ?? 'Request', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text(data['description'] as String? ?? ledgerKnownText(context, 'Request'), style: const TextStyle(fontWeight: FontWeight.w600)),
                               Text((data['type'] == 'settlement' ? ledgerText(context, en: 'Settlement · ', ar: 'تسوية · ') : ledgerText(context, en: 'Expense · ', ar: 'مصروف · ')) + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
                               if (data['type'] == 'expense')
                                 Text(ledgerKnownText(context, 'Paid by: ') + (memberMap[data['paidByMemberId']]?['displayName'] as String? ?? 'Unknown member')),
@@ -403,7 +403,7 @@ class GroupDetailScreen extends ConsumerWidget {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(settlement ? Icons.swap_horiz : Icons.receipt_long_outlined),
-                        title: Text(data['description'] as String? ?? (settlement ? 'Settlement' : 'Expense')),
+                        title: Text(data['description'] as String? ?? ledgerKnownText(context, settlement ? 'Settlement' : 'Expense')),
                         subtitle: Text(ledgerKnownText(context, settlement ? 'Approved settlement' : 'Approved expense')),
                         trailing: Text(formatMinorAmount(data['amountMinor'] as int? ?? 0, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
                       );
@@ -500,7 +500,7 @@ Future<void> _cleanupInvites(BuildContext context, GroupRepository repository, S
     final count = await repository.cleanupExpiredInvitations(groupId);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ledgerKnownText(context, 'Removed ') + count.toString() + ' expired invitations.')),
+        SnackBar(content: Text(ledgerKnownText(context, 'Removed ') + count.toString() + ledgerKnownText(context, ' expired invitations.'))),
       );
     }
   } catch (error) {
