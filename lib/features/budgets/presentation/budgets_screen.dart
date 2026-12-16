@@ -124,7 +124,7 @@ class _BudgetCard extends ConsumerWidget {
                   ],
                 ),
                 Text(
-                  '${budget.periodType == 'monthly' ? 'Monthly' : 'Weekly'} · '
+                  '${ledgerText(context, en: budget.periodType == 'monthly' ? 'Monthly' : 'Weekly', ar: budget.periodType == 'monthly' ? 'شهري' : 'أسبوعي')} · '
                   '${_formatDate(periodStart)} – ${_formatDate(periodEnd)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -188,7 +188,7 @@ class _BudgetCard extends ConsumerWidget {
                       return const Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          'No category limits yet. You can add them to split this budget.',
+                          ledgerText(context, en: 'No category limits yet. You can add them to split this budget.', ar: 'لا توجد حدود للفئات بعد. يمكنك إضافتها لتقسيم هذه الميزانية.'),
                           style: TextStyle(fontSize: 12),
                         ),
                       );
@@ -472,7 +472,7 @@ Future<void> _showCreateBudgetDialog(
                       value ?? '', decimalDigits: selectedCurrency().minorUnitScale,
                     );
                     return amount == null || amount <= 0
-                        ? 'Enter a valid positive limit.' : null;
+                        ? ledgerText(context, en: 'Enter a valid positive limit.', ar: 'أدخل حداً صالحاً أكبر من صفر.') : null;
                   },
                 ),
                 const SizedBox(height: 12),
@@ -562,7 +562,7 @@ class _BudgetsEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Set your first budget',
+              ledgerText(context, en: 'Set your first budget', ar: 'أنشئ ميزانيتك الأولى'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
