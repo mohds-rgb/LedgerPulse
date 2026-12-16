@@ -47,7 +47,7 @@ class CurrenciesScreen extends ConsumerWidget {
                   title: Text('${currency.code} · ${currency.localizedName}'),
                   subtitle: Text(
                     '${currency.name} · Symbol: ${currency.symbol} · '
-                    '${currency.minorUnitScale} decimal places',
+                    ledgerText(context, en: '${currency.minorUnitScale} decimal places', ar: '${currency.minorUnitScale} منازل عشرية'),
                   ),
                   trailing: Text(ledgerKnownText(context, currency.isActive ? 'Active' : 'Inactive')),
                 ),
@@ -72,8 +72,7 @@ class CurrenciesScreen extends ConsumerWidget {
                       child: Padding(
                         padding: EdgeInsets.all(18),
                         child: Text(
-                          'No rates have been entered. Add a manual rate with '
-                          'its source and effective date. No current rate is assumed.',
+                          ledgerText(context, en: 'No rates have been entered. Add a manual rate with its source and effective date. No current rate is assumed.', ar: 'لم تُدخل أي أسعار بعد. أضف سعراً يدوياً مع مصدره وتاريخ سريانه. لا يفترض التطبيق وجود سعر حالي.'),
                         ),
                       ),
                     );
@@ -89,7 +88,7 @@ class CurrenciesScreen extends ConsumerWidget {
                         ),
                         subtitle: Text(
                           'Source: ${rate.source}\n'
-                          'Effective: ${DateTime.fromMillisecondsSinceEpoch(rate.effectiveAt).toLocal()}',
+                          ledgerText(context, en: 'Effective: ', ar: 'ساري من: ') + DateTime.fromMillisecondsSinceEpoch(rate.effectiveAt).toLocal().toString(),
                         ),
                         isThreeLine: true,
                       ),
@@ -265,5 +264,5 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
 
 String? _positiveIntegerValidator(String? value) {
   final parsed = int.tryParse(value ?? '');
-  return parsed == null || parsed <= 0 ? 'Enter a positive integer.' : null;
+  return parsed == null || parsed <= 0 ? ledgerText(context, en: 'Enter a positive integer.', ar: 'أدخل عدداً صحيحاً موجباً.') : null;
 }
