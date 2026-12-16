@@ -67,7 +67,9 @@ class _LedgerPulseAppState extends State<LedgerPulseApp> {
 }
 
 class _LedgerPulseShell extends StatefulWidget {
-  const _LedgerPulseShell();
+  const _LedgerPulseShell({required this.onToggleLanguage});
+
+  final VoidCallback onToggleLanguage;
 
   @override
   State<_LedgerPulseShell> createState() => _LedgerPulseShellState();
