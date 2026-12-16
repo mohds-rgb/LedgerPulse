@@ -272,7 +272,7 @@ class _BudgetCard extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ledgerText(context, en: 'تعذرت أرشفة الميزانية. حاول مجدداً.', ar: 'تعذرت أرشفة الميزانية. حاول مجدداً.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Could not archive budget: $error', ar: 'تعذرت أرشفة الميزانية. حاول مجدداً.'))),
         );
       }
     }
@@ -333,7 +333,7 @@ class _BudgetCard extends ConsumerWidget {
                                 } catch (error) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(ledgerText(context, en: 'تعذر تنفيذ العملية. تحقق من البيانات وحاول مجدداً.', ar: 'تعذر تنفيذ العملية. تحقق من البيانات وحاول مجدداً.'))),
+                                      SnackBar(content: Text(ledgerText(context, en: '$error', ar: 'تعذر تنفيذ العملية. تحقق من البيانات وحاول مجدداً.'))),
                                     );
                                   }
                                 }
@@ -386,7 +386,7 @@ class _BudgetCard extends ConsumerWidget {
                     } catch (error) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(ledgerText(context, en: 'تعذرت إضافة الحد. تحقق من المبلغ وحاول مجدداً.', ar: 'تعذرت إضافة الحد. تحقق من المبلغ وحاول مجدداً.'))),
+                          SnackBar(content: Text(ledgerText(context, en: 'Could not add limit: $error', ar: 'تعذرت إضافة الحد. تحقق من المبلغ وحاول مجدداً.'))),
                         );
                       }
                     }
@@ -535,7 +535,7 @@ Future<void> _showCreateBudgetDialog(
       );
     } catch (error) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ledgerText(context, en: 'تعذر إنشاء الميزانية. تحقق من البيانات وحاول مجدداً.', ar: 'تعذر إنشاء الميزانية. تحقق من البيانات وحاول مجدداً.'))),
+        SnackBar(content: Text(ledgerText(context, en: 'Could not create budget: $error', ar: 'تعذر إنشاء الميزانية. تحقق من البيانات وحاول مجدداً.'))),
       );
     }
   }
