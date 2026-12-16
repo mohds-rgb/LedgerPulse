@@ -46,7 +46,7 @@ class CurrenciesScreen extends ConsumerWidget {
                   ),
                   title: Text('${currency.code} · ${currency.localizedName}'),
                   subtitle: Text(
-                    '${currency.name} · Symbol: ${currency.symbol} · '
+                    '${currency.name} · ' + ledgerText(context, en: 'Symbol: ', ar: 'الرمز: ') + '${currency.symbol} · ' +
                     ledgerText(context, en: '${currency.minorUnitScale} decimal places', ar: '${currency.minorUnitScale} منازل عشرية'),
                   ),
                   trailing: Text(ledgerKnownText(context, currency.isActive ? 'Active' : 'Inactive')),
@@ -67,10 +67,10 @@ class CurrenciesScreen extends ConsumerWidget {
                   }
                   final rates = rateSnapshot.data!;
                   if (rates.isEmpty) {
-                    return const Card(
+                    return Card(
                       elevation: 0,
                       child: Padding(
-                        padding: EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(18),
                         child: Text(
                           ledgerText(context, en: 'No rates have been entered. Add a manual rate with its source and effective date. No current rate is assumed.', ar: 'لم تُدخل أي أسعار بعد. أضف سعراً يدوياً مع مصدره وتاريخ سريانه. لا يفترض التطبيق وجود سعر حالي.'),
                         ),
@@ -87,7 +87,7 @@ class CurrenciesScreen extends ConsumerWidget {
                           '${rate.numerator}/${rate.denominator} ${rate.quoteCurrencyCode}',
                         ),
                         subtitle: Text(
-                          'Source: ${rate.source}\n'
+                          ledgerText(context, en: 'Source: ', ar: 'المصدر: ') + '${rate.source}\n' +
                           ledgerText(context, en: 'Effective: ', ar: 'ساري من: ') + DateTime.fromMillisecondsSinceEpoch(rate.effectiveAt).toLocal().toString(),
                         ),
                         isThreeLine: true,
