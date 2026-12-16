@@ -94,12 +94,7 @@ class HomeScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Offline-first storage', ar: 'التخزين المحلي أولاً')),
-        content: const Text(
-          'Your financial records are stored in the local database on this device. '
-          'Cloud accounts and synchronization are available as an optional Firebase feature '
-          'after the project is configured and cloud sync is enabled. Until then, your ledger '
-          'continues to work locally without sending data to the cloud.',
-        ),
+        content: Text(ledgerText(context, en: 'Your financial records are stored in the local database on this device. Cloud accounts and synchronization are available as an optional Firebase feature after the project is configured and cloud sync is enabled. Until then, your ledger continues to work locally without sending data to the cloud.', ar: 'تُخزّن سجلاتك المالية في قاعدة البيانات المحلية على هذا الجهاز. تتوفر الحسابات السحابية والمزامنة كميزة اختيارية عبر Firebase بعد إعداد المشروع وتفعيل المزامنة السحابية. وحتى ذلك الحين، يواصل سجلك العمل محلياً دون إرسال البيانات إلى السحابة.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -461,10 +456,7 @@ class _RevisionTile extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(ledgerText(context, en: 'Restore this version?', ar: 'هل تريد استعادة هذا الإصدار؟')),
-        content: const Text(
-          'The selected values will become the current transaction. '
-          'The current values will first be saved as a new revision.',
-        ),
+        content: Text(ledgerText(context, en: 'The selected values will become the current transaction. The current values will first be saved as a new revision.', ar: 'ستصبح القيم المحددة هي بيانات المعاملة الحالية، وسيتم أولاً حفظ القيم الحالية كسجل مراجعة جديد.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -484,7 +476,7 @@ class _RevisionTile extends ConsumerWidget {
           .revertTransactionToRevision(revision.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Previous transaction version restored.')),
+          SnackBar(content: Text(ledgerText(context, en: 'Previous transaction version restored.', ar: 'تمت استعادة إصدار المعاملة السابق.'))),
         );
       }
     } catch (error) {
@@ -540,10 +532,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                 children: [
                   const Icon(Icons.account_balance_wallet_outlined, size: 44),
                   const SizedBox(height: 12),
-                  const Text(
-                    ledgerText(context, en: 'Create an account first from the Accounts tab, then add a transaction.', ar: 'أنشئ حساباً أولاً من تبويب الحسابات، ثم أضف معاملة.'),
-                    textAlign: TextAlign.center,
-                  ),
+                  Text(ledgerText(context, en: 'Create an account first from the Accounts tab, then add a transaction.', ar: 'أنشئ حساباً أولاً من تبويب الحسابات، ثم أضف معاملة.'), textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => Navigator.pop(sheetContext),
