@@ -110,12 +110,12 @@ class _BudgetCard extends ConsumerWidget {
                       onSelected: (action) {
                         if (action == 'archive') _archiveBudget(context, ref);
                       },
-                      itemBuilder: (context) => const [
+                      itemBuilder: (context) => [
                         PopupMenuItem(
                           value: 'archive',
                           child: ListTile(
                             dense: true,
-                            leading: Icon(Icons.archive_outlined),
+                            leading: const Icon(Icons.archive_outlined),
                             title: Text(ledgerText(context, en: 'Archive budget', ar: 'أرشفة الميزانية')),
                           ),
                         ),
@@ -148,7 +148,7 @@ class _BudgetCard extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      'of ${formatMinorAmount(budget.limitMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale)}',
+                      ledgerText(context, en: 'of ', ar: 'من ') + formatMinorAmount(budget.limitMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -162,8 +162,8 @@ class _BudgetCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   isOver
-                      ? 'Over budget by ${formatMinorAmount(-progress.remainingMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale)}'
-                      : '${formatMinorAmount(progress.remainingMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale)} remaining',
+                      ? ledgerText(context, en: 'Over budget by ', ar: 'تجاوزت الميزانية بمقدار ') + formatMinorAmount(-progress.remainingMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale)
+                      : formatMinorAmount(progress.remainingMinor, currencyCode: budget.currencyCode, decimalDigits: currencyScale) + ledgerText(context, en: ' remaining', ar: ' متبقية'),
                   style: TextStyle(
                     color: isOver ? Theme.of(context).colorScheme.error : null,
                     fontWeight: FontWeight.w600,
@@ -185,11 +185,11 @@ class _BudgetCard extends ConsumerWidget {
                   builder: (context, allocationSnapshot) {
                     if (!allocationSnapshot.hasData ||
                         allocationSnapshot.data!.isEmpty) {
-                      return const Align(
+                      return Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           ledgerText(context, en: 'No category limits yet. You can add them to split this budget.', ar: 'لا توجد حدود للفئات بعد. يمكنك إضافتها لتقسيم هذه الميزانية.'),
-                          style: TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: 12),
                         ),
                       );
                     }
