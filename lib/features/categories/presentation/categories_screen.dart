@@ -76,7 +76,7 @@ class _CategoryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (error) {
-      return const Card(
+      return Card(
         elevation: 0,
         child: ListTile(title: Text(ledgerText(context, en: 'Could not load categories.', ar: 'تعذر تحميل الفئات.'))),
       );
@@ -88,10 +88,10 @@ class _CategoryList extends StatelessWidget {
       );
     }
     if (categories.isEmpty) {
-      return const Card(
+      return Card(
         elevation: 0,
         child: ListTile(
-          leading: Icon(Icons.label_outline),
+          leading: const Icon(Icons.label_outline),
           title: Text(ledgerText(context, en: 'No custom categories', ar: 'لا توجد فئات مخصصة')),
         ),
       );
@@ -248,8 +248,7 @@ Future<void> _archiveCategory(
     builder: (dialogContext) => AlertDialog(
       title: Text(ledgerText(context, en: 'Archive category?', ar: 'هل تريد أرشفة الفئة؟')),
       content: Text(
-        '“${category.name}” will no longer appear when recording new entries. '
-        ledgerText(context, en: 'Existing transaction history will remain unchanged.', ar: 'سيبقى سجل المعاملات الحالية دون تغيير.'),
+        ledgerText(context, en: '“${category.name}” will no longer appear when recording new entries. Existing transaction history will remain unchanged.', ar: 'لن تظهر الفئة “${category.name}” عند تسجيل قيود جديدة. سيبقى سجل المعاملات الحالية دون تغيير.'),
       ),
       actions: [
         TextButton(
