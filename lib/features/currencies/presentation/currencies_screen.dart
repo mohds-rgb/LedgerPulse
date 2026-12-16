@@ -186,12 +186,12 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                 TextFormField(
                   controller: source,
                   maxLength: 120,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: ledgerText(context, en: 'Rate source', ar: 'مصدر السعر'),
                     hintText: ledgerText(context, en: 'e.g. Manually provided reference', ar: 'مثال: مرجع تم توفيره يدوياً'),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Source is required.' : null,
+                      ? ledgerText(context, en: 'Source is required.', ar: 'مصدر السعر مطلوب.') : null,
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
