@@ -35,7 +35,7 @@ class CurrenciesScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text('Available currencies',
+              Text(ledgerText(context, en: 'Available currencies', ar: 'العملات المتاحة'),
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               ...currencies.map((currency) => Card(
@@ -53,7 +53,7 @@ class CurrenciesScreen extends ConsumerWidget {
                 ),
               )),
               const SizedBox(height: 20),
-              Text('Manual exchange-rate history',
+              Text(ledgerText(context, en: 'Manual exchange-rate history', ar: 'سجل أسعار الصرف اليدوية'),
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               FutureBuilder<List<ManualExchangeRate>>(
@@ -98,11 +98,7 @@ class CurrenciesScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Rates are entered manually and kept as exact fractions. '
-                'Adding a rate does not change existing transactions or balances.',
-                style: TextStyle(fontSize: 12),
-              ),
+              Text(ledgerText(context, en: 'Rates are entered manually and kept as exact fractions. Adding a rate does not change existing transactions or balances.', ar: 'تُدخل الأسعار يدوياً وتُحفظ ككسور دقيقة. إضافة سعر جديد لا تغيّر المعاملات أو الأرصدة الموجودة.'), style: const TextStyle(fontSize: 12)),
             ],
           );
         },
@@ -143,7 +139,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
               children: [
                 DropdownButtonFormField<String>(
                   value: baseCode,
-                  decoration: const InputDecoration(labelText: 'Base currency'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Base currency', ar: 'عملة الأساس')),
                   items: currencies.map((c) => DropdownMenuItem(
                     value: c.code, child: Text('${c.code} · ${c.localizedName}'),
                   )).toList(),
@@ -159,7 +155,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: quoteCode,
-                  decoration: const InputDecoration(labelText: 'Quote currency'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Quote currency', ar: 'عملة المقابلة')),
                   items: currencies.where((c) => c.code != baseCode).map((c) =>
                     DropdownMenuItem(value: c.code, child: Text('${c.code} · ${c.localizedName}'))
                   ).toList(),
@@ -172,7 +168,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                   Expanded(child: TextFormField(
                     controller: numerator,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Numerator'),
+                    decoration: InputDecoration(labelText: ledgerText(context, en: 'Numerator', ar: 'البسط')),
                     validator: _positiveIntegerValidator,
                   )),
                   const Padding(
@@ -182,7 +178,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                   Expanded(child: TextFormField(
                     controller: denominator,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Denominator'),
+                    decoration: InputDecoration(labelText: ledgerText(context, en: 'Denominator', ar: 'المقام')),
                     validator: _positiveIntegerValidator,
                   )),
                 ]),
@@ -191,7 +187,7 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                   controller: source,
                   maxLength: 120,
                   decoration: const InputDecoration(
-                    labelText: 'Rate source',
+                    labelText: ledgerText(context, en: 'Rate source', ar: 'مصدر السعر'),
                     hintText: ledgerText(context, en: 'e.g. Manually provided reference', ar: 'مثال: مرجع تم توفيره يدوياً'),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
@@ -210,15 +206,12 @@ Future<void> _addRate(BuildContext context, WidgetRef ref) async {
                       if (picked != null) setState(() => effectiveAt = picked);
                     },
                     icon: const Icon(Icons.calendar_today),
-                    label: Text('Effective date: ${effectiveAt.year}-'
+                    label: Text(ledgerText(context, en: 'Effective date', ar: 'تاريخ السريان') + ': ${effectiveAt.year}-'
                       '${effectiveAt.month.toString().padLeft(2, '0')}-'
                       '${effectiveAt.day.toString().padLeft(2, '0')}'),
                   ),
                 ),
-                const Text(
-                  'Meaning: 1 base currency = numerator ÷ denominator quote currency.',
-                  style: TextStyle(fontSize: 12),
-                ),
+                Text(ledgerText(context, en: 'Meaning: 1 base currency = numerator ÷ denominator quote currency.', ar: 'المعنى: وحدة واحدة من عملة الأساس = البسط ÷ المقام من عملة المقابلة.'), style: const TextStyle(fontSize: 12)),
               ],
             ),
           ),
