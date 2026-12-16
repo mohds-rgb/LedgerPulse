@@ -226,5 +226,5 @@ class FinancialInsightsCalculator {
   }
 
   String _monthKey(DateTime month) =>
-      '\${month.year.toString().padLeft(4, '0')}-\${month.month.toString().padLeft(2, '0')}';
+      '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
 }
