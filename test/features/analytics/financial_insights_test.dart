@@ -91,7 +91,7 @@ void main() {
       ],
       transactions: [
         entry(id: 'usd-expense', currency: 'USD', amount: 1000),
-        entry(id: 'eur-expense', currency: 'EUR', amount: 2000),
+        entry(id: 'eur-expense', currency: 'EUR', amount: 2000, accountId: 'eur'),
       ],
     );
 
