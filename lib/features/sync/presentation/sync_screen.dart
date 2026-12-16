@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -280,7 +281,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         FilledButton.icon(
           onPressed: _working || !user.emailVerified ? null : _syncNow,
           icon: const Icon(Icons.sync),
-          label: Text(_working ? 'Synchronizing…' : 'Synchronize now'),
+          label: Text(_working ? 'Synchronizing…' : ledgerText(context, en: 'Synchronize now', ar: 'زامن الآن')),
         ),
         const SizedBox(height: 12),
         Card(
@@ -305,12 +306,12 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
                 OutlinedButton.icon(
                   onPressed: _working || !user.emailVerified ? null : _exportCloudArchive,
                   icon: const Icon(Icons.download_outlined),
-                  label: const Text('Export cloud archive'),
+                  label: Text(ledgerText(context, en: 'Export cloud archive', ar: 'تصدير نسخة سحابية')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _working || !user.emailVerified ? null : _restoreCloudArchive,
                   icon: const Icon(Icons.restore_outlined),
-                  label: const Text('Restore cloud archive'),
+                  label: Text(ledgerText(context, en: 'Restore cloud archive', ar: 'استعادة نسخة سحابية')),
                 ),
               ],
             ),
@@ -346,7 +347,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         OutlinedButton.icon(
           onPressed: _working ? null : _signOut,
           icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
+          label: Text(ledgerText(context, en: 'Sign out', ar: 'تسجيل الخروج')),
         ),
         const SizedBox(height: 12),
         const Text(
