@@ -118,7 +118,7 @@ void main() {
   test('survival runway responds only to discretionary reduction', () {
     final result = calculator.calculate(
       now: now,
-      accounts: [account(opening: 90000)],
+      accounts: [account(opening: 135000)],
       transactions: [
         entry(id: 'essential-oct', amount: 10000, date: DateTime(2026, 10, 10)),
         entry(id: 'essential-nov', amount: 10000, date: DateTime(2026, 11, 10)),
