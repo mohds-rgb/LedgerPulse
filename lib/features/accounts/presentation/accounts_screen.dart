@@ -86,7 +86,7 @@ class _AccountCard extends ConsumerWidget {
             ),
             title: Text(account.name),
             subtitle: Text(
-              '${_accountTypeLabel(account.accountType)} · ${account.currencyCode}',
+              '${_accountTypeLabel(context, account.accountType)} · ${account.currencyCode}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -309,7 +309,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
                     final amount = parseAmountToMinor(
                       value ?? '', decimalDigits: selectedCurrency().minorUnitScale,
                     );
-                    return amount == null ? 'Enter a valid non-negative amount.' : null;
+                    return amount == null ? ledgerText(context, en: 'Enter a valid non-negative amount.', ar: 'أدخل مبلغاً صالحاً غير سالب.') : null;
                   },
                 ),
               ],
@@ -365,16 +365,16 @@ IconData _accountIcon(String type) {
   }
 }
 
-String _accountTypeLabel(String type) {
+String _accountTypeLabel(BuildContext context, String type) {
   switch (type) {
     case 'bank':
-      return 'Bank account';
+      return ledgerText(context, en: 'Bank account', ar: 'حساب مصرفي');
     case 'wallet':
-      return 'Digital wallet';
+      return ledgerText(context, en: 'Digital wallet', ar: 'محفظة رقمية');
     case 'cash':
-      return 'Cash';
+      return ledgerText(context, en: 'Cash', ar: 'نقدي');
     default:
-      return 'Other';
+      return ledgerText(context, en: 'Other', ar: 'أخرى');
   }
 }
 
@@ -391,7 +391,7 @@ class _AccountsEmptyState extends StatelessWidget {
               const Icon(Icons.account_balance_wallet_outlined, size: 52),
               const SizedBox(height: 16),
               Text(
-                'No accounts yet',
+                ledgerText(context, en: 'No accounts yet', ar: 'لا توجد حسابات بعد'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
