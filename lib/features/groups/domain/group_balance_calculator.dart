@@ -73,6 +73,11 @@ class GroupBalanceCalculator {
     if (amountMinor <= 0 || amountMinor > GroupSplitCalculator.maxSafeMinor) {
       throw ArgumentError('Settlement amount is outside the safe integer range.');
     }
+    final maxSafeMinor = GroupSplitCalculator.maxSafeMinor;
+    if (fromBalanceMinor < -maxSafeMinor || fromBalanceMinor > maxSafeMinor ||
+        toBalanceMinor < -maxSafeMinor || toBalanceMinor > maxSafeMinor) {
+      throw ArgumentError('Settlement balances are outside the safe integer range.');
+    }
     if (fromBalanceMinor >= 0 || toBalanceMinor <= 0 ||
         BigInt.from(amountMinor) > -BigInt.from(fromBalanceMinor) ||
         BigInt.from(amountMinor) > BigInt.from(toBalanceMinor)) {
