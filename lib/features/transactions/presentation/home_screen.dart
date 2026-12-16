@@ -497,11 +497,9 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
   var selectedAccountId = '';
   var selectedCategory = '';
   var saving = false;
-  var selectedRateId = '';
   final database = ref.read(databaseProvider);
   final currencyRows = await database.listCurrencies(activeOnly: false);
   final currencyScales = {for (final currency in currencyRows) currency.code: currency.minorUnitScale};
-  final manualRates = await database.listManualExchangeRates();
 
   await showModalBottomSheet<void>(
     context: context,
