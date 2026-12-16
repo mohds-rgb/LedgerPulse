@@ -612,8 +612,8 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                   ),
                 )),
               ] else
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(ledgerKnownText(context, 'The amount is split across all active members. Any remainder is allocated deterministically in member-ID order.')),
                 ),
               const SizedBox(height: 8),
