@@ -33,7 +33,7 @@ class AccountsScreen extends ConsumerWidget {
         stream: database.watchAccounts(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')));
+            return Center(child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -224,7 +224,7 @@ class _AccountCard extends ConsumerWidget {
       await ref.read(databaseProvider).archiveAccount(account.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(ledgerText(context, en: 'Account archived.', ar: 'تمت أرشفة الحساب.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Account archived.', ar: 'تمت أرشفة الحساب.'))),
         );
       }
     } catch (error) {
@@ -342,7 +342,7 @@ Future<void> _showCreateAccount(BuildContext context, WidgetRef ref) async {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(ledgerText(context, en: 'Account created.', ar: 'تم إنشاء الحساب.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Account created.', ar: 'تم إنشاء الحساب.'))),
         );
       }
     } catch (error) {
