@@ -22,6 +22,10 @@
 - Completed a focused secondary-screen localization pass for deleted-record recovery: empty states, deleted transfer/transaction descriptions, restore confirmations, and recovery feedback now use Arabic/English copy while transaction categories remain user data.
 - Completed analytics secondary-copy localization for resilience status descriptions and estimated runway labels; month values and all underlying calculations remain unchanged.
 - Completed additional budget, category, and currency helper-copy localization, including budget progress/remaining labels, category archive confirmation, currency symbol/source labels, and empty exchange-rate guidance.
+- Reviewed account, budget, category, currency, transaction, transfer, and group expense/settlement forms. Field labels, required/positive-amount validation feedback, save errors, and currency precision guidance use Arabic/English UI copy while preserving the original validation conditions and integer-minor-unit parsing.
+- Added explicit decimal-precision helper text to category budget limits and group expense, exact-share, and settlement amount fields; no financial parsing or split arithmetic was changed.
+- Corrected the manual exchange-rate positive-integer validators to receive the active `BuildContext` explicitly, so their Arabic/English validation message resolves correctly.
+- Removed invalid `const` qualifiers from transaction-history and transfer empty/error widgets whose text depends on the active locale.
 - Corrected locale-dependent widgets that were incorrectly marked `const`, so localized text can be resolved from the active `BuildContext`.
 - Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
 - Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
