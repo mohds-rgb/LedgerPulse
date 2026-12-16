@@ -486,6 +486,19 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     }
   }
 
+  String _recordKindLabel(BuildContext context, Object? value) {
+    switch (value) {
+      case 'income':
+        return ledgerText(context, en: 'Income', ar: 'دخل');
+      case 'expense':
+        return ledgerText(context, en: 'Expense', ar: 'مصروف');
+      case 'transfer':
+        return ledgerText(context, en: 'Transfer', ar: 'تحويل');
+      default:
+        return value?.toString() ?? '';
+    }
+  }
+
   dynamic _decodeJson(String value) {
     try { return jsonDecode(value); } catch (_) { return null; }
   }
@@ -497,7 +510,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       case 'account':
         return '${map['name'] ?? ledgerText(context, en: 'Account', ar: 'حساب')} · ${map['currencyCode'] ?? ''}';
       case 'category':
-        return '${map['name'] ?? ledgerText(context, en: 'Category', ar: 'فئة')} · ${map['kind'] ?? ''}';
+        return '${map['name'] ?? ledgerText(context, en: 'Category', ar: 'فئة')} · ${_recordKindLabel(context, map['kind'])}';
       case 'budget':
         return ledgerText(context, en: 'Budget', ar: 'ميزانية') + ' · ${map['name'] ?? ''} · ${map['currencyCode'] ?? ''} · ${map['limitMinor'] ?? ''} ' + ledgerText(context, en: 'minor units', ar: 'وحدة صغرى');
       case 'budget_allocation':
@@ -505,7 +518,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       case 'transaction':
         final transaction = map['transaction'];
         if (transaction is Map) {
-          return '${transaction['type'] ?? ''} · ${transaction['amountMinor'] ?? ''} ${transaction['currencyCode'] ?? ''} · ${transaction['category'] ?? ''}';
+          return '${_recordKindLabel(context, transaction['type'])} · ${transaction['amountMinor'] ?? ''} ${transaction['currencyCode'] ?? ''} · ${transaction['category'] ?? ''}';
         }
         return ledgerText(context, en: 'Transaction details unavailable', ar: 'تفاصيل المعاملة غير متاحة');
       case 'transfer':
