@@ -1,0 +1,57 @@
+# Phase 6 — Localization & UX Delivery
+
+## Branch and scope
+
+- Branch: `phase-6-localization-ux`
+- Base: `phase-5-analytics-survival-mode`
+- The phase is isolated. No merge into `main`, Phase 4, or Phase 5 is performed.
+- No new paid service, subscription, API, or dependency was introduced for localization.
+
+## Delivered at source level
+
+- Added Flutter's official Material, Widgets, and Cupertino localization delegates.
+- Registered English (`en`) and Arabic (`ar`) as supported locales.
+- Added locale resolution: Arabic devices select Arabic; other device locales fall back to English.
+- Added an in-app language switch in the main navigation.
+- Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
+- Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
+- Set Intl's default locale from the active app locale so Intl-backed dates and number grouping follow the selected language.
+- Added widget tests for the shared English/Arabic text selector.
+
+## Data and security boundaries
+
+- No database schema or migration changes.
+- No financial calculation, currency conversion, exchange-rate, transaction, group approval, membership, Firestore Rules, or synchronization protocol changes intended.
+- User-entered content, member names, account names, transaction notes, identifiers, and server-provided values are not translated or rewritten.
+- Raw exception text is not intentionally displayed in the touched transaction/account/budget/category/currency/recovery/group/sync error paths; generic user-facing errors are used instead.
+- No sensitive financial or personal values are added to diagnostic output by this phase.
+
+## RTL and LTR
+
+Flutter's localization delegates provide locale directionality. Arabic uses RTL and English uses LTR through the active MaterialApp locale. Widgets should continue to use directional layout primitives (for example, EdgeInsetsDirectional and AlignmentDirectional) where explicit alignment or spacing is needed.
+
+## Verification status
+
+Runtime verification remains deferred in accordance with the project decision. The following have not been run as part of this phase:
+
+- `flutter pub get`
+- `flutter analyze`
+- `flutter test`
+- Android emulator/device checks
+- Screenshot/layout review on narrow and wide screens
+- Accessibility and screen-reader review
+
+The widget tests are added but are not claimed as passing. Do not treat this branch as production-ready until the deferred verification stage is completed.
+
+## Known limitations and follow-up
+
+- This phase establishes bilingual support and localizes the primary flows and key UI copy; it is not a certified human-reviewed translation of every text literal in the application.
+- Some explanatory copy and secondary prompts in complex group and cloud-archive workflows may still require translation review.
+- RTL layout requires visual inspection on actual devices, especially in dense forms, charts, dialogs, and navigation.
+- Language selection is currently in-memory for the running app and is not persisted across restarts.
+- Currency symbol/code and user-defined names remain data, not translated labels.
+- Date and number locale behavior depends on the Intl/Flutter localization data available in the resolved Flutter SDK.
+
+## Security statement
+
+This is a source-level implementation and documentation review only. No penetration test, emulator-based Firestore Rules test, concurrency test, or formal security audit was performed. No claim is made that the application is vulnerability-free or production-secure.
