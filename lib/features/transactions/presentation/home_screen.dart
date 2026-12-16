@@ -176,7 +176,7 @@ class _TransactionCard extends ConsumerWidget {
               },
               itemBuilder: (context) => [
                 if (!isTransfer) ...[
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'edit',
                     child: ListTile(
                       dense: true,
@@ -184,7 +184,7 @@ class _TransactionCard extends ConsumerWidget {
                       title: Text(ledgerText(context, en: 'Edit', ar: 'تعديل')),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'history',
                     child: ListTile(
                       dense: true,
@@ -193,7 +193,7 @@ class _TransactionCard extends ConsumerWidget {
                     ),
                   ),
                 ],
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'delete',
                   child: ListTile(
                     dense: true,
