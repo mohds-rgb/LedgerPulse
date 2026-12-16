@@ -25,6 +25,8 @@ The project is being developed with an emphasis on reliable financial data handl
 - **Currency and rate synchronization:** synchronize custom currency definitions and manual rate history through durable, validated cloud events and cloud archives.
 - **Shared groups:** create private groups with manual participants, verified account invitations, and secure manual-to-account linking that preserves ledger history, with owner/admin/member permissions.
 - **Expense splits and settlements:** support deterministic equal splits, exact custom allocations, pending approvals, immutable approved entries, and group balance calculations.
+- **Financial insights:** review six-month income/expense trends, current-month category spending, and currency-separated account balances.
+- **Survival Mode:** explore essential-spending runway and discretionary-reduction scenarios using recent local spending history.
 - **Group security:** keep shared group records separate from each user's private ledger; enforce membership and role checks in Firestore Rules.
 - **Local data and synchronization:** use a local database and a durable outbox-based synchronization design.
 
@@ -62,7 +64,7 @@ Free-tier quotas and provider limitations still apply. Any move to a paid servic
 
 ## Current development status
 
-The project has progressed through its foundational application, local-data, synchronization, currency, and shared-groups work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md) for the detailed permission model and [Phase 4 security review](docs/PHASE_4_SECURITY_REVIEW.md) for the money/data protection policy, static review findings, and production security gates.
+The project has progressed through its foundational application, local-data, synchronization, currency, shared-groups, and analytics work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Phase 5 analytics and Survival Mode are implemented at source level on the phase-5 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md), [Phase 4 security review](docs/PHASE_4_SECURITY_REVIEW.md), [Phase 5 delivery](docs/PHASE_5_DELIVERY.md), and [Phase 5 assumptions and limitations](docs/PHASE_5_ASSUMPTIONS_AND_LIMITATIONS.md) for details.
 
 The following verification work is intentionally deferred to a dedicated later stage:
 
