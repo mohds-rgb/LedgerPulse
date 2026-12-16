@@ -39,7 +39,7 @@ class GroupsScreen extends ConsumerWidget {
     }
     final repository = GroupRepository();
     return Scaffold(
-      appBar: AppBar(title: Text(ledgerText(context, en: 'Shared groups', ar: 'المجموعات المشتركة')), actions: [IconButton(tooltip: 'Accept invitation', icon: const Icon(Icons.mark_email_unread_outlined), onPressed: () => _acceptInvitation(context))]),
+      appBar: AppBar(title: Text(ledgerText(context, en: 'Shared groups', ar: 'المجموعات المشتركة')), actions: [IconButton(tooltip: ledgerText(context, en: 'Accept invitation', ar: 'قبول الدعوة'), icon: const Icon(Icons.mark_email_unread_outlined), onPressed: () => _acceptInvitation(context))]),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: repository.watchMyGroups(),
         builder: (context, snapshot) {
@@ -135,7 +135,7 @@ Future<void> _acceptInvitation(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Accept group invitation'),
+      title: Text(ledgerText(context, en: 'Accept group invitation', ar: 'قبول دعوة المجموعة')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -144,8 +144,8 @@ Future<void> _acceptInvitation(BuildContext context) async {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Accept')),
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(ledgerText(context, en: 'Accept', ar: 'قبول'))),
       ],
     ),
   );
@@ -156,7 +156,7 @@ Future<void> _acceptInvitation(BuildContext context) async {
         invitationId: inviteController.text.trim(),
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You joined the group.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(ledgerText(context, en: 'You joined the group.', ar: 'انضممت إلى المجموعة.'))));
       }
     } catch (error) {
       _showError(context, error);
@@ -175,7 +175,7 @@ Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('Create shared group'),
+        title: Text(ledgerText(context, en: 'Create shared group', ar: 'إنشاء مجموعة مشتركة')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -191,8 +191,8 @@ Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: name.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Create')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
+          FilledButton(onPressed: name.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, true), child: Text(ledgerText(context, en: 'Create', ar: 'إنشاء'))),
         ],
       ),
     ),
@@ -229,7 +229,7 @@ class GroupDetailScreen extends ConsumerWidget {
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: repository.watchMembers(groupId),
         builder: (context, memberSnapshot) {
-          if (memberSnapshot.hasError) return const Center(child: Text('Group members are unavailable.'));
+          if (memberSnapshot.hasError) return const Center(child: Text(ledgerText(context, en: 'Group members are unavailable.', ar: 'أعضاء المجموعة غير متاحين.')));
           if (!memberSnapshot.hasData) return const Center(child: CircularProgressIndicator());
           final members = memberSnapshot.data!.docs;
           final memberMap = <String, Map<String, dynamic>>{};
@@ -271,12 +271,12 @@ class GroupDetailScreen extends ConsumerWidget {
                           },
                           itemBuilder: (context) => [
                             if (manual)
-                              const PopupMenuItem(value: 'link', child: Text('Link to verified account')),
+                              const PopupMenuItem(value: 'link', child: Text(ledgerText(context, en: 'Link to verified account', ar: 'ربط بحساب موثّق'))),
                             if (!manual && myRole == 'owner' && data['role'] != 'admin')
-                              const PopupMenuItem(value: 'promote', child: Text('Make admin')),
+                              const PopupMenuItem(value: 'promote', child: Text(ledgerText(context, en: 'Make admin', ar: 'تعيين مسؤول'))),
                             if (!manual && myRole == 'owner' && data['role'] == 'admin')
-                              const PopupMenuItem(value: 'demote', child: Text('Make member')),
-                            const PopupMenuItem(value: 'remove', child: Text('Remove from group')),
+                              const PopupMenuItem(value: 'demote', child: Text(ledgerText(context, en: 'Make member', ar: 'تعيين عضواً'))),
+                            const PopupMenuItem(value: 'remove', child: Text(ledgerText(context, en: 'Remove from group', ar: 'إزالة من المجموعة'))),
                           ],
                         )
                       : null,
@@ -299,7 +299,7 @@ class GroupDetailScreen extends ConsumerWidget {
                     OutlinedButton.icon(
                       onPressed: () => _cleanupInvites(context, repository, groupId),
                       icon: const Icon(Icons.cleaning_services_outlined),
-                      label: const Text('Clean expired invites'),
+                      label: Text(ledgerText(context, en: 'Clean expired invites', ar: 'تنظيف الدعوات المنتهية')),
                     ),
                   ],
                 ),
@@ -308,9 +308,9 @@ class GroupDetailScreen extends ConsumerWidget {
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchProposals(groupId),
                 builder: (context, snapshot) {
-                  if (snapshot.hasError) return const Text('Could not load requests.');
+                  if (snapshot.hasError) return Text(ledgerText(context, en: 'Could not load requests.', ar: 'تعذر تحميل الطلبات.'));
                   if (!snapshot.hasData) return const LinearProgressIndicator();
-                  if (snapshot.data!.docs.isEmpty) return const Text('No pending requests.');
+                  if (snapshot.data!.docs.isEmpty) return Text(ledgerText(context, en: 'No pending requests.', ar: 'لا توجد طلبات معلقة.'));
                   return Column(
                     children: snapshot.data!.docs.map((doc) {
                       final data = doc.data();
@@ -338,13 +338,13 @@ class GroupDetailScreen extends ConsumerWidget {
                               if (isManager)
                                 Row(
                                   children: [
-                                    TextButton(onPressed: () => _decide(context, repository, groupId, doc.id, false), child: const Text('Reject')),
+                                    TextButton(onPressed: () => _decide(context, repository, groupId, doc.id, false), child: Text(ledgerText(context, en: 'Reject', ar: 'رفض'))),
                                     const Spacer(),
-                                    FilledButton(onPressed: () => _decide(context, repository, groupId, doc.id, true), child: const Text('Approve')),
+                                    FilledButton(onPressed: () => _decide(context, repository, groupId, doc.id, true), child: Text(ledgerText(context, en: 'Approve', ar: 'موافقة'))),
                                   ],
                                 )
                               else
-                                const Text('Waiting for a manager to review.'),
+                                Text(ledgerText(context, en: 'Waiting for a manager to review.', ar: 'بانتظار مراجعة المسؤول.')),
                             ],
                           ),
                         ),
@@ -358,7 +358,7 @@ class GroupDetailScreen extends ConsumerWidget {
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchBalances(groupId),
                 builder: (context, snapshot) {
-                  if (snapshot.hasError) return const Text('Could not calculate balances.');
+                  if (snapshot.hasError) return Text(ledgerText(context, en: 'Could not calculate balances.', ar: 'تعذر حساب الأرصدة.'));
                   if (!snapshot.hasData) return const LinearProgressIndicator();
                   final balances = <String, int>{};
                   for (final document in snapshot.data!.docs) {
@@ -367,11 +367,11 @@ class GroupDetailScreen extends ConsumerWidget {
                     final amount = data['balanceMinor'];
                     if (memberId is! String || memberId != document.id ||
                         amount is! int || amount < -GroupSplitCalculator.maxSafeMinor || amount > GroupSplitCalculator.maxSafeMinor) {
-                      return const Text('Balance data needs review before it can be displayed.');
+                      return Text(ledgerText(context, en: 'Balance data needs review before it can be displayed.', ar: 'تحتاج بيانات الرصيد إلى مراجعة قبل عرضها.'));
                     }
                     balances[memberId] = amount;
                   }
-                  if (balances.isEmpty) return const Text('No group balances yet.');
+                  if (balances.isEmpty) return Text(ledgerText(context, en: 'No group balances yet.', ar: 'لا توجد أرصدة للمجموعة بعد.'));
                   return Column(
                     children: balances.entries.map((entry) {
                       final name = memberMap[entry.key]?['displayName'] as String? ?? 'Former member';
@@ -393,9 +393,9 @@ class GroupDetailScreen extends ConsumerWidget {
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchRecentEntries(groupId),
                 builder: (context, snapshot) {
-                  if (snapshot.hasError) return const Text('Could not load approved activity.');
+                  if (snapshot.hasError) return Text(ledgerText(context, en: 'Could not load approved activity.', ar: 'تعذر تحميل النشاط المعتمد.'));
                   if (!snapshot.hasData) return const LinearProgressIndicator();
-                  if (snapshot.data!.docs.isEmpty) return const Text('No approved activity yet.');
+                  if (snapshot.data!.docs.isEmpty) return Text(ledgerText(context, en: 'No approved activity yet.', ar: 'لا يوجد نشاط معتمد بعد.'));
                   return Column(
                     children: snapshot.data!.docs.map((doc) {
                       final data = doc.data();
@@ -415,13 +415,13 @@ class GroupDetailScreen extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: myRole == null ? null : () => _submitExpense(context, repository, groupId, members, uid, currencyCode, minorUnitScale, isManager),
                 icon: const Icon(Icons.add_card),
-                label: const Text('Submit expense for approval'),
+                label: Text(ledgerText(context, en: 'Submit expense for approval', ar: 'إرسال مصروف للموافقة')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: myRole == null || members.length < 2 ? null : () => _submitSettlement(context, repository, groupId, members, uid, currencyCode, minorUnitScale, isManager),
                 icon: const Icon(Icons.payments_outlined),
-                label: const Text('Submit settlement for approval'),
+                label: Text(ledgerText(context, en: 'Submit settlement for approval', ar: 'إرسال تسوية للموافقة')),
               ),
               const SizedBox(height: 12),
               const Text('Submitted requests do not change balances. Only an owner or admin can approve them. Approved records are immutable; corrections must be recorded as new entries.', style: TextStyle(fontSize: 12)),
@@ -484,8 +484,8 @@ Future<void> _addManual(BuildContext context, GroupRepository repository, String
       title: Text(ledgerText(context, en: 'Add manual member', ar: 'إضافة عضو يدوي')),
       content: TextField(controller: controller, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Display name')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Add')),
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: Text(ledgerText(context, en: 'Add', ar: 'إضافة'))),
       ],
     ),
   );
@@ -526,7 +526,7 @@ Future<void> _invite(
         decoration: const InputDecoration(labelText: 'Verified account email'),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Create invitation')),
       ],
     ),
@@ -622,7 +622,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
         ],
       ),
@@ -712,7 +712,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
         ],
       ),
