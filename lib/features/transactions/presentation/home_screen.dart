@@ -22,12 +22,12 @@ class HomeScreen extends ConsumerWidget {
         title: Text(ledgerText(context, en: 'Overview', ar: 'نظرة عامة')),
         actions: [
           IconButton(
-            tooltip: 'Transfer between accounts',
+            tooltip: ledgerText(context, en: 'Transfer between accounts', ar: 'تحويل بين الحسابات'),
             onPressed: () => showTransferSheet(context, ref),
             icon: const Icon(Icons.swap_horiz_rounded),
           ),
           IconButton(
-            tooltip: 'Deleted records',
+            tooltip: ledgerText(context, en: 'Deleted records', ar: 'السجلات المحذوفة'),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -38,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.restore_from_trash_outlined),
           ),
           IconButton(
-            tooltip: 'Backup and restore',
+            tooltip: ledgerText(context, en: 'Backup and restore', ar: 'النسخ الاحتياطي والاستعادة'),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -49,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.backup_outlined),
           ),
           IconButton(
-            tooltip: 'Offline storage information',
+            tooltip: ledgerText(context, en: 'Offline storage information', ar: 'معلومات التخزين دون اتصال'),
             onPressed: () => _showLocalStorageInfo(context),
             icon: const Icon(Icons.cloud_off_outlined),
           ),
@@ -60,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(
-              child: Text('Could not load local transactions.'),
+              child: Text(ledgerText(context, en: 'Could not load local transactions.', ar: 'تعذر تحميل السجلات المحلية.')),
             );
           }
           if (!snapshot.hasData) {
@@ -93,7 +93,7 @@ class HomeScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Offline-first storage'),
+        title: Text(ledgerText(context, en: 'Offline-first storage', ar: 'التخزين المحلي أولاً')),
         content: const Text(
           'Your financial records are stored in the local database on this device. '
           'Cloud accounts and synchronization are available as an optional Firebase feature '
@@ -103,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
+            child: Text(ledgerText(context, en: 'Close', ar: 'إغلاق')),
           ),
         ],
       ),
@@ -203,7 +203,7 @@ class _TransactionCard extends ConsumerWidget {
                   child: ListTile(
                     dense: true,
                     leading: Icon(Icons.delete_outline),
-                    title: Text('Delete'),
+                    title: Text(ledgerText(context, en: 'Delete', ar: 'حذف')),
                   ),
                 ),
               ],
@@ -229,7 +229,7 @@ class _TransactionCard extends ConsumerWidget {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit transaction'),
+        title: Text(ledgerText(context, en: 'Edit transaction', ar: 'تعديل السجل')),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -273,7 +273,7 @@ class _TransactionCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () {
@@ -281,7 +281,7 @@ class _TransactionCard extends ConsumerWidget {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('Save'),
+            child: Text(ledgerText(context, en: 'Save', ar: 'حفظ')),
           ),
         ],
       ),
@@ -318,7 +318,7 @@ class _TransactionCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete transaction?'),
+        title: Text(ledgerText(context, en: 'Delete transaction?', ar: 'هل تريد حذف السجل؟')),
         content: Text(
           item.transferId == null
               ? 'This record will be hidden from the active ledger. Its local row will remain as a soft-deleted record.'
@@ -327,11 +327,11 @@ class _TransactionCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
+            child: Text(ledgerText(context, en: 'Delete', ar: 'حذف')),
           ),
         ],
       ),
@@ -342,7 +342,7 @@ class _TransactionCard extends ConsumerWidget {
       await ref.read(databaseProvider).softDeleteTransaction(item.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Transaction deleted.')),
+          const SnackBar(content: Text(ledgerText(context, en: 'Transaction deleted.', ar: 'تم حذف السجل.'))),
         );
       }
     } catch (error) {
@@ -367,7 +367,7 @@ class _TransactionCard extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Transaction revision history'),
+        title: Text(ledgerText(context, en: 'Transaction revision history', ar: 'سجل تعديلات المعاملة')),
         content: SizedBox(
           width: double.maxFinite,
           height: 360,
@@ -377,7 +377,7 @@ class _TransactionCard extends ConsumerWidget {
                 .watchTransactionRevisions(item.id),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Center(child: Text('Could not load revision history.'));
+                return const Center(child: Text(ledgerText(context, en: 'Could not load revision history.', ar: 'تعذر تحميل سجل التعديلات.')));
               }
               if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
@@ -385,7 +385,7 @@ class _TransactionCard extends ConsumerWidget {
               final revisions = snapshot.data!;
               if (revisions.isEmpty) {
                 return const Center(
-                  child: Text('No previous revisions have been recorded.'),
+                  child: Text(ledgerText(context, en: 'No previous revisions have been recorded.', ar: 'لا توجد تعديلات سابقة مسجلة.')),
                 );
               }
               return ListView.separated(
@@ -402,7 +402,7 @@ class _TransactionCard extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
+            child: Text(ledgerText(context, en: 'Close', ar: 'إغلاق')),
           ),
         ],
       ),
@@ -446,7 +446,7 @@ class _RevisionTile extends ConsumerWidget {
             child: TextButton.icon(
               onPressed: () => _restoreRevision(context, ref),
               icon: const Icon(Icons.history_rounded, size: 18),
-              label: const Text('Restore this version'),
+              label: Text(ledgerText(context, en: 'Restore this version', ar: 'استعادة هذا الإصدار')),
             ),
           ),
         ],
@@ -460,7 +460,7 @@ class _RevisionTile extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Restore this version?'),
+        title: Text(ledgerText(context, en: 'Restore this version?', ar: 'هل تريد استعادة هذا الإصدار؟')),
         content: const Text(
           'The selected values will become the current transaction. '
           'The current values will first be saved as a new revision.',
@@ -468,11 +468,11 @@ class _RevisionTile extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Restore version'),
+            child: Text(ledgerText(context, en: 'Restore version', ar: 'استعادة الإصدار')),
           ),
         ],
       ),
@@ -522,7 +522,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
           if (accountSnapshot.hasError) {
             return const Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Could not load accounts.'),
+              child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')),
             );
           }
           if (!accountSnapshot.hasData) {
@@ -547,7 +547,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => Navigator.pop(sheetContext),
-                    child: const Text('Close'),
+                    child: Text(ledgerText(context, en: 'Close', ar: 'إغلاق')),
                   ),
                 ],
               ),
@@ -606,11 +606,11 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                             items: const [
                               DropdownMenuItem(
                                 value: 'expense',
-                                child: Text('Expense'),
+                                child: Text(ledgerText(context, en: 'Expense', ar: 'مصروف')),
                               ),
                               DropdownMenuItem(
                                 value: 'income',
-                                child: Text('Income'),
+                                child: Text(ledgerText(context, en: 'Income', ar: 'دخل')),
                               ),
                             ],
                             onChanged: saving
@@ -695,11 +695,11 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                               items: const [
                                 DropdownMenuItem(
                                   value: 'essential',
-                                  child: Text('Essential'),
+                                  child: Text(ledgerText(context, en: 'Essential', ar: 'أساسي')),
                                 ),
                                 DropdownMenuItem(
                                   value: 'discretionary',
-                                  child: Text('Discretionary'),
+                                  child: Text(ledgerText(context, en: 'Discretionary', ar: 'غير أساسي')),
                                 ),
                               ],
                               onChanged: saving
@@ -812,7 +812,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
         if (snapshot.hasError) {
           return const Padding(
             padding: EdgeInsets.all(24),
-            child: Text('Could not load accounts.'),
+            child: Text(ledgerText(context, en: 'Could not load accounts.', ar: 'تعذر تحميل الحسابات.')),
           );
         }
         if (!snapshot.hasData) {
