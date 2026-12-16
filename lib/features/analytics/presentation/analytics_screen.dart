@@ -114,10 +114,10 @@ class _BalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final level = insight.resilienceLevel;
     final label = switch (level) {
-      'critical' => 'Below one month of essential spending',
-      'caution' => 'Less than three months of essential spending',
-      'stable' => 'At least three months of essential spending',
-      _ => 'Not enough essential-spending history yet',
+      'critical' => ledgerText(context, en: 'Below one month of essential spending', ar: 'أقل من شهر واحد من الإنفاق الأساسي'),
+      'caution' => ledgerText(context, en: 'Less than three months of essential spending', ar: 'أقل من ثلاثة أشهر من الإنفاق الأساسي'),
+      'stable' => ledgerText(context, en: 'At least three months of essential spending', ar: 'ثلاثة أشهر على الأقل من الإنفاق الأساسي'),
+      _ => ledgerText(context, en: 'Not enough essential-spending history yet', ar: 'لا تتوفر بيانات كافية عن الإنفاق الأساسي بعد'),
     };
     final color = switch (level) {
       'critical' => Theme.of(context).colorScheme.error,
@@ -242,10 +242,10 @@ class _SurvivalCard extends StatelessWidget {
   final int scale;
   final int reduction;
   final ValueChanged<double> onChanged;
-  String _runway(double? months) {
-    if (months == null) return 'Not available';
-    if (months >= 120) return 'More than 120 months';
-    return '${months.toStringAsFixed(1)} months';
+  String _runway(BuildContext context, double? months) {
+    if (months == null) return ledgerText(context, en: 'Not available', ar: 'غير متاح');
+    if (months >= 120) return ledgerText(context, en: 'More than 120 months', ar: 'أكثر من 120 شهراً');
+    return ledgerText(context, en: '${months.toStringAsFixed(1)} months', ar: '${months.toStringAsFixed(1)} أشهر');
   }
   @override
   Widget build(BuildContext context) {
@@ -268,12 +268,12 @@ class _SurvivalCard extends StatelessWidget {
           const SizedBox(height: 14),
           _RunwayRow(label: ledgerText(context, en: 'Essential spending / month', ar: 'الإنفاق الأساسي / شهرياً'), value: _money(insight.averageEssentialMonthlyMinor, insight.currencyCode, scale)),
           _RunwayRow(label: ledgerText(context, en: 'Discretionary / month', ar: 'الإنفاق غير الأساسي / شهرياً'), value: _money(insight.averageDiscretionaryMonthlyMinor, insight.currencyCode, scale)),
-          _RunwayRow(label: ledgerText(context, en: 'Essential-only runway', ar: 'مدة الصمود بالإنفاق الأساسي فقط'), value: _runway(essentialRunway)),
+          _RunwayRow(label: ledgerText(context, en: 'Essential-only runway', ar: 'مدة الصمود بالإنفاق الأساسي فقط'), value: _runway(context, essentialRunway)),
           const Divider(height: 24),
           Text(ledgerText(context, en: 'Reduce discretionary spending by $reduction%', ar: 'خفض الإنفاق غير الأساسي بنسبة $reduction%')),
           Slider(value: reduction.toDouble(), min: 0, max: 100, divisions: 20, label: '$reduction%', onChanged: onChanged),
           _RunwayRow(label: ledgerText(context, en: 'Projected monthly spending', ar: 'الإنفاق الشهري المتوقع'), value: _money(projectedSpend, insight.currencyCode, scale)),
-          _RunwayRow(label: 'Estimated runway at this setting', value: _runway(scenarioRunway), emphasize: true),
+          _RunwayRow(label: ledgerText(context, en: 'Estimated runway at this setting', ar: 'مدة الصمود المقدّرة وفق هذا الإعداد'), value: _runway(context, scenarioRunway), emphasize: true),
           const SizedBox(height: 8),
           Text(ledgerText(context, en: 'This scenario does not change transactions, account balances, or budgets.', ar: 'هذا السيناريو لا يغيّر المعاملات أو أرصدة الحسابات أو الميزانيات.'), style: Theme.of(context).textTheme.bodySmall),
         ]),
