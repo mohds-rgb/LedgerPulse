@@ -320,7 +320,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
               return const Center(child: CircularProgressIndicator());
             }
             if (conflicts.isEmpty) {
-              return const Card(
+              return Card(
                 child: ListTile(
                   leading: Icon(Icons.verified_outlined),
                   title: Text(ledgerText(context, en: 'No unresolved sync conflicts', ar: 'لا توجد تعارضات مزامنة غير محسومة')),
