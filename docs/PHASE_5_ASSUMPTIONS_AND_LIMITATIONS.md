@@ -35,7 +35,7 @@ The slider changes only the modeled discretionary-spending assumption. It never 
 - The current model does not include scheduled bills, debt payments not entered as transactions, cash-flow timing, inflation, fees, interest, taxes, asset liquidity, or emergency shocks.
 - A month with no recorded essential expense is treated as zero for the average; incomplete data can therefore make the runway appear longer than reality.
 - A currency's available balance depends on the accuracy of its account opening balances and linked transaction records.
-- Archived accounts are excluded even if historical transactions remain attached to them.
+- Archived accounts are excluded from available-balance totals; their non-deleted historical transactions can still appear in spending and cash-flow history.
 - This stage does not include a trusted server-side financial computation service; analytics remain local and should not be treated as audited statements.
 - The UI refreshes insights when opened and when the user taps Refresh; it does not yet subscribe to live database changes while the page remains open.
 - The implementation loads transaction rows for local calculation. Very large ledgers may require indexed SQL aggregation and pagination in a later performance pass.
