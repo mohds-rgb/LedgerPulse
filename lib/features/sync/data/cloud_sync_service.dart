@@ -264,8 +264,12 @@ class CloudSyncService {
         uploaded++;
         uploadedPayloadBytes += encodedBytes.length;
       } catch (error) {
-        await _database.markSyncEventFailed(event.id, error);
-        firstError = _safeError(error);
+        // Persist and report only a classified, privacy-safe message. Provider
+        // exception strings can contain request metadata and must not enter the
+        // local outbox or user-visible sync report.
+        final safeError = _safeError(error);
+        await _database.markSyncEventFailed(event.id, safeError);
+        firstError = safeError;
         authRequired = _requiresReauthentication(error);
         retryable = _isRetryable(error);
         // Preserve event order. A later event must not pass a failed event.
@@ -800,8 +804,9 @@ class CloudSyncService {
           return 'Your session expired. Sign in again to continue.';
       }
     }
-    final text = error.toString();
-    return text.length > 240 ? text.substring(0, 240) : text;
+    // Never surface raw exception text. It may contain paths, identifiers,
+    // provider diagnostics, or other implementation/request metadata.
+    return 'Synchronization could not be completed. Check your connection and account status.';
   }
 }
 
