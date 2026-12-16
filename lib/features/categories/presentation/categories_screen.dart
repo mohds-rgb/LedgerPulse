@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -11,7 +12,7 @@ class CategoriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final database = ref.watch(databaseProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(title: Text(ledgerText(context, en: 'Categories', ar: 'الفئات'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         children: [
@@ -56,7 +57,7 @@ class CategoriesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateCategory(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Add category'),
+        label: Text(ledgerText(context, en: 'Add category', ar: 'إضافة فئة')),
       ),
     );
   }
