@@ -64,6 +64,7 @@ The widget tests are added but are not claimed as passing. Do not treat this bra
 - This phase establishes bilingual support and localizes the primary flows and key UI copy; it is not a certified human-reviewed translation of every text literal in the application.
 - Some less frequently used secondary copy outside the reviewed flows may still require translation review. User-entered content, financial values, identifiers, and server-provided values remain intentionally untranslated.
 - RTL layout requires visual inspection on actual devices, especially in dense forms, charts, dialogs, and navigation.
+- The current bottom navigation contains eight destinations including the language switch; its label density and touch-target spacing on narrow screens remain unverified and must be reviewed on device before release.
 - Language persistence is best-effort local file storage; if the operating system denies access, the app falls back to the device language. No account sync or cloud upload is used for this preference.
 - Currency symbol/code and user-defined names remain data, not translated labels.
 - Date and number locale behavior depends on the Intl/Flutter localization data available in the resolved Flutter SDK.
