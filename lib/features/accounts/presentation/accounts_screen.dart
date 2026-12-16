@@ -109,6 +109,7 @@ class _AccountCard extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 PopupMenuButton<String>(
+                  tooltip: ledgerText(context, en: 'Account actions', ar: 'إجراءات الحساب'),
                   onSelected: (action) async {
                     if (action == 'rename') {
                       await _renameAccount(context, ref);
