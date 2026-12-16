@@ -35,7 +35,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         title: Text(ledgerText(context, en: 'Insights & Survival Mode', ar: 'الرؤى ووضع الطوارئ')),
         actions: [
           IconButton(
-            tooltip: 'Refresh insights',
+            tooltip: ledgerText(context, en: 'Refresh insights', ar: 'تحديث الرؤى'),
             onPressed: () => setState(() => _future = _load(db)),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -44,7 +44,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       body: FutureBuilder<({List<CurrencyInsights> insights, List<LedgerCurrency> currencies})>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const Center(child: Text('Could not load financial insights. Refresh and try again.'));
+          if (snapshot.hasError) return const Center(child: Text(ledgerText(context, en: 'Could not load financial insights. Refresh and try again.', ar: 'تعذر تحميل الرؤى المالية. حدّث الصفحة وحاول مجدداً.')));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
           if (data.insights.isEmpty) return const _EmptyInsights();
@@ -133,7 +133,7 @@ class _BalanceCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Available account balance'),
+          Text(ledgerText(context, en: 'Available account balance', ar: 'الرصيد المتاح في الحسابات')),
           const SizedBox(height: 6),
           Text(_money(insight.availableBalanceMinor, insight.currencyCode, scale),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
@@ -193,7 +193,7 @@ class _MonthlyFlows extends StatelessWidget {
       final value = row.incomeMinor > row.expenseMinor ? row.incomeMinor : row.expenseMinor;
       return value > max ? value : max;
     });
-    if (maxValue == 0) return const Text('No income or expense records in this period.');
+    if (maxValue == 0) return Text(ledgerText(context, en: 'No income or expense records in this period.', ar: 'لا توجد سجلات دخل أو مصروفات خلال هذه الفترة.'));
     return Column(children: insight.monthlyFlows.map((row) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -223,7 +223,7 @@ class _Categories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = insight.currentMonthCategories.take(6).toList();
-    if (rows.isEmpty) return const Text('No expense records this month.');
+    if (rows.isEmpty) return Text(ledgerText(context, en: 'No expense records this month.', ar: 'لا توجد سجلات مصروفات هذا الشهر.'));
     final maximum = rows.first.amountMinor;
     return Column(children: rows.map((row) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
