@@ -1,0 +1,315 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/money/money_format.dart';
+import '../../../core/providers/database_provider.dart';
+import '../data/analytics_repository.dart';
+import '../domain/financial_insights.dart';
+
+class AnalyticsScreen extends ConsumerStatefulWidget {
+  const AnalyticsScreen({super.key});
+  @override
+  ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
+}
+
+class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
+  Future<({List<CurrencyInsights> insights, List<LedgerCurrency> currencies})>? _future;
+  String? _selectedCurrency;
+  double _reduction = 30;
+
+  Future<({List<CurrencyInsights> insights, List<LedgerCurrency> currencies})> _load(AppDatabase db) async {
+    final insights = await AnalyticsRepository(db).load();
+    final currencies = await db.listCurrencies();
+    return (insights: insights, currencies: currencies);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final db = ref.watch(databaseProvider);
+    _future ??= _load(db);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Insights & Survival Mode'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh insights',
+            onPressed: () => setState(() => _future = _load(db)),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: FutureBuilder<({List<CurrencyInsights> insights, List<LedgerCurrency> currencies})>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Center(child: Text('Could not load financial insights. Refresh and try again.'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final data = snapshot.data!;
+          if (data.insights.isEmpty) return const _EmptyInsights();
+          final code = data.insights.any((x) => x.currencyCode == _selectedCurrency)
+              ? _selectedCurrency! : data.insights.first.currencyCode;
+          final insight = data.insights.firstWhere((x) => x.currencyCode == code);
+          final currency = data.currencies.where((x) => x.code == code).firstOrNull;
+          final scale = currency?.minorUnitScale ?? 2;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              if (data.insights.length > 1) ...[
+                DropdownButtonFormField<String>(
+                  value: code,
+                  decoration: const InputDecoration(labelText: 'Currency'),
+                  items: data.insights.map((x) => DropdownMenuItem(value: x.currencyCode, child: Text(x.currencyCode))).toList(),
+                  onChanged: (value) => setState(() => _selectedCurrency = value),
+                ),
+                const SizedBox(height: 14),
+              ],
+              _BalanceCard(insight: insight, scale: scale),
+              const SizedBox(height: 14),
+              _Panel(
+                title: 'This month',
+                subtitle: DateFormat.yMMMM().format(DateTime.now()),
+                child: Row(children: [
+                  Expanded(child: _Metric(label: 'Income', value: _money(insight.currentMonthIncomeMinor, code, scale), color: Colors.green.shade700)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _Metric(label: 'Expenses', value: _money(insight.currentMonthExpenseMinor, code, scale), color: Theme.of(context).colorScheme.error)),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              _Panel(
+                title: 'Cash flow trend',
+                subtitle: 'Last \${insight.lookbackMonths} calendar months · transfers excluded',
+                child: _MonthlyFlows(insight: insight, scale: scale),
+              ),
+              const SizedBox(height: 14),
+              _Panel(
+                title: 'Spending by category',
+                subtitle: 'Current month · expenses only',
+                child: _Categories(insight: insight, scale: scale),
+              ),
+              const SizedBox(height: 14),
+              _SurvivalCard(
+                insight: insight, scale: scale, reduction: _reduction.round(),
+                onChanged: (value) => setState(() => _reduction = value),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Estimates use only transactions recorded in this ledger. Survival Mode uses the last three calendar months and assumes the same essential spending continues. It is a planning aid, not a guarantee, and does not include bills that have not been recorded.',
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+String _money(int amount, String code, int scale) =>
+    formatMinorAmount(amount, currencyCode: code, decimalDigits: scale);
+
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.insight, required this.scale});
+  final CurrencyInsights insight;
+  final int scale;
+  @override
+  Widget build(BuildContext context) {
+    final level = insight.resilienceLevel;
+    final label = switch (level) {
+      'critical' => 'Below one month of essential spending',
+      'caution' => 'Less than three months of essential spending',
+      'stable' => 'At least three months of essential spending',
+      _ => 'Not enough essential-spending history yet',
+    };
+    final color = switch (level) {
+      'critical' => Theme.of(context).colorScheme.error,
+      'caution' => Colors.orange.shade800,
+      'stable' => Colors.green.shade700,
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Available account balance'),
+          const SizedBox(height: 6),
+          Text(_money(insight.availableBalanceMinor, insight.currencyCode, scale),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Icon(Icons.shield_outlined, color: color, size: 19),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600))),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.title, required this.subtitle, required this.child});
+  final String title;
+  final String subtitle;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Card(
+    elevation: 0,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 16),
+        child,
+      ]),
+    ),
+  );
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.value, required this.color});
+  final String label;
+  final String value;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Icon(Icons.circle, size: 9, color: color), const SizedBox(width: 7), Text(label, style: Theme.of(context).textTheme.bodySmall)]),
+    const SizedBox(height: 5),
+    Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+  ]);
+}
+
+class _MonthlyFlows extends StatelessWidget {
+  const _MonthlyFlows({required this.insight, required this.scale});
+  final CurrencyInsights insight;
+  final int scale;
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = insight.monthlyFlows.fold<int>(0, (max, row) {
+      final value = row.incomeMinor > row.expenseMinor ? row.incomeMinor : row.expenseMinor;
+      return value > max ? value : max;
+    });
+    if (maxValue == 0) return const Text('No income or expense records in this period.');
+    return Column(children: insight.monthlyFlows.map((row) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          SizedBox(width: 44, child: Text(DateFormat.MMM().format(row.month))),
+          Expanded(child: Column(children: [
+            LinearProgressIndicator(value: (row.incomeMinor / maxValue).clamp(0, 1), minHeight: 6, color: Colors.green.shade700),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(value: (row.expenseMinor / maxValue).clamp(0, 1), minHeight: 6, color: Theme.of(context).colorScheme.error),
+          ])),
+        ]),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 44),
+          child: Text('In \${_money(row.incomeMinor, insight.currencyCode, scale)} · Out \${_money(row.expenseMinor, insight.currencyCode, scale)}',
+            style: Theme.of(context).textTheme.bodySmall),
+        ),
+      ]),
+    )).toList());
+  }
+}
+
+class _Categories extends StatelessWidget {
+  const _Categories({required this.insight, required this.scale});
+  final CurrencyInsights insight;
+  final int scale;
+  @override
+  Widget build(BuildContext context) {
+    final rows = insight.currentMonthCategories.take(6).toList();
+    if (rows.isEmpty) return const Text('No expense records this month.');
+    final maximum = rows.first.amountMinor;
+    return Column(children: rows.map((row) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(row.category, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Text(_money(row.amountMinor, insight.currencyCode, scale), style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 5),
+        LinearProgressIndicator(value: (row.amountMinor / maximum).clamp(0, 1), minHeight: 6),
+      ]),
+    )).toList());
+  }
+}
+
+class _SurvivalCard extends StatelessWidget {
+  const _SurvivalCard({required this.insight, required this.scale, required this.reduction, required this.onChanged});
+  final CurrencyInsights insight;
+  final int scale;
+  final int reduction;
+  final ValueChanged<double> onChanged;
+  String _runway(double? months) {
+    if (months == null) return 'Not available';
+    if (months >= 120) return 'More than 120 months';
+    return '\${months.toStringAsFixed(1)} months';
+  }
+  @override
+  Widget build(BuildContext context) {
+    final essentialRunway = insight.essentialOnlyRunwayMonths;
+    final scenarioRunway = insight.runwayMonths(discretionaryReductionPercent: reduction);
+    final projectedSpend = insight.averageEssentialMonthlyMinor +
+        (insight.averageDiscretionaryMonthlyMinor * (100 - reduction) ~/ 100);
+    return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.secondaryContainer.withValues(alpha: .45),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [const Icon(Icons.health_and_safety_outlined), const SizedBox(width: 8), Text('Survival Mode', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
+          const SizedBox(height: 8),
+          const Text('Explore how long your available funds may last under a reduced-spending scenario.'),
+          const SizedBox(height: 14),
+          _RunwayRow(label: 'Essential spending / month', value: _money(insight.averageEssentialMonthlyMinor, insight.currencyCode, scale)),
+          _RunwayRow(label: 'Discretionary / month', value: _money(insight.averageDiscretionaryMonthlyMinor, insight.currencyCode, scale)),
+          _RunwayRow(label: 'Essential-only runway', value: _runway(essentialRunway)),
+          const Divider(height: 24),
+          Text('Reduce discretionary spending by $reduction%'),
+          Slider(value: reduction.toDouble(), min: 0, max: 100, divisions: 20, label: '$reduction%', onChanged: onChanged),
+          _RunwayRow(label: 'Projected monthly spending', value: _money(projectedSpend, insight.currencyCode, scale)),
+          _RunwayRow(label: 'Estimated runway at this setting', value: _runway(scenarioRunway), emphasize: true),
+          const SizedBox(height: 8),
+          Text('This scenario does not change transactions, account balances, or budgets.', style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RunwayRow extends StatelessWidget {
+  const _RunwayRow({required this.label, required this.value, this.emphasize = false});
+  final String label;
+  final String value;
+  final bool emphasize;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(children: [
+      Expanded(child: Text(label, style: TextStyle(fontWeight: emphasize ? FontWeight.w700 : FontWeight.normal))),
+      const SizedBox(width: 8),
+      Text(value, textAlign: TextAlign.end, style: TextStyle(fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600)),
+    ]),
+  );
+}
+
+class _EmptyInsights extends StatelessWidget {
+  const _EmptyInsights();
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.query_stats_rounded, size: 56),
+        const SizedBox(height: 16),
+        Text('Your insights will appear here', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        const Text('Add an account and record income or expenses to see cash flow, spending patterns, and a Survival Mode estimate.', textAlign: TextAlign.center),
+      ]),
+    ),
+  );
+}
