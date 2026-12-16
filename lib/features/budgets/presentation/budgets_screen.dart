@@ -114,6 +114,7 @@ class _BudgetCard extends ConsumerWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
+                      tooltip: ledgerText(context, en: 'Budget actions', ar: 'إجراءات الميزانية'),
                       onSelected: (action) {
                         if (action == 'archive') _archiveBudget(context, ref);
                       },
