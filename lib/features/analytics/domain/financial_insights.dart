@@ -77,8 +77,11 @@ class CurrencyInsights {
       throw ArgumentError.value(discretionaryReductionPercent,
           'discretionaryReductionPercent');
     }
-    final remainingDiscretionary = (averageDiscretionaryMonthlyMinor *
-            (100 - discretionaryReductionPercent)) ~/ 100;
+    final remainingDiscretionary =
+        (BigInt.from(averageDiscretionaryMonthlyMinor) *
+                BigInt.from(100 - discretionaryReductionPercent) ~/
+            BigInt.from(100))
+            .toInt();
     final projectedMonthlySpend =
         averageEssentialMonthlyMinor + remainingDiscretionary;
     if (projectedMonthlySpend <= 0) return null;
