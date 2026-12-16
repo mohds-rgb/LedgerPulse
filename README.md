@@ -28,6 +28,7 @@ The project is being developed with an emphasis on reliable financial data handl
 - **Financial insights:** review six-month income/expense trends, current-month category spending, and currency-separated account balances.
 - **Survival Mode:** explore essential-spending runway and discretionary-reduction scenarios using recent local spending history.
 - **Group security:** keep shared group records separate from each user's private ledger; enforce membership and role checks in Firestore Rules.
+- **Localization & UX:** provide Arabic and English UI support, locale-aware RTL/LTR direction, and an in-app language switch.
 - **Local data and synchronization:** use a local database and a durable outbox-based synchronization design.
 
 Feature availability and completeness may change as development and verification continue.
@@ -64,7 +65,7 @@ Free-tier quotas and provider limitations still apply. Any move to a paid servic
 
 ## Current development status
 
-The project has progressed through its foundational application, local-data, synchronization, currency, shared-groups, and analytics work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Phase 5 analytics and Survival Mode are implemented at source level on the phase-5 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md), [Phase 4 security review](docs/PHASE_4_SECURITY_REVIEW.md), [Phase 5 delivery](docs/PHASE_5_DELIVERY.md), and [Phase 5 assumptions and limitations](docs/PHASE_5_ASSUMPTIONS_AND_LIMITATIONS.md) for details.
+The project has progressed through its foundational application, local-data, synchronization, currency, shared-groups, and analytics work. Phase 3 currency functionality is complete at source level. Phase 4 shared groups, manual/account membership, approvals, exact splits, settlements, and dedicated Firestore security rules are implemented at source level on the phase-4 branch. Phase 5 analytics and Survival Mode are implemented at source level on the phase-5 branch. Phase 6 establishes Arabic/English localization, locale directionality, and key UX copy on the phase-6 branch. Runtime verification remains deferred to the dedicated advanced verification stage. See [Phase 4 delivery and security policy](docs/PHASE_4_DELIVERY_AND_SECURITY.md), [Phase 4 security review](docs/PHASE_4_SECURITY_REVIEW.md), [Phase 5 delivery](docs/PHASE_5_DELIVERY.md), [Phase 5 assumptions and limitations](docs/PHASE_5_ASSUMPTIONS_AND_LIMITATIONS.md), and [Phase 6 delivery](docs/PHASE_6_DELIVERY.md) for details.
 
 The following verification work is intentionally deferred to a dedicated later stage:
 
