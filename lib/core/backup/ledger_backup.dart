@@ -7,8 +7,8 @@ const int _maxSqliteInteger = 0x7FFFFFFFFFFFFFFF;
 
 /// A versioned, portable snapshot of all locally stored LedgerPulse records.
 ///
-/// The inner backup payload is JSON. File export callers must wrap it in the
-/// that the file contains sensitive financial information and is not encrypted.
+/// The inner backup payload is JSON. File export callers must wrap it in an
+/// authenticated EncryptedBackupEnvelope. Legacy raw JSON files are sensitive.
 class LedgerBackup {
   LedgerBackup({
     required this.exportedAtUtc,
