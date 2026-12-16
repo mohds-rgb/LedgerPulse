@@ -264,8 +264,9 @@ class CloudArchivedEvent {
     if (timestamp is! Map) {
       throw const FormatException('Cloud archive event timestamp is invalid.');
     }
-    final seconds = _requiredInt(timestamp, 'seconds');
-    final nanoseconds = _requiredInt(timestamp, 'nanoseconds');
+    final timestampMap = _stringMap(timestamp, 'serverCreatedAt');
+    final seconds = _requiredInt(timestampMap, 'seconds');
+    final nanoseconds = _requiredInt(timestampMap, 'nanoseconds');
 
     if (!_isUuidV4(documentId) || !_isUuidV4(eventId) ||
         documentId != eventId || uid != archiveUid || !_isUuidV4(deviceId) ||
