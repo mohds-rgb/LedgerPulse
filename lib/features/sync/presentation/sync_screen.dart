@@ -176,7 +176,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: InputDecoration(labelText: ledgerText(context, en: 'Email', ar: 'البريد الإلكتروني')),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -185,7 +185,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           autofillHints: _registerMode
               ? const [AutofillHints.newPassword]
               : const [AutofillHints.password],
-          decoration: const InputDecoration(labelText: 'Password (8+ characters)'),
+          decoration: InputDecoration(labelText: ledgerText(context, en: 'Password (8+ characters)', ar: 'كلمة المرور (8 أحرف أو أكثر)')),
         ),
         const SizedBox(height: 16),
         FilledButton(
@@ -195,7 +195,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(_registerMode ? 'Create account' : 'Sign in'),
+              : Text(_registerMode ? ledgerText(context, en: 'Create account', ar: 'إنشاء حساب') : ledgerText(context, en: 'Sign in', ar: 'تسجيل الدخول')),
         ),
         TextButton(
           onPressed: _working
@@ -207,8 +207,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
                   }),
           child: Text(
             _registerMode
-                ? 'Already have an account? Sign in'
-                : 'New here? Create an account',
+                ? ledgerText(context, en: 'Already have an account? Sign in', ar: 'لديك حساب بالفعل؟ سجّل الدخول')
+                : ledgerText(context, en: 'New here? Create an account', ar: 'مستخدم جديد؟ أنشئ حساباً'),
           ),
         ),
         if (!_registerMode)
@@ -242,7 +242,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           leading: Icon(
             user.emailVerified ? Icons.verified_user : Icons.mark_email_unread_outlined,
           ),
-          title: Text(user.email ?? 'Firebase user'),
+          title: Text(user.email ?? ledgerText(context, en: 'Firebase user', ar: 'مستخدم Firebase')),
           subtitle: Text(
             user.emailVerified
                 ? 'Email address verified'
