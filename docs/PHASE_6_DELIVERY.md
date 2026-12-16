@@ -30,6 +30,8 @@
 - Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
 - Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
 - Set Intl's default locale from the active app locale so Intl-backed dates and number grouping follow the selected language.
+- Updated monetary amount formatting to use the active locale's decimal separator and localized digit formatting while retaining integer minor-unit arithmetic and the original currency code; added a focused locale-formatting test.
+- Corrected locale-dependent transaction action-menu widgets that were incorrectly declared `const`, allowing their labels to resolve from the active language.
 - Added widget tests for the shared English/Arabic text selector.
 
 ## Data and security boundaries
