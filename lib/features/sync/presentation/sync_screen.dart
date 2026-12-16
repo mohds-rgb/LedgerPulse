@@ -740,7 +740,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       }
       final now = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
       final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save LedgerPulse cloud archive',
+        dialogTitle: ledgerText(context, en: 'Save LedgerPulse cloud archive', ar: 'حفظ أرشيف LedgerPulse السحابي'),
         fileName: 'ledgerpulse-cloud-archive-$now.json',
         type: FileType.custom,
         allowedExtensions: const ['json'],
@@ -748,8 +748,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       );
       if (mounted) {
         setState(() => _message = path == null
-            ? 'Cloud archive export was cancelled.'
-            : 'Cloud archive saved successfully. Store it securely; it is not encrypted.');
+            ? ledgerText(context, en: 'Cloud archive export was cancelled.', ar: 'تم إلغاء تصدير الأرشيف السحابي.')
+            : ledgerText(context, en: 'Cloud archive saved successfully. Store it securely; it is not encrypted.', ar: 'تم حفظ الأرشيف السحابي بنجاح. احتفظ به في مكان آمن؛ فالملف غير مشفّر.'));
       }
     } catch (error) {
       if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
@@ -789,7 +789,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(ledgerText(context, en: 'Restore cloud event archive?', ar: 'هل تريد استعادة أرشيف الأحداث السحابي؟')),
-          content: Text(ledgerKnownText(context, 'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. Your project')s remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
+          content: Text(ledgerText(
+            context,
+            en: 'The archive contains ${archive.eventCount} events. It can be restored to an empty cloud stream or resumed when existing cloud events exactly match archive records and form a causally complete subset of this archive. Existing records will never be deleted or overwritten. Pause synchronization on other devices until this restore finishes; a concurrent new event can prevent safe recovery. Budget estimate (nominal, before transaction retries): up to ${archive.estimatedRestoreReads} Firestore document reads and ${archive.estimatedRestoreWrites} document creates. The reads include the existing-stream preflight, create-only transaction checks for missing events, and final verification. Actual reads can be higher if Firestore retries transactions or other devices are active. The remaining daily Spark quota is not available to the app, so this estimate cannot guarantee that the restore will fit. Do not enable billing to complete it.',
+            ar: 'يحتوي الأرشيف على ${archive.eventCount} حدثاً. يمكن استعادته إلى سجل سحابي فارغ، أو استكماله إذا كانت الأحداث الموجودة مطابقة تماماً لسجلات الأرشيف وتشكل جزءاً سببياً مكتملاً منه. لن تُحذف السجلات الموجودة أو تُستبدل. أوقف المزامنة على الأجهزة الأخرى حتى تنتهي الاستعادة؛ فقد يمنع حدث جديد متزامن الاستعادة الآمنة. تقدير الاستخدام الاسمي قبل إعادة محاولة المعاملات: حتى ${archive.estimatedRestoreReads} قراءة لمستندات Firestore وإنشاء ${archive.estimatedRestoreWrites} مستنداً. تشمل القراءات فحص السجل الحالي والتحقق داخل المعاملة من المستندات الناقصة والتحقق النهائي. قد يزيد العدد الفعلي إذا أعاد Firestore تنفيذ المعاملات أو كانت أجهزة أخرى نشطة. لا يستطيع التطبيق معرفة الحصة اليومية المتبقية في خطة Spark، لذلك لا يضمن هذا التقدير أن الاستعادة ستقع ضمن الحصة. لا تفعّل الفوترة لإكمال العملية.',
+          )),
           ),
           actions: [
             TextButton(
@@ -808,9 +812,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
       final report = await ref.read(cloudSyncServiceProvider)
           .restoreCloudArchiveJson(source);
       if (mounted) {
-        setState(() => _message =
-            'Cloud archive restore completed: ${report.restored} events restored, '
-            '${report.alreadyPresent} already present. Synchronize this device to replay the ledger. The cloud archive does not replace a local database backup.');
+        setState(() => _message = ledgerText(
+          context,
+          en: 'Cloud archive restore completed: ${report.restored} events restored, ${report.alreadyPresent} already present. Synchronize this device to replay the ledger. The cloud archive does not replace a local database backup.',
+          ar: 'اكتملت استعادة الأرشيف السحابي: تمت استعادة ${report.restored} حدثاً، وكان ${report.alreadyPresent} موجوداً مسبقاً. زامن هذا الجهاز لإعادة بناء السجل. الأرشيف السحابي لا يحل محل النسخة الاحتياطية لقاعدة البيانات المحلية.',
+        ));
       }
     } catch (error) {
       if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
