@@ -61,6 +61,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           return;
         }
         _observedUid = nextUid;
+        // A credential must not remain in the form when the Firebase identity
+        // changes or the user signs out.
+        _passwordController.clear();
         _authBlocked = false;
         // A retry scheduled for one account must never survive an account change.
         _retryTimer?.cancel();
