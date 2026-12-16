@@ -71,9 +71,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 title: ledgerText(context, en: 'This month', ar: 'هذا الشهر'),
                 subtitle: DateFormat.yMMMM().format(DateTime.now()),
                 child: Row(children: [
-                  Expanded(child: _Metric(label: 'Income', value: _money(insight.currentMonthIncomeMinor, code, scale), color: Colors.green.shade700)),
+                  Expanded(child: _Metric(label: ledgerText(context, en: 'Income', ar: 'الدخل'), value: _money(insight.currentMonthIncomeMinor, code, scale), color: Colors.green.shade700)),
                   const SizedBox(width: 12),
-                  Expanded(child: _Metric(label: 'Expenses', value: _money(insight.currentMonthExpenseMinor, code, scale), color: Theme.of(context).colorScheme.error)),
+                  Expanded(child: _Metric(label: ledgerText(context, en: 'Expenses', ar: 'المصروفات'), value: _money(insight.currentMonthExpenseMinor, code, scale), color: Theme.of(context).colorScheme.error)),
                 ]),
               ),
               const SizedBox(height: 14),
