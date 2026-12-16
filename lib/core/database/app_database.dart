@@ -2993,7 +2993,11 @@ String _canonicalSyncJson(Object? value) {
     if (node is Iterable) {
       final items = node.map(normalize).toList(growable: false);
       if (items.every((item) => item is Map && item['id'] is String)) {
-        items.sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+        items.sort((a, b) {
+          final aId = (a as Map)['id'] as String;
+          final bId = (b as Map)['id'] as String;
+          return aId.compareTo(bId);
+        });
       }
       return items;
     }
