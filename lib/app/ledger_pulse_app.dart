@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart';
 
 import '../features/accounts/presentation/accounts_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
@@ -28,8 +29,12 @@ class _LedgerPulseAppState extends State<LedgerPulseApp> {
 
   @override
   Widget build(BuildContext context) {
+    final deviceLocale = WidgetsBinding.instance.platformDispatcher.locale;
+    final activeLocale = _locale ??
+        (deviceLocale.languageCode == 'ar' ? const Locale('ar') : const Locale('en'));
+    Intl.defaultLocale = activeLocale.languageCode;
     return MaterialApp(
-      locale: _locale,
+      locale: activeLocale,
       title: 'LedgerPulse',
       debugShowCheckedModeBanner: false,
       supportedLocales: const [
