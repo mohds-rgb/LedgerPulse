@@ -468,7 +468,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             : 'Local version kept and queued as a new cloud event.');
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -762,7 +762,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             : 'Cloud archive saved successfully. Store it securely; it is not encrypted.');
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -824,7 +824,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
             '${report.alreadyPresent} already present. Synchronize this device to replay the ledger. The cloud archive does not replace a local database backup.');
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = ledgerText(context, en: 'The operation could not be completed. Check your connection and try again.', ar: 'تعذر إكمال العملية. تحقق من الاتصال وحاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _working = false);
     }
