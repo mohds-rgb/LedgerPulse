@@ -88,6 +88,15 @@ class EncryptedBackupEnvelope {
       throw const FormatException('The encrypted export is invalid or unsupported.');
     }
     final map = Map<String, dynamic>.from(decoded);
+    const expectedFields = <String>{
+      'format', 'formatVersion', 'payloadType', 'cipher', 'kdf',
+      'memoryKiB', 'iterations', 'parallelism', 'salt', 'nonce',
+      'cipherText', 'mac',
+    };
+    if (map.keys.toSet().length != expectedFields.length ||
+        !map.keys.toSet().containsAll(expectedFields)) {
+      throw const FormatException('The encrypted export is invalid or unsupported.');
+    }
 
     if (map['format'] != formatName ||
         map['formatVersion'] != formatVersion ||
