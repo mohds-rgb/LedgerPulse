@@ -59,7 +59,7 @@ class HomeScreen extends ConsumerWidget {
         stream: database.watchRecentTransactions(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
+            return Center(
               child: Text(ledgerText(context, en: 'Could not load local transactions.', ar: 'تعذر تحميل السجلات المحلية.')),
             );
           }
