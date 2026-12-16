@@ -17,22 +17,22 @@ class GroupsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!FirebaseRuntime.initialized) {
-      return const Scaffold(
-        appBar: _GroupsAppBar(),
+      return Scaffold(
+        appBar: const _GroupsAppBar(),
         body: _Message(
-          title: 'Shared groups are not configured',
-          message: 'Configure Firebase before creating or joining shared groups. Personal finance data remains local.',
+          title: ledgerKnownText(context, 'Shared groups are not configured'),
+          message: ledgerKnownText(context, 'Configure Firebase before creating or joining shared groups. Personal finance data remains local.'),
           icon: Icons.cloud_off_outlined,
         ),
       );
     }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || !user.emailVerified) {
-      return const Scaffold(
-        appBar: _GroupsAppBar(),
+      return Scaffold(
+        appBar: const _GroupsAppBar(),
         body: _Message(
-          title: 'Verified account required',
-          message: 'Sign in and verify your email address to use shared groups.',
+          title: ledgerKnownText(context, 'Verified account required'),
+          message: ledgerKnownText(context, 'Sign in and verify your email address to use shared groups.'),
           icon: Icons.verified_user_outlined,
         ),
       );
@@ -44,18 +44,18 @@ class GroupsScreen extends ConsumerWidget {
         stream: repository.watchMyGroups(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const _Message(
-              title: 'Groups unavailable',
-              message: 'Access was denied or the connection is unavailable.',
+            return _Message(
+              title: ledgerKnownText(context, 'Groups unavailable'),
+              message: ledgerKnownText(context, 'Access was denied or the connection is unavailable.'),
               icon: Icons.lock_outline,
             );
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final groups = snapshot.data!.docs;
           if (groups.isEmpty) {
-            return const _Message(
-              title: 'No shared groups yet',
-              message: 'Create a group, add people manually, or invite verified LedgerPulse accounts.',
+            return _Message(
+              title: ledgerKnownText(context, 'No shared groups yet'),
+              message: ledgerKnownText(context, 'Create a group, add people manually, or invite verified LedgerPulse accounts.'),
               icon: Icons.groups_2_outlined,
             );
           }
