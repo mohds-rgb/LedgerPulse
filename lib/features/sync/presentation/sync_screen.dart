@@ -358,7 +358,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
           'SQLite remains the active local ledger.',
         ),
         if (FirebaseRuntime.appCheckInitialized)
-          const _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
+          _StatusText(ledgerText(context, en: 'App Check initialized.', ar: 'تم تهيئة App Check.'))
         else if (FirebaseRuntime.appCheckError != null)
           const _StatusText(
             'App Check initialization needs attention before enforcement.',
