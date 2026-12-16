@@ -13,6 +13,8 @@
 - Registered English (`en`) and Arabic (`ar`) as supported locales.
 - Added locale resolution: Arabic devices select Arabic; other device locales fall back to English.
 - Added an in-app language switch in the main navigation.
+- Persisted the selected language locally using an allow-listed `en`/`ar` preference file in the application support directory; only the language code is stored, never financial or account data.
+- Expanded Arabic/English coverage for secondary group-management, expense/settlement request, sign-in, cloud archive, and recovery copy.
 - Added shared locale-aware UI copy helpers in `lib/core/localization/ledger_text.dart`.
 - Applied Arabic/English copy to primary navigation and key controls, dialogs, status messages, and empty/error states across overview, accounts, budgets, analytics, categories, groups, synchronization, currencies, and deleted-record recovery.
 - Set Intl's default locale from the active app locale so Intl-backed dates and number grouping follow the selected language.
@@ -46,9 +48,9 @@ The widget tests are added but are not claimed as passing. Do not treat this bra
 ## Known limitations and follow-up
 
 - This phase establishes bilingual support and localizes the primary flows and key UI copy; it is not a certified human-reviewed translation of every text literal in the application.
-- Some explanatory copy and secondary prompts in complex group and cloud-archive workflows may still require translation review.
+- Some dynamically composed explanatory copy, secondary prompts, and provider-authored authentication messages in complex group and cloud-archive workflows may still require translation review. User-entered content and server-provided values remain intentionally untranslated.
 - RTL layout requires visual inspection on actual devices, especially in dense forms, charts, dialogs, and navigation.
-- Language selection is currently in-memory for the running app and is not persisted across restarts.
+- Language persistence is best-effort local file storage; if the operating system denies access, the app falls back to the device language. No account sync or cloud upload is used for this preference.
 - Currency symbol/code and user-defined names remain data, not translated labels.
 - Date and number locale behavior depends on the Intl/Flutter localization data available in the resolved Flutter SDK.
 
