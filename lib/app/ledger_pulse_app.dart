@@ -9,12 +9,27 @@ import '../features/analytics/presentation/analytics_screen.dart';
 import '../features/transactions/presentation/home_screen.dart';
 import '../features/sync/presentation/sync_screen.dart';
 
-class LedgerPulseApp extends StatelessWidget {
+class LedgerPulseApp extends StatefulWidget {
   const LedgerPulseApp({super.key});
+
+  @override
+  State<LedgerPulseApp> createState() => _LedgerPulseAppState();
+}
+
+class _LedgerPulseAppState extends State<LedgerPulseApp> {
+  Locale? _locale;
+
+  void _toggleLanguage() {
+    setState(() {
+      final current = _locale?.languageCode ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      _locale = Locale(current == 'ar' ? 'en' : 'ar');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      locale: _locale,
       title: 'LedgerPulse',
       debugShowCheckedModeBanner: false,
       supportedLocales: const [
@@ -46,7 +61,7 @@ class LedgerPulseApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: const _LedgerPulseShell(),
+      home: _LedgerPulseShell(onToggleLanguage: _toggleLanguage),
     );
   }
 }
@@ -75,14 +90,20 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final labels = isArabic
-        ? const ['نظرة عامة', 'الحسابات', 'الميزانيات', 'الرؤى', 'الفئات', 'المجموعات', 'المزامنة']
-        : const ['Overview', 'Accounts', 'Budgets', 'Insights', 'Categories', 'Groups', 'Sync'];
+        ? const ['نظرة عامة', 'الحسابات', 'الميزانيات', 'الرؤى', 'الفئات', 'المجموعات', 'المزامنة', 'English']
+        : const ['Overview', 'Accounts', 'Budgets', 'Insights', 'Categories', 'Groups', 'Sync', 'العربية'];
 
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        onDestinationSelected: (index) {
+          if (index == 7) {
+            widget.onToggleLanguage();
+            return;
+          }
+          setState(() => _selectedIndex = index);
+        },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.space_dashboard_outlined),
@@ -118,6 +139,11 @@ class _LedgerPulseShellState extends State<_LedgerPulseShell> {
             icon: const Icon(Icons.cloud_sync_outlined),
             selectedIcon: const Icon(Icons.cloud_sync),
             label: labels[6],
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.language),
+            selectedIcon: const Icon(Icons.translate),
+            label: labels[7],
           ),
         ],
       ),
