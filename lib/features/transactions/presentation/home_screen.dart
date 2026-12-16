@@ -342,7 +342,7 @@ class _TransactionCard extends ConsumerWidget {
       await ref.read(databaseProvider).softDeleteTransaction(item.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(ledgerText(context, en: 'Transaction deleted.', ar: 'تم حذف السجل.'))),
+          SnackBar(content: Text(ledgerText(context, en: 'Transaction deleted.', ar: 'تم حذف السجل.'))),
         );
       }
     } catch (error) {
@@ -377,7 +377,7 @@ class _TransactionCard extends ConsumerWidget {
                 .watchTransactionRevisions(item.id),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Center(child: Text(ledgerText(context, en: 'Could not load revision history.', ar: 'تعذر تحميل سجل التعديلات.')));
+                return Center(child: Text(ledgerText(context, en: 'Could not load revision history.', ar: 'تعذر تحميل سجل التعديلات.')));
               }
               if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
