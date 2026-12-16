@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -15,7 +16,7 @@ class AccountsScreen extends ConsumerWidget {
     final database = ref.watch(databaseProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Accounts'),
+        title: Text(ledgerText(context, en: 'Accounts', ar: 'الحسابات')),
         actions: [
           IconButton(
             tooltip: 'Currencies and exchange rates',
@@ -53,7 +54,7 @@ class AccountsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateAccount(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Add account'),
+        label: Text(ledgerText(context, en: 'Add account', ar: 'إضافة حساب')),
       ),
     );
   }
