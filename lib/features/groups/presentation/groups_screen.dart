@@ -595,7 +595,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
               DropdownButtonFormField<bool>(
                 value: equalSplit,
                 decoration: InputDecoration(labelText: ledgerText(context, en: 'Split method', ar: 'طريقة التقسيم')),
-                items: const [
+                items: [
                   DropdownMenuItem(value: true, child: Text(ledgerKnownText(context, 'Split equally'))),
                   DropdownMenuItem(value: false, child: Text(ledgerKnownText(context, 'Enter exact shares'))),
                 ],
