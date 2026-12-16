@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/ledger_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -13,7 +14,7 @@ class BudgetsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final database = ref.watch(databaseProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets')),
+      appBar: AppBar(title: Text(ledgerText(context, en: 'Budgets', ar: 'الميزانيات'))),
       body: StreamBuilder<List<SpendingBudget>>(
         stream: database.watchBudgets(),
         builder: (context, budgetSnapshot) {
@@ -42,7 +43,7 @@ class BudgetsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateBudgetDialog(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('New budget'),
+        label: Text(ledgerText(context, en: 'New budget', ar: 'ميزانية جديدة')),
       ),
     );
   }
