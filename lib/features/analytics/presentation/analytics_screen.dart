@@ -106,6 +106,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 String _money(int amount, String code, int scale) =>
     formatMinorAmount(amount, currencyCode: code, decimalDigits: scale);
 
+int _percentOf(int value, int maximum) {
+  if (maximum <= 0 || value <= 0) return 0;
+  return (BigInt.from(value) * BigInt.from(100) ~/ BigInt.from(maximum))
+      .toInt()
+      .clamp(0, 100);
+}
+
 class _BalanceCard extends StatelessWidget {
   const _BalanceCard({required this.insight, required this.scale});
   final CurrencyInsights insight;
@@ -202,7 +209,7 @@ class _MonthlyFlows extends StatelessWidget {
               minHeight: 6,
               color: Colors.green.shade700,
               semanticsLabel: ledgerText(context, en: 'Income relative to the period maximum', ar: 'الدخل مقارنة بأعلى قيمة في الفترة'),
-              semanticsValue: '${(row.incomeMinor * 100 ~/ maxValue).clamp(0, 100)}%',
+              semanticsValue: '${_percentOf(row.incomeMinor, maxValue)}%',
             ),
             const SizedBox(height: 4),
             LinearProgressIndicator(
@@ -210,7 +217,7 @@ class _MonthlyFlows extends StatelessWidget {
               minHeight: 6,
               color: Theme.of(context).colorScheme.error,
               semanticsLabel: ledgerText(context, en: 'Expenses relative to the period maximum', ar: 'المصروفات مقارنة بأعلى قيمة في الفترة'),
-              semanticsValue: '${(row.expenseMinor * 100 ~/ maxValue).clamp(0, 100)}%',
+              semanticsValue: '${_percentOf(row.expenseMinor, maxValue)}%',
             ),
           ])),
         ]),
@@ -246,7 +253,7 @@ class _Categories extends StatelessWidget {
           value: (row.amountMinor / maximum).clamp(0, 1).toDouble(),
           minHeight: 6,
           semanticsLabel: ledgerText(context, en: 'Spending share for ${row.category}', ar: 'نسبة الإنفاق لفئة ${row.category}'),
-          semanticsValue: '${(row.amountMinor * 100 ~/ maximum).clamp(0, 100)}%',
+          semanticsValue: '${_percentOf(row.amountMinor, maximum)}%',
         ),
       ]),
     )).toList());
