@@ -73,7 +73,7 @@ class GroupsScreen extends ConsumerWidget {
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
                   title: Text(name),
-                  subtitle: Text(code + ' · Shared ledger'),
+                  subtitle: Text(code + ' · ' + ledgerKnownText(context, 'Shared ledger')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => GroupDetailScreen(
@@ -243,7 +243,7 @@ class GroupDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _SectionTitle('Members (' + members.length.toString() + ')'),
+              _SectionTitle(ledgerText(context, en: 'Members (' + members.length.toString() + ')', ar: 'الأعضاء (' + members.length.toString() + ')')),
               ...members.map((doc) {
                 final data = doc.data();
                 final manual = data['memberKind'] == 'manual';
@@ -304,7 +304,7 @@ class GroupDetailScreen extends ConsumerWidget {
                   ],
                 ),
               const Divider(height: 32),
-              _SectionTitle('Pending requests'),
+              _SectionTitle(ledgerText(context, en: 'Pending requests', ar: 'الطلبات المعلقة')),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchProposals(groupId),
                 builder: (context, snapshot) {
@@ -354,7 +354,7 @@ class GroupDetailScreen extends ConsumerWidget {
                 },
               ),
               const Divider(height: 32),
-              _SectionTitle('Balances'),
+              _SectionTitle(ledgerText(context, en: 'Balances', ar: 'الأرصدة')),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchBalances(groupId),
                 builder: (context, snapshot) {
@@ -389,7 +389,7 @@ class GroupDetailScreen extends ConsumerWidget {
                 },
               ),
               const Divider(height: 32),
-              _SectionTitle('Approved activity'),
+              _SectionTitle(ledgerText(context, en: 'Approved activity', ar: 'النشاط المعتمد')),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: repository.watchRecentEntries(groupId),
                 builder: (context, snapshot) {
@@ -518,7 +518,7 @@ Future<void> _invite(
   final email = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(targetManualMemberId == null ? 'Invite LedgerPulse account' : 'Link manual participant'),
+      title: Text(ledgerText(context, en: targetManualMemberId == null ? 'Invite LedgerPulse account' : 'Link manual participant', ar: targetManualMemberId == null ? 'دعوة حساب LedgerPulse' : 'ربط مشارك يدوي')),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -544,10 +544,17 @@ Future<void> _invite(
           builder: (dialogContext) => AlertDialog(
             title: Text(ledgerKnownText(context, 'Invitation created')),
             content: SelectableText(
-              (targetManualMemberId == null ? 'Invite the account to join' : 'Link the existing manual participant to the account') +
-              '. Share privately:\nGroup ID: ' + groupId +
-              '\nInvitation ID: ' + inviteId +
-              '\nThe invitation is restricted to the specified verified email and expires in 7 days.',
+              ledgerText(
+                context,
+                en: (targetManualMemberId == null ? 'Invite the account to join' : 'Link the existing manual participant to the account') +
+                    '. Share privately:\nGroup ID: ' + groupId +
+                    '\nInvitation ID: ' + inviteId +
+                    '\nThe invitation is restricted to the specified verified email and expires in 7 days.',
+                ar: (targetManualMemberId == null ? 'ادعُ الحساب للانضمام' : 'اربط المشارك اليدوي الحالي بالحساب') +
+                    '. شارك هذه البيانات بشكل خاص:\nمعرّف المجموعة: ' + groupId +
+                    '\nمعرّف الدعوة: ' + inviteId +
+                    '\nالدعوة مقيّدة بعنوان البريد الإلكتروني الموثّق المحدد وتنتهي صلاحيتها خلال 7 أيام.',
+              ),
             ),
             actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerKnownText(context, 'Close')))],
           ),
