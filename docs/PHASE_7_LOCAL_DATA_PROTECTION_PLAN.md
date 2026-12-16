@@ -121,3 +121,23 @@ The migration must include all tables, not only the tables currently represented
 ## Part 2 assessment
 
 The architecture is technically feasible without paid services, but implementation is not safe to start as a blind package addition. The current Drift version, missing platform project, Android backup behavior, and preservation of sync metadata make this a coordinated migration. Runtime code changes remain gated on the explicit decisions above. No package was added, no database schema was changed, and no existing backup format was invalidated in this part.
+
+## Implementation update
+
+### Completed in source on the Phase 7 branch
+
+- Added `EncryptedBackupEnvelope`, a versioned authenticated envelope using AES-256-GCM and Argon2id. The header (format, payload type, KDF parameters, salt, and nonce) is authenticated as associated data.
+- KDF parameters are fixed and strictly validated on import (19 MiB memory, 2 iterations, parallelism 1, 32-byte key); untrusted files cannot request arbitrary expensive KDF settings.
+- Encrypted export payloads are bounded to 50 MiB and the envelope to 70 MiB. Salt, nonce, and authentication tag lengths are checked before decryption.
+- Added password dialogs requiring at least 12 characters and confirmation on export. Passwords are neither persisted nor included in files.
+- Local database exports now use `.lpbackup`; cloud event archives use `.lparchive`. Both are encrypted before file save.
+- Existing `.json` backup and cloud archive files remain importable only after an explicit plaintext warning. Inner JSON models and their version numbers remain unchanged.
+- Added source-level tests for round-trip, wrong password, payload-type mismatch, tampering, unsupported KDF parameters, and short passwords. Tests have not been executed.
+
+### Still gated / not implemented
+
+- The SQLite database itself is still plaintext at rest. The project has no committed Android platform project or manifest; therefore secure-storage backup exclusions cannot be added or verified in this source-only stage.
+- The database migration requires aligned Drift/sqlite3 versions, the cipher-enabled native build, secure key lifecycle, and a crash-safe copy/reopen verification across all financial and sync tables. It must not be activated before the Android project and migration test environment exist.
+- Existing plaintext files already exported by users are not retroactively encrypted or securely erased.
+- Password-encrypted export protection does not protect the live app while unlocked and does not provide password recovery.
+
