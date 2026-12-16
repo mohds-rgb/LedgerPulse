@@ -722,7 +722,7 @@ Future<void> showEntrySheet(BuildContext context, WidgetRef ref) async {
                                         );
                                     if (amountMinor == null || amountMinor <= 0) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(
                                           content: Text(
                                             ledgerText(context, en: 'Enter a valid amount greater than zero.', ar: 'أدخل مبلغاً صالحاً أكبر من صفر.'),
                                           ),
@@ -960,7 +960,7 @@ Future<void> showTransferSheet(BuildContext context, WidgetRef ref) async {
                                   );
                               if (amount == null || amount <= 0) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
                                       ledgerText(context, en: 'Enter a valid positive amount.', ar: 'أدخل مبلغاً صالحاً موجباً.'),
                                     ),
