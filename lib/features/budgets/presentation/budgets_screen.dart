@@ -19,7 +19,7 @@ class BudgetsScreen extends ConsumerWidget {
         stream: database.watchBudgets(),
         builder: (context, budgetSnapshot) {
           if (budgetSnapshot.hasError) {
-            return const Center(child: Text(ledgerText(context, en: 'Could not load budgets.', ar: 'تعذر تحميل الميزانيات.')));
+            return Center(child: Text(ledgerText(context, en: 'Could not load budgets.', ar: 'تعذر تحميل الميزانيات.')));
           }
           if (!budgetSnapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -172,7 +172,7 @@ class _BudgetCard extends ConsumerWidget {
                 const Divider(height: 24),
                 Row(
                   children: [
-                    const Expanded(child: Text(ledgerText(context, en: 'Category limits', ar: 'حدود الفئات'))),
+                    Expanded(child: Text(ledgerText(context, en: 'Category limits', ar: 'حدود الفئات'))),
                     TextButton.icon(
                       onPressed: () => _manageAllocations(context, ref),
                       icon: const Icon(Icons.tune_rounded, size: 18),
@@ -370,7 +370,7 @@ class _BudgetCard extends ConsumerWidget {
                     final amount = parseAmountToMinor(amountController.text, decimalDigits: currencyScale);
                     if (amount == null || amount <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text(ledgerText(context, en: 'Enter a valid positive limit.', ar: 'أدخل حداً موجباً وصالحاً.'))),
+                        SnackBar(content: Text(ledgerText(context, en: 'Enter a valid positive limit.', ar: 'أدخل حداً موجباً وصالحاً.'))),
                       );
                       return;
                     }
