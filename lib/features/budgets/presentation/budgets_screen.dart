@@ -298,8 +298,8 @@ class _BudgetCard extends ConsumerWidget {
                   builder: (context, snapshot) {
                     final allocations = snapshot.data ?? [];
                     if (allocations.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Text(ledgerText(context, en: 'No category limits added.', ar: 'لم تتم إضافة حدود للفئات.')),
                       );
                     }
@@ -488,9 +488,9 @@ Future<void> _showCreateBudgetDialog(
                   },
                 ),
                 const SizedBox(height: 10),
-                const ListTile(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.info_outline),
+                  leading: const Icon(Icons.info_outline),
                   title: Text(ledgerText(context, en: 'Category limits are optional', ar: 'حدود الفئات اختيارية')),
                   subtitle: Text(ledgerText(context, en: 'You can divide the overall budget into expense categories after creating it.', ar: 'يمكنك تقسيم الميزانية الإجمالية إلى فئات مصروفات بعد إنشائها.')),
                 ),
