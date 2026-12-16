@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backup/ledger_backup.dart';
+import '../../../core/backup/encrypted_backup_envelope.dart';
+import '../../../core/backup/backup_password_dialog.dart';
 import '../../../core/localization/ledger_text.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/cloud_operation_queue.dart';
@@ -95,8 +97,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   Text(
                     ledgerText(
                       context,
-                      en: 'Backup files are currently unencrypted JSON and contain sensitive financial information. Store them privately and do not post or send them to untrusted people. Restoring a backup replaces all current local LedgerPulse records on this device with the records in that file.',
-                      ar: 'ملفات النسخ الاحتياطي حالياً بصيغة JSON غير مشفّرة وتحتوي على معلومات مالية حساسة. احتفظ بها في مكان خاص ولا تنشرها أو ترسلها إلى جهات غير موثوقة. تؤدي استعادة النسخة إلى استبدال جميع سجلات LedgerPulse المحلية الحالية على هذا الجهاز بالسجلات الموجودة في الملف.',
+                      en: 'New backup files are encrypted with a password you choose. Keep the password separately: it cannot be recovered. Older JSON backups remain importable but are not encrypted and require an explicit warning confirmation. Restoring replaces current local records.',
+                      ar: 'تُشفّر ملفات النسخ الجديدة بكلمة مرور تختارها. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها. تظل ملفات JSON القديمة قابلة للاستيراد لكنها غير مشفّرة وتتطلب تأكيد تحذير صريح. تؤدي الاستعادة إلى استبدال السجلات المحلية الحالية.',
                     ),
                     style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
                   ),
@@ -123,10 +125,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _createBackup() async {
+    final password = await showBackupPasswordDialog(context, confirmPassword: true);
+    if (!mounted || password == null) return;
     setState(() => _busy = true);
     try {
       final backup = await ref.read(databaseProvider).createBackup();
-      final bytes = Uint8List.fromList(utf8.encode(backup.toJson()));
+      final payload = backup.toJson();
+      if (utf8.encode(payload).length > 25 * 1024 * 1024) {
+        throw const FormatException('backup_too_large');
+      }
+      final bytes = await EncryptedBackupEnvelope.encrypt(
+        payload: payload,
+        payloadType: 'ledger-backup',
+        password: password,
+        payloadLimitBytes: 25 * 1024 * 1024,
+      );
       final now = DateTime.now();
       final stamp = '${now.year.toString().padLeft(4, '0')}'
           '${now.month.toString().padLeft(2, '0')}'
@@ -135,20 +148,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           '${now.minute.toString().padLeft(2, '0')}'
           '${now.second.toString().padLeft(2, '0')}';
       final savedPath = await FilePicker.platform.saveFile(
-        dialogTitle: ledgerText(context, en: 'Save LedgerPulse backup', ar: 'حفظ نسخة LedgerPulse الاحتياطية'),
-        fileName: 'ledgerpulse_backup_$stamp.json',
+        dialogTitle: ledgerText(context, en: 'Save encrypted LedgerPulse backup', ar: 'حفظ نسخة LedgerPulse المشفّرة'),
+        fileName: 'ledgerpulse_backup_$stamp.lpbackup',
         type: FileType.custom,
-        allowedExtensions: const ['json'],
-        bytes: bytes,
+        allowedExtensions: const ['lpbackup'],
+        bytes: Uint8List.fromList(bytes),
       );
       if (!mounted) return;
-      if (savedPath == null) {
-        _showMessage(ledgerText(context, en: 'Backup save was cancelled.', ar: 'تم إلغاء حفظ النسخة الاحتياطية.'));
-      } else {
-        _showMessage(ledgerText(context, en: 'Backup created. Keep the JSON file in a private, safe location.', ar: 'تم إنشاء النسخة الاحتياطية. احتفظ بملف JSON في مكان خاص وآمن.'));
-      }
+      _showMessage(savedPath == null
+          ? ledgerText(context, en: 'Backup save was cancelled.', ar: 'تم إلغاء حفظ النسخة الاحتياطية.')
+          : ledgerText(context, en: 'Encrypted backup created. Keep the password separately; it cannot be recovered.', ar: 'تم إنشاء نسخة احتياطية مشفّرة. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها.'));
     } catch (_) {
-      if (mounted) _showMessage(ledgerText(context, en: 'Could not create backup. Please try again.', ar: 'تعذر إنشاء النسخة الاحتياطية. حاول مجدداً.'));
+      if (mounted) _showMessage(ledgerText(context, en: 'Could not create the encrypted backup. Please try again.', ar: 'تعذر إنشاء النسخة الاحتياطية المشفّرة. حاول مجدداً.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -160,20 +171,42 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       final selected = await FilePicker.platform.pickFiles(
         dialogTitle: ledgerText(context, en: 'Choose a LedgerPulse backup', ar: 'اختر نسخة LedgerPulse الاحتياطية'),
         type: FileType.custom,
-        allowedExtensions: const ['json'],
+        allowedExtensions: const ['lpbackup', 'json'],
         allowMultiple: false,
         withData: true,
       );
       if (!mounted) return;
       if (selected == null || selected.files.isEmpty) return;
-      final bytes = selected.files.single.bytes;
-      if (bytes == null || bytes.isEmpty) {
+      final file = selected.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty || bytes.length > EncryptedBackupEnvelope.maxEnvelopeBytes) {
         throw const FormatException('unreadable_backup');
       }
-      if (bytes.length > 25 * 1024 * 1024) {
-        throw const FormatException('backup_too_large');
+
+      late final String source;
+      if (file.name.toLowerCase().endsWith('.lpbackup')) {
+        setState(() => _busy = false);
+        final password = await showBackupPasswordDialog(context, confirmPassword: false);
+        if (!mounted || password == null) return;
+        setState(() => _busy = true);
+        source = await EncryptedBackupEnvelope.decrypt(
+          encryptedBytes: bytes,
+          expectedPayloadType: 'ledger-backup',
+          password: password,
+          payloadLimitBytes: 25 * 1024 * 1024,
+        );
+      } else {
+        if (bytes.length > 25 * 1024 * 1024) {
+          throw const FormatException('backup_too_large');
+        }
+        setState(() => _busy = false);
+        final accepted = await confirmLegacyPlaintextBackup(context);
+        if (!mounted || !accepted) return;
+        setState(() => _busy = true);
+        source = utf8.decode(bytes, allowMalformed: false);
       }
-      final backup = LedgerBackup.fromJson(utf8.decode(bytes));
+
+      final backup = LedgerBackup.fromJson(source);
       final confirmed = await _confirmRestore(backup);
       if (!mounted || confirmed != true) return;
 
@@ -184,7 +217,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         _showMessage(ledgerText(context, en: 'Backup restored successfully.', ar: 'تمت استعادة النسخة الاحتياطية بنجاح.'));
       }
     } on FormatException {
-      if (mounted) _showMessage(ledgerText(context, en: 'The selected backup file is invalid or unsupported.', ar: 'ملف النسخة الاحتياطية المحدد غير صالح أو غير مدعوم.'));
+      if (mounted) _showMessage(ledgerText(context, en: 'The selected backup is invalid, the password is incorrect, or the file is damaged.', ar: 'النسخة الاحتياطية غير صالحة أو كلمة المرور غير صحيحة أو الملف تالف.'));
     } catch (_) {
       if (mounted) _showMessage(ledgerText(context, en: 'Could not restore backup. Your current data was not confirmed as changed. Please review and try again.', ar: 'تعذرت استعادة النسخة الاحتياطية. لم يتم تأكيد تغيير بياناتك الحالية. راجع الملف وحاول مجدداً.'));
     } finally {
