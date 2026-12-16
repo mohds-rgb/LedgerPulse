@@ -223,7 +223,7 @@ class _MonthlyFlows extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Padding(
-          padding: const EdgeInsets.only(left: 44),
+          padding: const EdgeInsetsDirectional.only(start: 44),
           child: Text(ledgerText(context, en: 'In ', ar: 'داخل: ') + _money(row.incomeMinor, insight.currencyCode, scale) + ledgerText(context, en: ' · Out ', ar: ' · خارج: ') + _money(row.expenseMinor, insight.currencyCode, scale),
             style: Theme.of(context).textTheme.bodySmall),
         ),
