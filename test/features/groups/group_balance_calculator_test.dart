@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledgerpulse/features/groups/domain/group_balance_calculator.dart';
 
-void main() {
+const GroupBalanceCalculatorSafeLimit = 9007199254740991;\n\nvoid main() {
   test('replays expenses and settlements into exact net balances', () {
     final balances = GroupBalanceCalculator.calculate([
       {
@@ -102,4 +102,23 @@ void main() {
     });
   });
 
+
+    test('rejects settlement balances outside the safe integer range', () {
+      expect(
+        () => GroupBalanceCalculator.validateSettlement(
+          amountMinor: 10,
+          fromBalanceMinor: -GroupBalanceCalculatorSafeLimit - 1,
+          toBalanceMinor: 20,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => GroupBalanceCalculator.validateSettlement(
+          amountMinor: 10,
+          fromBalanceMinor: -20,
+          toBalanceMinor: GroupBalanceCalculatorSafeLimit + 1,
+        ),
+        throwsArgumentError,
+      );
+    });
 }
