@@ -28,8 +28,11 @@ class FirebaseRuntime {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       initialized = true;
-    } catch (error) {
-      initializationError = error.toString();
+    } catch (_) {
+      // Provider exceptions can contain project, request, or environment
+      // metadata. Keep diagnostics generic at this user-facing boundary.
+      initializationError =
+          'Cloud services could not be initialized. Check Firebase configuration.';
       return;
     }
 
@@ -41,10 +44,11 @@ class FirebaseRuntime {
             : AndroidProvider.playIntegrity,
       );
       appCheckInitialized = true;
-    } catch (error) {
+    } catch (_) {
       // Authentication and local-first use remain available. Do not enable
       // Firebase App Check enforcement until this status is resolved.
-      appCheckError = error.toString();
+      appCheckError =
+          'App integrity verification could not be initialized. Review Firebase App Check configuration.';
     }
   }
 }
