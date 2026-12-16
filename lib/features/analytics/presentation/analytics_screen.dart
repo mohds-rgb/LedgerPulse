@@ -59,7 +59,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               if (data.insights.length > 1) ...[
                 DropdownButtonFormField<String>(
                   value: code,
-                  decoration: const InputDecoration(labelText: 'Currency'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Currency', ar: 'العملة')),
                   items: data.insights.map((x) => DropdownMenuItem(value: x.currencyCode, child: Text(x.currencyCode))).toList(),
                   onChanged: (value) => setState(() => _selectedCurrency = value),
                 ),
@@ -68,7 +68,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               _BalanceCard(insight: insight, scale: scale),
               const SizedBox(height: 14),
               _Panel(
-                title: 'This month',
+                title: ledgerText(context, en: 'This month', ar: 'هذا الشهر'),
                 subtitle: DateFormat.yMMMM().format(DateTime.now()),
                 child: Row(children: [
                   Expanded(child: _Metric(label: 'Income', value: _money(insight.currentMonthIncomeMinor, code, scale), color: Colors.green.shade700)),
@@ -78,14 +78,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
               const SizedBox(height: 14),
               _Panel(
-                title: 'Cash flow trend',
-                subtitle: 'Last ${insight.lookbackMonths} calendar months · transfers excluded',
+                title: ledgerText(context, en: 'Cash flow trend', ar: 'اتجاه التدفق النقدي'),
+                subtitle: ledgerText(context, en: 'Last ${insight.lookbackMonths} calendar months · transfers excluded', ar: 'آخر ${insight.lookbackMonths} أشهر تقويمية · التحويلات مستثناة'),
                 child: _MonthlyFlows(insight: insight, scale: scale),
               ),
               const SizedBox(height: 14),
               _Panel(
-                title: 'Spending by category',
-                subtitle: 'Current month · expenses only',
+                title: ledgerText(context, en: 'Spending by category', ar: 'الإنفاق حسب الفئة'),
+                subtitle: ledgerText(context, en: 'Current month · expenses only', ar: 'الشهر الحالي · المصروفات فقط'),
                 child: _Categories(insight: insight, scale: scale),
               ),
               const SizedBox(height: 14),
@@ -94,10 +94,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 onChanged: (value) => setState(() => _reduction = value),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Estimates use only transactions recorded in this ledger. Survival Mode uses the last three calendar months and assumes the same essential spending continues. It is a planning aid, not a guarantee, and does not include bills that have not been recorded.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
-              ),
+              Text(ledgerText(context, en: 'Estimates use only transactions recorded in this ledger. Survival Mode uses the last three calendar months and assumes the same essential spending continues. It is a planning aid, not a guarantee, and does not include bills that have not been recorded.', ar: 'تعتمد التقديرات على المعاملات المسجلة في هذا السجل فقط. يستخدم وضع الطوارئ الأشهر التقويمية الثلاثة الأخيرة ويفترض استمرار الإنفاق الأساسي بالمعدل نفسه. هذه أداة للتخطيط وليست ضماناً، ولا تشمل الفواتير غير المسجلة.'), style: const TextStyle(fontSize: 12, color: Colors.black54)),
             ],
           );
         },
@@ -265,20 +262,20 @@ class _SurvivalCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [const Icon(Icons.health_and_safety_outlined), const SizedBox(width: 8), Text('Survival Mode', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
+          Row(children: [const Icon(Icons.health_and_safety_outlined), const SizedBox(width: 8), Text(ledgerText(context, en: 'Survival Mode', ar: 'وضع الطوارئ'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
           const SizedBox(height: 8),
-          const Text('Explore how long your available funds may last under a reduced-spending scenario.'),
+          Text(ledgerText(context, en: 'Explore how long your available funds may last under a reduced-spending scenario.', ar: 'استكشف المدة المحتملة لصمود أموالك المتاحة عند خفض الإنفاق.'),)
           const SizedBox(height: 14),
           _RunwayRow(label: 'Essential spending / month', value: _money(insight.averageEssentialMonthlyMinor, insight.currencyCode, scale)),
           _RunwayRow(label: 'Discretionary / month', value: _money(insight.averageDiscretionaryMonthlyMinor, insight.currencyCode, scale)),
           _RunwayRow(label: 'Essential-only runway', value: _runway(essentialRunway)),
           const Divider(height: 24),
-          Text('Reduce discretionary spending by $reduction%'),
+          Text(ledgerText(context, en: 'Reduce discretionary spending by $reduction%', ar: 'خفض الإنفاق غير الأساسي بنسبة $reduction%')),
           Slider(value: reduction.toDouble(), min: 0, max: 100, divisions: 20, label: '$reduction%', onChanged: onChanged),
           _RunwayRow(label: 'Projected monthly spending', value: _money(projectedSpend, insight.currencyCode, scale)),
           _RunwayRow(label: 'Estimated runway at this setting', value: _runway(scenarioRunway), emphasize: true),
           const SizedBox(height: 8),
-          Text('This scenario does not change transactions, account balances, or budgets.', style: Theme.of(context).textTheme.bodySmall),
+          Text(ledgerText(context, en: 'This scenario does not change transactions, account balances, or budgets.', ar: 'هذا السيناريو لا يغيّر المعاملات أو أرصدة الحسابات أو الميزانيات.'), style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
     );
@@ -310,9 +307,9 @@ class _EmptyInsights extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.query_stats_rounded, size: 56),
         const SizedBox(height: 16),
-        Text('Your insights will appear here', style: Theme.of(context).textTheme.titleLarge),
+        Text(ledgerText(context, en: 'Your insights will appear here', ar: 'ستظهر رؤاك المالية هنا'), style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        const Text('Add an account and record income or expenses to see cash flow, spending patterns, and a Survival Mode estimate.', textAlign: TextAlign.center),
+        Text(ledgerText(context, en: 'Add an account and record income or expenses to see cash flow, spending patterns, and a Survival Mode estimate.', ar: 'أضف حساباً وسجّل الدخل أو المصروفات للاطلاع على التدفق النقدي وأنماط الإنفاق وتقدير وضع الطوارئ.'), textAlign: TextAlign.center),
       ]),
     ),
   );
