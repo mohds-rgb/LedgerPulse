@@ -77,7 +77,8 @@ class GroupSplitCalculator {
     }
     var total = BigInt.zero;
     for (final entry in allocations.entries) {
-      if (entry.key.trim().isEmpty || entry.value < 0) {
+      if (entry.key.trim().isEmpty || entry.key != entry.key.trim() ||
+          entry.key.length > 80 || entry.value < 0) {
         throw ArgumentError('Split member IDs and amounts are invalid.');
       }
       total += BigInt.from(entry.value);
