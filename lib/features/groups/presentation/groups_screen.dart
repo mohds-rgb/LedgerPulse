@@ -139,8 +139,8 @@ Future<void> _acceptInvitation(BuildContext context) async {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: groupController, decoration: const InputDecoration(labelText: 'Group ID')),
-          TextField(controller: inviteController, decoration: const InputDecoration(labelText: 'Invitation ID')),
+          TextField(controller: groupController, decoration: InputDecoration(labelText: ledgerText(context, en: 'Group ID', ar: 'معرّف المجموعة'))),
+          TextField(controller: inviteController, decoration: InputDecoration(labelText: ledgerText(context, en: 'Invitation ID', ar: 'معرّف الدعوة'))),
         ],
       ),
       actions: [
@@ -179,10 +179,10 @@ Future<void> _createGroup(BuildContext context, WidgetRef ref) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, autofocus: true, maxLength: 80, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Group name')),
+            TextField(controller: name, autofocus: true, maxLength: 80, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ledgerText(context, en: 'Group name', ar: 'اسم المجموعة'))),
             DropdownButtonFormField<String>(
               value: selected.code,
-              decoration: const InputDecoration(labelText: 'Currency'),
+              decoration: InputDecoration(labelText: ledgerText(context, en: 'Currency', ar: 'العملة')),
               items: currencies.map((item) => DropdownMenuItem(value: item.code, child: Text(item.code + ' · ' + item.localizedName))).toList(),
               onChanged: (value) {
                 if (value != null) setState(() => selected = currencies.firstWhere((item) => item.code == value));
@@ -251,7 +251,7 @@ class GroupDetailScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(child: Icon(manual ? Icons.person_outline : Icons.verified_user_outlined)),
                   title: Text(data['displayName'] as String? ?? 'Member'),
-                  subtitle: Text((manual ? 'Manual member' : 'LedgerPulse account') + ' · ' + (data['role'] as String? ?? 'member')),
+                  subtitle: Text((manual ? ledgerText(context, en: 'Manual member', ar: 'عضو يدوي') : ledgerText(context, en: 'LedgerPulse account', ar: 'حساب LedgerPulse')) + ' · ' + ledgerKnownText(context, (data['role'] as String? ?? 'member'))),
                   trailing: isManager && data['role'] != 'owner'
                       ? PopupMenuButton<String>(
                           onSelected: (action) {
@@ -323,7 +323,7 @@ class GroupDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(data['description'] as String? ?? 'Request', style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text((data['type'] == 'settlement' ? 'Settlement · ' : 'Expense · ') + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
+                              Text((data['type'] == 'settlement' ? ledgerText(context, en: 'Settlement · ', ar: 'تسوية · ') : ledgerText(context, en: 'Expense · ', ar: 'مصروف · ')) + formatMinorAmount(amount, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
                               if (data['type'] == 'expense')
                                 Text(ledgerKnownText(context, 'Paid by: ') + (memberMap[data['paidByMemberId']]?['displayName'] as String? ?? 'Unknown member')),
                               if (data['type'] == 'expense' && data['splitAmounts'] is Map)
@@ -334,7 +334,7 @@ class GroupDetailScreen extends ConsumerWidget {
                                   return memberName + ': ' + formatMinorAmount(share, currencyCode: currencyCode, decimalDigits: minorUnitScale);
                                 }).join(' · ')),
                               if (data['type'] == 'settlement')
-                                Text(ledgerKnownText(context, 'From ') + (memberMap[data['fromMemberId']]?['displayName'] as String? ?? 'Unknown') + ' to ' + (memberMap[data['toMemberId']]?['displayName'] as String? ?? 'Unknown')),
+                                Text(ledgerKnownText(context, 'From ') + (memberMap[data['fromMemberId']]?['displayName'] as String? ?? 'Unknown') + ledgerText(context, en: ' to ', ar: ' إلى ') + (memberMap[data['toMemberId']]?['displayName'] as String? ?? ledgerKnownText(context, 'Unknown'))),
                               if (isManager)
                                 Row(
                                   children: [
@@ -378,7 +378,7 @@ class GroupDetailScreen extends ConsumerWidget {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(name),
-                        subtitle: Text(entry.value < 0 ? 'Owes the group' : entry.value > 0 ? 'Is owed by the group' : 'Settled'),
+                        subtitle: Text(ledgerKnownText(context, entry.value < 0 ? 'Owes the group' : entry.value > 0 ? 'Is owed by the group' : 'Settled')),
                         trailing: Text(
                           formatMinorAmount(entry.value, currencyCode: currencyCode, decimalDigits: minorUnitScale),
                           style: TextStyle(fontWeight: FontWeight.w700, color: entry.value < 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary),
@@ -404,7 +404,7 @@ class GroupDetailScreen extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(settlement ? Icons.swap_horiz : Icons.receipt_long_outlined),
                         title: Text(data['description'] as String? ?? (settlement ? 'Settlement' : 'Expense')),
-                        subtitle: Text(settlement ? 'Approved settlement' : 'Approved expense'),
+                        subtitle: Text(ledgerKnownText(context, settlement ? 'Approved settlement' : 'Approved expense')),
                         trailing: Text(formatMinorAmount(data['amountMinor'] as int? ?? 0, currencyCode: currencyCode, decimalDigits: minorUnitScale)),
                       );
                     }).toList(),
@@ -482,7 +482,7 @@ Future<void> _addManual(BuildContext context, GroupRepository repository, String
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(ledgerText(context, en: 'Add manual member', ar: 'إضافة عضو يدوي')),
-      content: TextField(controller: controller, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Display name')),
+      content: TextField(controller: controller, autofocus: true, maxLength: 80, decoration: InputDecoration(labelText: ledgerText(context, en: 'Display name', ar: 'الاسم الظاهر'))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: Text(ledgerText(context, en: 'Add', ar: 'إضافة'))),
@@ -523,7 +523,7 @@ Future<void> _invite(
         controller: controller,
         autofocus: true,
         keyboardType: TextInputType.emailAddress,
-        decoration: const InputDecoration(labelText: 'Verified account email'),
+        decoration: InputDecoration(labelText: ledgerText(context, en: 'Verified account email', ar: 'بريد الحساب الموثّق')),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
@@ -579,12 +579,12 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
-              TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'))),
+              TextField(controller: descriptionController, maxLength: 160, decoration: InputDecoration(labelText: ledgerText(context, en: 'Description', ar: 'الوصف'))),
               if (isManager)
                 DropdownButtonFormField<String>(
                   value: payerId,
-                  decoration: const InputDecoration(labelText: 'Paid by'),
+                  decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid by', ar: 'دفع بواسطة')),
                   items: members.map((member) => DropdownMenuItem(
                     value: _ledgerMemberId(member),
                     child: Text(member.data()['displayName'] as String? ?? 'Member'),
@@ -594,7 +594,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
               const SizedBox(height: 8),
               DropdownButtonFormField<bool>(
                 value: equalSplit,
-                decoration: const InputDecoration(labelText: 'Split method'),
+                decoration: InputDecoration(labelText: ledgerText(context, en: 'Split method', ar: 'طريقة التقسيم')),
                 items: const [
                   DropdownMenuItem(value: true, child: Text(ledgerKnownText(context, 'Split equally'))),
                   DropdownMenuItem(value: false, child: Text(ledgerKnownText(context, 'Enter exact shares'))),
@@ -684,7 +684,7 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
             if (isManager)
               DropdownButtonFormField<String>(
                 value: fromMemberId,
-                decoration: const InputDecoration(labelText: 'Paid by'),
+                decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid by', ar: 'دفع بواسطة')),
                 items: members.map((member) => DropdownMenuItem(
                   value: _ledgerMemberId(member),
                   child: Text(member.data()['displayName'] as String? ?? 'Member'),
@@ -700,15 +700,15 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
               ),
             DropdownButtonFormField<String>(
               value: recipient,
-              decoration: const InputDecoration(labelText: 'Paid to'),
+              decoration: InputDecoration(labelText: ledgerText(context, en: 'Paid to', ar: 'دُفع إلى')),
               items: members.where((member) => _ledgerMemberId(member) != fromMemberId).map((member) => DropdownMenuItem(
                 value: _ledgerMemberId(member),
                 child: Text(member.data()['displayName'] as String? ?? 'Member'),
               )).toList(),
               onChanged: (value) { if (value != null) setState(() => recipient = value); },
             ),
-            TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Amount (' + currencyCode + ')')),
-            TextField(controller: descriptionController, maxLength: 160, decoration: const InputDecoration(labelText: 'Description')),
+            TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'))),
+            TextField(controller: descriptionController, maxLength: 160, decoration: InputDecoration(labelText: ledgerText(context, en: 'Description', ar: 'الوصف'))),
           ],
         ),
         actions: [
