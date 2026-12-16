@@ -7,6 +7,13 @@ import '../../../core/money/money_format.dart';
 import '../../../core/money/money_parser.dart';
 import '../../../core/providers/database_provider.dart';
 
+int _budgetPercent(int value, int limit) {
+  if (value <= 0 || limit <= 0) return 0;
+  return (BigInt.from(value) * BigInt.from(100) ~/ BigInt.from(limit))
+      .toInt()
+      .clamp(0, 100);
+}
+
 class BudgetsScreen extends ConsumerWidget {
   const BudgetsScreen({super.key});
 
@@ -158,6 +165,8 @@ class _BudgetCard extends ConsumerWidget {
                   value: ratio,
                   color: isOver ? Theme.of(context).colorScheme.error : null,
                   minHeight: 8,
+                  semanticsLabel: ledgerText(context, en: 'Overall budget used', ar: 'نسبة الميزانية المستخدمة'),
+                  semanticsValue: '${_budgetPercent(progress.spentMinor, budget.limitMinor)}%',
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -228,6 +237,12 @@ class _BudgetCard extends ConsumerWidget {
                                 color: exceeded
                                     ? Theme.of(context).colorScheme.error
                                     : null,
+                                semanticsLabel: ledgerText(
+                                  context,
+                                  en: 'Budget used for ${allocation.categoryName}',
+                                  ar: 'الميزانية المستخدمة لفئة ${allocation.categoryName}',
+                                ),
+                                semanticsValue: '${_budgetPercent(spent, allocation.limitMinor)}%',
                               ),
                             ],
                           ),
