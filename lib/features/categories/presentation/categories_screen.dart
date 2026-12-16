@@ -237,7 +237,7 @@ Future<void> _showCreateCategory(BuildContext context, WidgetRef ref) async {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create category: $error')),
+          SnackBar(content: Text(ledgerText(context, en: 'تعذر إنشاء الفئة. حاول مجدداً.', ar: 'تعذر إنشاء الفئة. حاول مجدداً.'))),
         );
       }
     }
@@ -281,7 +281,7 @@ Future<void> _archiveCategory(
   } catch (error) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not archive category: $error')),
+        SnackBar(content: Text(ledgerText(context, en: 'تعذرت أرشفة الفئة. حاول مجدداً.', ar: 'تعذرت أرشفة الفئة. حاول مجدداً.'))),
       );
     }
   }
