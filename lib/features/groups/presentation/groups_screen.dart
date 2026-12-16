@@ -586,7 +586,10 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'))),
+              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(
+                labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'),
+                helperText: ledgerText(context, en: 'Up to ' + scale.toString() + ' decimal places.', ar: 'حتى ' + scale.toString() + ' منازل عشرية.'),
+              )),
               TextField(controller: descriptionController, maxLength: 160, decoration: InputDecoration(labelText: ledgerText(context, en: 'Description', ar: 'الوصف'))),
               if (isManager)
                 DropdownButtonFormField<String>(
@@ -616,6 +619,7 @@ Future<void> _submitExpense(BuildContext context, GroupRepository repository, St
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: (member.data()['displayName'] as String? ?? ledgerKnownText(context, 'Member')) + ' (' + currencyCode + ')',
+                    helperText: ledgerText(context, en: 'Up to ' + scale.toString() + ' decimal places.', ar: 'حتى ' + scale.toString() + ' منازل عشرية.'),
                   ),
                 )),
               ] else
@@ -714,7 +718,10 @@ Future<void> _submitSettlement(BuildContext context, GroupRepository repository,
               )).toList(),
               onChanged: (value) { if (value != null) setState(() => recipient = value); },
             ),
-            TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'))),
+            TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(
+                labelText: ledgerText(context, en: 'Amount (' + currencyCode + ')', ar: 'المبلغ (' + currencyCode + ')'),
+                helperText: ledgerText(context, en: 'Up to ' + scale.toString() + ' decimal places.', ar: 'حتى ' + scale.toString() + ' منازل عشرية.'),
+              )),
             TextField(controller: descriptionController, maxLength: 160, decoration: InputDecoration(labelText: ledgerText(context, en: 'Description', ar: 'الوصف'))),
           ],
         ),
