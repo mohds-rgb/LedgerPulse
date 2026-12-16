@@ -66,4 +66,35 @@ void main() {
       returnsNormally,
     );
   });
+
+  test('exact allocation validation rejects oversized or non-canonical member IDs', () {
+    expect(
+      () => GroupSplitCalculator.validateExact(
+        amountMinor: 10,
+        allocations: {'a' * 81: 10},
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => GroupSplitCalculator.validateExact(
+        amountMinor: 10,
+        allocations: {' member-a': 10},
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('exact allocation validation rejects more than the group member limit', () {
+    final allocations = {
+      for (var i = 0; i < GroupSplitCalculator.maxParticipants + 1; i++)
+        'member-$i': i == 0 ? 10 : 0,
+    };
+    expect(
+      () => GroupSplitCalculator.validateExact(
+        amountMinor: 10,
+        allocations: allocations,
+      ),
+      throwsArgumentError,
+    );
+  });
 }
