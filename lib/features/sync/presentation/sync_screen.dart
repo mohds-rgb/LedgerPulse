@@ -596,6 +596,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     } catch (error) {
       if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
+      // Do not retain the entered password in the form controller after an
+      // authentication attempt, whether it succeeds or fails.
+      _passwordController.clear();
       if (mounted) setState(() => _working = false);
     }
     if (mounted && syncAfterAuthentication) _attemptAutomaticSync();
@@ -915,8 +918,36 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
   }
 
   Future<void> _signOut() async {
+    final shouldSignOut = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(ledgerText(
+          context,
+          en: 'Sign out of cloud sync?',
+          ar: 'تسجيل الخروج من المزامنة السحابية؟',
+        )),
+        content: Text(ledgerText(
+          context,
+          en: 'Signing out disconnects this Firebase account but does not delete, encrypt, or lock the financial records stored on this device. Anyone with access to this device may still be able to open the local ledger. Create and keep a password-encrypted backup before changing devices.',
+          ar: 'يؤدي تسجيل الخروج إلى فصل حساب Firebase، لكنه لا يحذف السجلات المالية المخزنة على هذا الجهاز ولا يشفّرها أو يقفلها. قد يتمكن أي شخص يصل إلى هذا الجهاز من فتح السجل المحلي. أنشئ نسخة احتياطية مشفّرة بكلمة مرور واحتفظ بها قبل تغيير الجهاز.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(ledgerText(context, en: 'Sign out', ar: 'تسجيل الخروج')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || shouldSignOut != true) return;
+
     _retryTimer?.cancel();
     _retryTimer = null;
+    _passwordController.clear();
     setState(() {
       _working = true;
       _error = null;
@@ -924,6 +955,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> with WidgetsBindingObse
     });
     try {
       await FirebaseAuth.instance.signOut();
+      _passwordController.clear();
     } catch (error) {
       if (mounted) setState(() => _error = _authErrorMessage(context, error));
     } finally {
