@@ -197,9 +197,21 @@ class _MonthlyFlows extends StatelessWidget {
         Row(children: [
           SizedBox(width: 44, child: Text(DateFormat.MMM().format(row.month))),
           Expanded(child: Column(children: [
-            LinearProgressIndicator(value: (row.incomeMinor / maxValue).clamp(0, 1).toDouble(), minHeight: 6, color: Colors.green.shade700),
+            LinearProgressIndicator(
+              value: (row.incomeMinor / maxValue).clamp(0, 1).toDouble(),
+              minHeight: 6,
+              color: Colors.green.shade700,
+              semanticsLabel: ledgerText(context, en: 'Income relative to the period maximum', ar: 'الدخل مقارنة بأعلى قيمة في الفترة'),
+              semanticsValue: '${(row.incomeMinor * 100 ~/ maxValue).clamp(0, 100)}%',
+            ),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: (row.expenseMinor / maxValue).clamp(0, 1).toDouble(), minHeight: 6, color: Theme.of(context).colorScheme.error),
+            LinearProgressIndicator(
+              value: (row.expenseMinor / maxValue).clamp(0, 1).toDouble(),
+              minHeight: 6,
+              color: Theme.of(context).colorScheme.error,
+              semanticsLabel: ledgerText(context, en: 'Expenses relative to the period maximum', ar: 'المصروفات مقارنة بأعلى قيمة في الفترة'),
+              semanticsValue: '${(row.expenseMinor * 100 ~/ maxValue).clamp(0, 100)}%',
+            ),
           ])),
         ]),
         const SizedBox(height: 4),
@@ -230,7 +242,12 @@ class _Categories extends StatelessWidget {
           Text(_money(row.amountMinor, insight.currencyCode, scale), style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 5),
-        LinearProgressIndicator(value: (row.amountMinor / maximum).clamp(0, 1).toDouble(), minHeight: 6),
+        LinearProgressIndicator(
+          value: (row.amountMinor / maximum).clamp(0, 1).toDouble(),
+          minHeight: 6,
+          semanticsLabel: ledgerText(context, en: 'Spending share for ${row.category}', ar: 'نسبة الإنفاق لفئة ${row.category}'),
+          semanticsValue: '${(row.amountMinor * 100 ~/ maximum).clamp(0, 100)}%',
+        ),
       ]),
     )).toList());
   }
@@ -271,7 +288,19 @@ class _SurvivalCard extends StatelessWidget {
           _RunwayRow(label: ledgerText(context, en: 'Essential-only runway', ar: 'مدة الصمود بالإنفاق الأساسي فقط'), value: _runway(context, essentialRunway)),
           const Divider(height: 24),
           Text(ledgerText(context, en: 'Reduce discretionary spending by $reduction%', ar: 'خفض الإنفاق غير الأساسي بنسبة $reduction%')),
-          Slider(value: reduction.toDouble(), min: 0, max: 100, divisions: 20, label: '$reduction%', onChanged: onChanged),
+          Slider(
+            value: reduction.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 20,
+            label: '$reduction%',
+            semanticFormatterCallback: (value) => ledgerText(
+              context,
+              en: 'Reduce discretionary spending by ${value.round()} percent',
+              ar: 'خفض الإنفاق غير الأساسي بنسبة ${value.round()} بالمئة',
+            ),
+            onChanged: onChanged,
+          ),
           _RunwayRow(label: ledgerText(context, en: 'Projected monthly spending', ar: 'الإنفاق الشهري المتوقع'), value: _money(projectedSpend, insight.currencyCode, scale)),
           _RunwayRow(label: ledgerText(context, en: 'Estimated runway at this setting', ar: 'مدة الصمود المقدّرة وفق هذا الإعداد'), value: _runway(context, scenarioRunway), emphasize: true),
           const SizedBox(height: 8),
