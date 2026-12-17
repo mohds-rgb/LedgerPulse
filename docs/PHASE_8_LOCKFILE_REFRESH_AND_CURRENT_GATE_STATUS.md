@@ -67,3 +67,13 @@
 ## Safety disposition
 
 **Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (452 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase Console settings, device validation, local-data protection, group-accounting integrity, privacy-policy approval, owner settings, or penetration-test gates. The privacy draft is a planning artifact only. No paid service, billing change, merge to `main`, or release is authorized.
+
+
+## Latest continuation — local database protection design
+
+- Added `docs/PHASE_8_LOCAL_DATABASE_ENCRYPTION_APP_LOCK_DESIGN.md` in commit `d1a81e35e91d91a57b50379b4788378c724fc573`.
+- The document defines a non-destructive SQLCipher evaluation, OS-backed key storage, app-lock separation, encrypted-backup recovery, staged migration, integrity verification, rollback, and required test gates.
+- This is a design artifact only. No database code, schema, platform scaffold, key material, or user data was changed.
+- Implementation remains blocked pending owner decisions on supported platform(s), key-storage/recovery behavior, unlock fallback, lock timeout, and retention of the original plaintext database.
+- Existing release blockers remain open, especially trusted group-accounting integrity (LP-SEC-01), local encryption/device testing (LP-SEC-03), account/data deletion, Firebase Console verification, GitHub owner controls, and independent penetration testing.
+
