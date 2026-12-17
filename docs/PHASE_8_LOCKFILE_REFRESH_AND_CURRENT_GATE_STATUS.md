@@ -57,4 +57,4 @@ Latest completed Gitleaks run #28, ID `50117923950`, succeeded on commit `55474e
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Repository CI (84 tests on run #32), reachable-history secret scanning (431 commits), and the independent OSV package audit (111 hosted packages, no matches) have strong evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Repository CI (84 tests on run #48; 160 informational analyzer findings), reachable-history secret scanning (431 commits), and the independent OSV package audit (111 hosted packages, no matches) have strong evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
