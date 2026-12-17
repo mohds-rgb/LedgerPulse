@@ -243,6 +243,35 @@ class GroupDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          ledgerText(
+                            context,
+                            en: 'Informational use only: group balances and settlements are currently calculated by app clients and are not independently verified by a trusted financial service. Do not use these figures as proof of debt, payment, or money owed.',
+                            ar: 'للاستخدام المعلوماتي فقط: تُحسب أرصدة المجموعات وتسوياتها حالياً بواسطة التطبيق، ولا تتحقق منها خدمة مالية موثوقة بشكل مستقل. لا تستخدم هذه الأرقام دليلاً على دين أو دفع أو مبلغ مستحق.',
+                          ),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               _SectionTitle(ledgerText(context, en: 'Members (' + members.length.toString() + ')', ar: 'الأعضاء (' + members.length.toString() + ')')),
               ...members.map((doc) {
                 final data = doc.data();
