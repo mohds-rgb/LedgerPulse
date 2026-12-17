@@ -42,7 +42,7 @@ Do not assume Firebase Cloud Functions are available under the project's free-on
 The current database connection uses unencrypted SQLite. The design document is not implementation evidence.
 
 Required closure evidence:
-1. Confirm the first-release platform and native build environment.
+1. The first-release platform is approved as Android only; provide the native Android build environment and device for implementation and runtime validation.
 2. Complete a compatibility spike for Drift 2.32.0+ / sqlite3 3.x / SQLite3MultipleCiphers and the exact target ABI.
 3. Implement OS-backed key storage and fail-closed cipher verification. Never silently open an unencrypted database if key setup or cipher capability fails.
 4. Implement staged, non-destructive conversion with a verified recovery checkpoint, row-level identity/count comparisons, integrity checks, atomic cutover, and rollback.
@@ -102,7 +102,7 @@ The following actions cannot be truthfully completed by repository edits alone:
 
 1. Provide an Android-capable local build/device environment and run the approved migration/device test checklist after the native encryption implementation is ready.
 2. Complete Firebase Console verification and provide non-sensitive pass/fail evidence.
-3. Confirm the first-release platform, unlock fallback, lock timeout, secure-key-loss recovery policy, and retention/deletion approach for the old plaintext database before migration implementation.
+3. Finalize and test the Android unlock fallback, lock timeout, secure-key-loss recovery policy, and retention/deletion approach for the old plaintext database before migration implementation.
 4. Approve whether group finance remains informational until a trusted validator is available, or fund/authorize a hosting design that meets the no-cost requirement.
 5. Approve the final privacy notice and deletion/retention behavior.
 6. Arrange independent security testing.
