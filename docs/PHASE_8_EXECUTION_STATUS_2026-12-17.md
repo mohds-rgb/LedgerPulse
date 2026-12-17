@@ -67,3 +67,13 @@ This changes the order of work, not the security acceptance criteria:
 7. Release remains **NO-GO** until the deferred verification gates and all critical security blockers are closed with evidence.
 
 The owner-approved Android-only first-release scope remains unchanged. This sequencing instruction does not authorize insecure fallbacks, unreviewed financial-accounting semantics, destructive data migrations, paid services, or production Firebase changes.
+
+
+## Implementation progress update — group-finance disclosure
+
+- Updated lib/features/groups/presentation/groups_screen.dart to show a bilingual, prominent warning on the group detail screen.
+- The warning states that balances and settlements are informational only, are calculated by app clients, and are not independently verified by a trusted financial service; users must not treat them as proof of debt or payment.
+- This is a risk-reduction disclosure, not a trusted-accounting implementation. LP-SEC-01 remains open, and group balances/settlements remain unsuitable as authoritative real-money accounting.
+- Change commit: df3f238af16cbb4745a32bf8f8116960058aa9a5.
+- The closeout assessment was updated to record this mitigation without changing the NO-GO disposition.
+- No tests were executed, per the owner's sequencing instruction. The code change is therefore implemented with verification deferred.
