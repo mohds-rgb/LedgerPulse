@@ -1,0 +1,45 @@
+name: LedgerPulse dependency advisory audit
+
+on:
+  push:
+    branches:
+      - phase-8-advanced-verification
+    paths:
+      - 'pubspec.lock'
+      - 'scripts/audit_pub_dependencies.rb'
+      - '.github/workflows/dependency-advisory-audit.yml'
+  pull_request:
+    branches:
+      - phase-8-advanced-verification
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledgerpulse-osv-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-pub-audit:
+    name: OSV audit of locked Pub dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Ruby runtime
+        run: ruby --version
+
+      - name: Audit every hosted lockfile package against OSV.dev
+        run: ruby scripts/audit_pub_dependencies.rb
+
+      - name: Preserve OSV audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: osv-pub-dependency-audit
+          path: osv-pub-dependency-audit.json
+          if-no-files-found: warn
+          retention-days: 14
