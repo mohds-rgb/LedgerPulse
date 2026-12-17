@@ -1,0 +1,81 @@
+name: LedgerPulse Firestore Rules Emulator Tests
+
+on:
+  push:
+    branches:
+      - phase-8-advanced-verification
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'firebase-tests/**'
+      - '.github/workflows/firestore-rules-emulator.yml'
+  pull_request:
+    branches:
+      - phase-8-advanced-verification
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledgerpulse-firestore-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firestore-rules:
+    name: Firestore Rules Emulator authorization tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '22'
+
+      - name: Set up Java for the Firestore emulator
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Show test toolchain
+        run: |
+          node --version
+          npm --version
+          java -version
+
+      - name: Generate npm lockfile when first initialized
+        working-directory: firebase-tests
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+
+      - name: Install locked test dependencies
+        run: npm --prefix firebase-tests ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit Node test dependencies
+        run: npm --prefix firebase-tests audit --audit-level=high
+
+      - name: Run Firestore Rules tests in the local emulator
+        run: |
+          ./firebase-tests/node_modules/.bin/firebase emulators:exec \
+            --only firestore \
+            --project demo-ledgerpulse \
+            "npm --prefix firebase-tests test"
+
+      - name: Commit generated npm lockfile
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -n "$(git status --porcelain -- firebase-tests/package-lock.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add firebase-tests/package-lock.json
+            git commit -m "test(firebase): lock emulator test dependencies"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase FETCH_HEAD
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
