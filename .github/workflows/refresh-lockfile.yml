@@ -42,6 +42,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Flutter may automatically modernize analysis_options.yaml during
+          # pub get. This workflow is authorized to update pubspec.lock only.
+          git restore --worktree --staged -- analysis_options.yaml
           if git diff --quiet -- pubspec.lock; then
             echo "pubspec.lock is already up to date."
             exit 0
