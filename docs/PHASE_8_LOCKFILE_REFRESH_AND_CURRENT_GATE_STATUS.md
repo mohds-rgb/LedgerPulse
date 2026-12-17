@@ -86,3 +86,9 @@
 - This correction prevents implementing the older `sqlcipher_flutter_libs` setup blindly. No dependency, database, or platform code has been changed by this documentation correction.
 - Reference: https://drift.simonbinder.eu/platforms/encryption/
 
+## Final technical closeout assessment
+
+- Added `docs/PHASE_8_FINAL_TECHNICAL_CLOSEOUT.md` in commit `cb9905a4135393d9087acfa07bc56c4dc08d3a7c`.
+- This assessment consolidates existing automated evidence, remaining release blockers, owner-side evidence, and the exact criteria required to close Phase 8.
+- **Phase 8 remains open.** The assessment explicitly prevents documentation-only changes from being treated as closure of encryption, trusted accounting, device, Firebase Console, deletion/privacy, or independent assessment gates.
+- No production configuration, billing, merge, release, or destructive migration was changed.
