@@ -7,7 +7,7 @@
 - `pubspec.lock` refresh commit: `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`; lockfile blob SHA: `9fd431bce14ca0f47d23f855fba45001feef25d5`.
 - Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed `pubspec.lock` was already up to date; no additional lockfile commit was created.
-- Current branch head at this note: `256e72ad7236c84e5428855a93f4fcfa628980fe`. The latest code-bearing commit is `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`; later changes are documentation-only.
+- Latest code-bearing commit: `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`; subsequent changes are documentation-only and remain on `phase-8-advanced-verification`.
 
 ## Verified automated evidence
 
@@ -53,7 +53,7 @@
 | Firebase operational settings | Auth policy, MFA posture, App Check registration/enforcement, session revocation, and Console settings need owner-side verification. |
 | Android build/device | No `android/` directory exists in the tracked tree. No APK build, install, or device lifecycle test has been performed. |
 | GitHub owner settings | GitHub branch metadata returns `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either. The protection-detail endpoint returns 403 and the rulesets endpoint states GitHub Pro or a public repository is required, so ruleset state cannot be verified. Do not make this private repository public or upgrade the plan without explicit approval. |
-| Privacy/data lifecycle | Retention, deletion, cache cleanup after member removal, user-facing privacy notice, and incident process remain to be completed. |
+| Privacy/data lifecycle | An internal source-based draft now exists at `PHASE_8_DATA_LIFECYCLE_PRIVACY_DRAFT.md`. It is not an approved policy; retention windows, account/group deletion behavior, cache cleanup, privacy notice, data residency, and incident process remain unresolved. |
 | Node test-toolchain dependencies | `npm audit --audit-level=high` passed with no high/critical findings, but reported **7 moderate** transitive advisories in test-only `glob@10.5.0` / `minimatch@9.0.9` dependencies under `archiver-utils` and `exegesis`. No risky cross-major overrides were applied; review remains open. |\n| Independent penetration test | Not performed. |
 
 ## Remaining external evidence and safety requirements
@@ -61,9 +61,9 @@
 1. Owner verifies Firebase Console settings and GitHub owner-level security settings; record only non-sensitive evidence.
 2. Extend the passing 25-test emulator suite to cover remaining invitation/manual-link/member-removal lifecycle cases, then test at least two disposable clients for concurrency/restore scenarios. The current rules suite uses simulated auth claims and does not verify Firebase Auth Console policy.
 3. Approve a local-data protection design and target-platform setup before adding database encryption, app lock, or Android scaffolding. Do not migrate or destroy the only data copy without a verified rollback.
-4. Complete privacy/data lifecycle review and independent security assessment before public release.
+4. Review and approve the internal data-lifecycle draft, implement the agreed deletion/retention behavior, and complete an independent security assessment before public release.
 5. Review the non-failing Drift multiple-instance warning in the test harness without suppressing it.\n6. Review or safely remediate the seven moderate npm advisories in the emulator's development-only dependency tree.
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (448 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (448 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase Console settings, device validation, local-data protection, group-accounting integrity, privacy-policy approval, owner settings, or penetration-test gates. The privacy draft is a planning artifact only. No paid service, billing change, merge to `main`, or release is authorized.
