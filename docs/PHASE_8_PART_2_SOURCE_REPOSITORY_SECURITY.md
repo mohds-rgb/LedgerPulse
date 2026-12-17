@@ -11,8 +11,9 @@ This part records repository-level evidence available through GitHub Actions and
 - `pubspec.lock` is tracked and refreshed with Flutter 3.50.3 in commit `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`. Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed the lockfile was already current; no additional lockfile commit was created.
 - Flutter verification run #32 (ID `50110149251`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `a64ccb5`.
-- Latest-head CI attempts #44 and #45 were cancelled by subsequent branch updates before the test suite completed. Run #46 is queued on the current documentation-only head; no success is claimed for that run.
-- During run #44, pinned action checkout, Flutter setup, dependency resolution, lockfile artifact upload, Drift generation, and analysis completed before the test step was cancelled.
+- Latest-head CI run #47 was cancelled by a subsequent workflow-only update. Run #48 is pending on the current branch head; no success is claimed for that run.
+- Run #44 completed dependency resolution, artifact upload, Drift generation, and analysis, but its test step was cancelled by a later push.
+- Dart application source and lockfile have not changed since run #32. The verification workflow now ignores documentation-only pushes to avoid cancelling code checks when security reports are updated.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
 - `.gitignore` excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted export extensions.
 - Phase 8 branch metadata reports `protected: false`. This applies to the Phase 8 branch only; main's protection state is not inferred.
