@@ -30,6 +30,8 @@ No merge to `main`, release, publication, billing change, production Firebase mu
 
 Firestore Rules validate authorization and structural relationships but cannot independently recompute the complete split and balance arithmetic. Client-calculated balances must not be treated as authoritative real-money records.
 
+**Implementation mitigation added on 2026-12-17:** the group detail screen now displays a bilingual warning that group balances and settlements are informational only, are calculated by app clients, and must not be used as proof of debt or payment. This is a user-facing risk disclosure only; it does not make the accounting trusted, prevent a modified client from submitting invalid data, or close LP-SEC-01.
+
 Required closure evidence:
 1. A trusted validator that recomputes every accepted expense, split, adjustment, settlement, and resulting member balance from immutable source events; or a formally approved product decision to keep group balances/settlements informational and unavailable for real-value use.
 2. Negative tests for altered totals, omitted participants, duplicate split rows, rounding drift, replay, concurrent approvals, stale proposals, and unauthorized settlement.
