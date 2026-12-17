@@ -51,7 +51,7 @@
 | Encrypted backup/export | AES-256-GCM / Argon2id envelope implementation and its unit tests were exercised by CI. Target-device export/import, file lifecycle, and restore behavior remain unverified. Legacy JSON exports remain sensitive plaintext. |
 | Firebase operational settings | Auth policy, MFA posture, App Check registration/enforcement, session revocation, and Console settings need owner-side verification. |
 | Android build/device | No `android/` directory exists in the tracked tree. No APK build, install, or device lifecycle test has been performed. |
-| GitHub owner settings | Phase 8 branch metadata reports unprotected. The integration cannot read owner-only protection/ruleset settings; main's protection state remains unverified. |
+| GitHub owner settings | GitHub branch metadata returns `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either. The protection-detail endpoint returns 403 and the rulesets endpoint states GitHub Pro or a public repository is required, so ruleset state cannot be verified. Do not make this private repository public or upgrade the plan without explicit approval. |
 | Privacy/data lifecycle | Retention, deletion, cache cleanup after member removal, user-facing privacy notice, and incident process remain to be completed. |
 | Independent penetration test | Not performed. |
 
