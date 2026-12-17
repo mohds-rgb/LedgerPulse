@@ -11,7 +11,7 @@ This part records repository-level evidence available through GitHub Actions and
 - `pubspec.lock` is tracked and refreshed with Flutter 3.50.3 in commit `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`. Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed the lockfile was already current; no additional lockfile commit was created.
 - Flutter verification run #32 (ID `50110149251`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `a64ccb5`.
-Latest-head CI run #48 (ID `50117844895`) is running on commit `5421b859a83b0e4916097aca96c10173b1215dc8`; Flutter setup passed and dependency resolution is in progress. No success is claimed until it completes.
+Latest-head Flutter verification run #48 (ID `50117844895`) completed successfully on commit `5421b859a83b0e4916097aca96c10173b1215dc8` using Flutter 3.50.3 stable / Dart 3.14.3. Drift generation and analysis completed; analysis reported **160 info-level findings, 0 warnings, 0 errors** under `--no-fatal-infos`; **84/84 tests passed**. Subsequent commits only updated documentation.
 - Run #44 completed dependency resolution, artifact upload, Drift generation, and analysis, but its test step was cancelled by a later push.
 - Dart application source and lockfile have not changed since run #32. The verification workflow now ignores documentation-only pushes to avoid cancelling code checks when security reports are updated.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
