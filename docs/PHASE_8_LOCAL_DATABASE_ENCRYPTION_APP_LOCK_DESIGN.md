@@ -1,6 +1,6 @@
 # Phase 8 — Local database protection and app-lock migration design
 
-> Status: engineering proposal only. No database schema, encryption behavior, platform target, key, or user data was changed by this document. Implementation is blocked until the platform and recovery decisions below are explicitly approved.
+> Status: engineering proposal only. The owner has approved **Android only for the first release**. No database schema, encryption behavior, key, or user data was changed by this document. Android-specific implementation remains blocked on compatibility and recovery validation.
 
 ## 1. Security objective and current gap
 
@@ -16,7 +16,7 @@ The goal is to protect the local ledger at rest, prevent casual access while the
 - Apply the database key before Drift executes schema reads or migrations. A plaintext SQLite fallback is prohibited for normal operation.
 - Keep the SQLCipher key separate from the database file. Never store it in source code, environment files, Firestore, ordinary preferences, logs, crash reports, or backup metadata.
 - Generate a cryptographically random per-install database key using the platform cryptographic random source.
-- Store the key in an OS-backed secure storage facility: Android Keystore-backed storage for Android; use the corresponding OS secure facility only if another platform is explicitly in scope. Verify plugin implementation and backup/restore behavior rather than assuming the abstraction is hardware-backed.
+- Store the key using Android Keystore-backed protection through a maintained Android-compatible secure-storage implementation. Verify the actual plugin's Android implementation, key invalidation behavior, backup/restore behavior, and device/API-level support; do not assume that a Dart abstraction guarantees hardware-backed storage.
 - Do not derive the database key directly from a short app PIN or biometric secret. Biometrics/PIN should gate access to the OS-protected key, not become the encryption key.
 - Configure the sqlite3 build hook to bundle SQLite3MultipleCiphers (`hooks.user_defines.sqlite3.source: sqlite3mc`) only after upgrading to a Drift/sqlite3 combination that supports the documented hook. At database open, apply the key in `NativeDatabase`'s `setup` callback before Drift touches the database, and assert the `PRAGMA cipher` capability in a fail-closed check. Record the selected cipher, KDF, page-size configuration, and engine version. Do not treat an ordinary SQLite build as encrypted.
 
@@ -64,14 +64,14 @@ The goal is to protect the local ledger at rest, prevent casual access while the
 
 | Decision | Proposed default / required confirmation |
 |---|---|
-| Supported platforms | Android is the apparent first target from application ID com.ledgerpulse.app, but the repository currently has no tracked Android scaffold. Confirm Android-only for first release or enumerate additional targets. |
+| Supported platforms | **Owner-approved: Android only for the first release.** Other platforms are out of scope and must not be added to the release matrix without a new decision. The repository currently has no tracked Android scaffold. |
 | Database engine | Approve a SQLCipher-compatible engine only after a compatibility spike confirms Drift support, maintenance status, ABI coverage, and build reproducibility. |
-| Secure key storage | Approve Android Keystore-backed storage for Android; confirm the behavior when app data is restored without the key. |
-| Unlock method | Prefer OS biometric/device credential prompt; approve whether a non-biometric device-credential fallback is acceptable. |
+| Secure key storage | Android Keystore-backed key protection is the required design direction. The exact plugin, key invalidation behavior, restore-without-key behavior, and recovery UX must be validated before implementation. |
+| Unlock method | Use Android BiometricPrompt with device credential only where supported and explicitly configured. A fallback policy must be tested against the Android API/device matrix; do not silently downgrade to an app-managed PIN. |
 | Auto-lock timeout | Choose a duration; safe initial proposal is lock immediately when backgrounded, with optional short grace period only after usability review. |
 | Recovery | Approve encrypted-backup-only recovery when OS key is lost; communicate that no recovery passphrase means local data may be unrecoverable. |
 | Legacy plaintext retention | Keep original database until post-migration verification and a later successful launch; then request user consent before deleting it. |
-| Migration rollout | First release should use an opt-in migration or a controlled staged rollout with a tested rollback; no silent destructive migration. |
+| Migration rollout | Android first-release migration must be staged, recoverable, and opt-in until real-device interruption/rollback tests pass; no silent destructive migration. |
 
 ## 6. Explicit non-goals
 
@@ -90,3 +90,10 @@ Implementation may begin only after the owner confirms the target platform(s), s
 The current Drift encryption guide recommends SQLite3MultipleCiphers with `NativeDatabase` for new FFI-based applications. It configures the sqlite3 build hook with `source: sqlite3mc`, applies `PRAGMA key` in the executor `setup` callback, and recommends checking `PRAGMA cipher` so a regular SQLite binary cannot silently be mistaken for an encrypted build. Drift 2.32.0+ uses sqlite3 3.x; this project was previously verified with Drift 2.31.0, so dependency and native-binary compatibility must be proven before implementation. Do not copy legacy `sqlcipher_flutter_libs` instructions into this newer stack without compatibility evidence.
 
 Reference: https://drift.simonbinder.eu/platforms/encryption/
+
+
+## 9. Owner platform decision recorded
+
+The owner explicitly approved **Android only** as the first-release platform on 2026-12-17. This resolves the platform-scope question only. It does not approve a specific secure-storage plugin, biometric fallback, auto-lock timeout, recovery policy details, dependency upgrade, database migration, or deletion of the legacy plaintext database.
+
+The next engineering gate is an Android-only compatibility spike against the currently locked dependency graph and the Android native build/ABI matrix. Until that spike and device tests pass, the database remains unencrypted at the SQLite layer and release remains blocked.
