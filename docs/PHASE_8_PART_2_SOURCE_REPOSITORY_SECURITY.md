@@ -10,7 +10,7 @@ This part records repository-level evidence available through GitHub Actions and
 - Work remains isolated to `phase-8-advanced-verification`; no merge or release was performed.
 - `pubspec.lock` is tracked and refreshed with Flutter 3.50.3 in commit `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`. Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed the lockfile was already current; no additional lockfile commit was created.
-- Latest completed Flutter verification run #48 (ID `50117844895`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `5421b85`. Analysis emitted **160 info-level findings, 0 warnings, and 0 errors**; these are non-fatal under the configured command and remain cleanup debt. The current branch differs from that tested commit only by documentation updates; docs-only pushes are excluded from the CI trigger.
+- Latest completed Flutter verification run #52 (ID `50120766584`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `4b95211`. Analysis emitted **160 info-level findings, 0 warnings, and 0 errors**; these remain cleanup debt. Analysis emitted **160 info-level findings, 0 warnings, and 0 errors**; these are non-fatal under the configured command and remain cleanup debt. The current branch differs from that tested commit only by documentation updates; docs-only pushes are excluded from the CI trigger.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
 - `.gitignore` excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted export extensions.
 - GitHub branch metadata returns `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either.
@@ -32,10 +32,10 @@ Sources:
 
 ## Full reachable-history secret scan
 
-- Latest completed Gitleaks run #30 (ID `50118242365`) succeeded on current branch head `31371f1c455f951f014c11a5ce9bec0f23dfaa1c`.
+- Latest completed Gitleaks run #44 (ID `50120766582`) succeeded on code-bearing commit `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`.
 - The built-in action's default scan covers only the latest commit; it is not used as the history result.
 - The explicit scan uses pinned Gitleaks 8.24.3, `fetch-depth: 0`, `--log-opts="--all"`, and redacted output.
-- Result: **433 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
+- Result: **448 commits scanned**, **no leaks found**.
 - Scope is reachable refs fetched at that commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ## Independent dependency advisory review
@@ -59,4 +59,4 @@ Sources:
 
 ## Part 2 disposition
 
-**Partially completed.** Lockfile refresh, CI (84 tests), full reachable-history secret scanning (433 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Firebase/device runtime verification, owner-only GitHub settings, and independent penetration testing remain open.
+**Partially completed.** Lockfile refresh, Flutter CI (84 tests), initial Firestore Rules Emulator suite (25 tests), full reachable-history secret scanning (448 commits), and the independent OSV audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node dependencies still report seven moderate advisories; full group accounting integrity, two-client concurrency, Firebase Console settings, local-data protection, device validation, owner-level GitHub rulesets, and independent penetration testing remain open.
