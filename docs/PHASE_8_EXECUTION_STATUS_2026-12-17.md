@@ -1,0 +1,52 @@
+# Phase 8 execution status — 2026-12-17
+
+## Scope decision
+
+- First release target is **Android only**, explicitly approved by the owner.
+- Work remains on `phase-8-advanced-verification`.
+- No merge to `main`, release, production Firebase mutation, billing change, repository visibility change, or destructive migration was performed.
+
+## Work completed in this continuation
+
+| Work item | Result |
+|---|---|
+| Android first-release platform decision | Recorded as approved. |
+| Local database encryption design | Updated to Android-only scope and Android Keystore requirements. |
+| Android encryption compatibility assessment | Added a dedicated evidence-based spike document. |
+| Final technical closeout | Updated to remove the now-resolved platform-scope question and retain the remaining recovery/device gates. |
+| Branch/repository inspection | Confirmed the working branch head and inspected current dependency lock and database connection. |
+
+## Verified current state
+
+- Current branch head after this continuation: `06a263323d9cf592284d77384897f85464a3cbda`.
+- The branch still has no tracked `android/` directory.
+- The locked dependency graph still has Drift `2.31.0` and sqlite3 `2.9.4`.
+- No `sqlite3mc` integration is present in the lockfile.
+- `AppDatabase` still opens through `NativeDatabase.createInBackground(file)` without a database key or cipher verification.
+- Therefore, local SQLite data remains **unencrypted at the SQLite layer**. The Android encryption compatibility spike is **NOT RUN / NOT PROVEN**.
+- The current Firestore group-balance rules still permit an authorized group manager to write a balance integer linked to an approved entry; they do not independently recompute the full expense split and balance delta. Client-side calculator tests do not establish server-side trust against a modified client or privileged manager.
+
+## Release-blocking gates still open
+
+1. **LP-SEC-01 — trusted group accounting:** no trusted server-side recomputation/validation. Do not treat group balances or settlements as authoritative real-money accounting.
+2. **LP-SEC-03 — Android local database encryption/app lock:** no compatible encrypted native build, Android project, secure-key lifecycle implementation, migration, rollback, or device evidence.
+3. **LP-SEC-04 — backup/restore:** encrypted envelope unit coverage exists, but full Android device export/import/reinstall/key-loss recovery and legacy plaintext export consent remain unverified.
+4. **LP-SEC-05 — sync/concurrency:** emulator coverage exists, but two-client race and restore-during-write evidence remains missing.
+5. **LP-SEC-06 — Firebase owner configuration:** production Console settings and App Check enforcement are not verified.
+6. **LP-SEC-07 — test-only dependency advisories:** seven moderate transitive npm advisories remain to be triaged and re-audited.
+7. **LP-SEC-08 — secret scan scope:** Gitleaks scanned reachable commits only; unreachable objects/forks/clones are outside that evidence.
+8. **LP-SEC-09 — GitHub controls:** branch protection/rulesets remain unavailable or unverified under current private-repository permissions/plan. Keep the repository private and do not upgrade solely for this.
+9. **LP-SEC-11 — account deletion/cache lifecycle:** complete account deletion and local cache purge are not implemented/proven.
+10. **LP-SEC-12 — privacy/data lifecycle:** internal draft only; owner/legal review and actual retention/data-location decisions remain open.
+11. **LP-SEC-13 — independent security assessment:** no independent penetration/security assessment has been performed.
+12. **Engineering cleanup:** investigate the Drift multiple-AppDatabase/shared-QueryExecutor warning and triage 160 info-level analyzer findings.
+
+## Verification evidence boundaries
+
+Previously recorded CI, Firestore emulator, OSV, and Gitleaks results apply to their exact historical runs and commits only. Documentation-only commits do not trigger the configured Flutter push workflow because `docs/**` is ignored by its push path filter. No new CI or device test is claimed for the documentation commits in this continuation.
+
+## Phase disposition
+
+**Phase 8 is NOT COMPLETE and release is NO-GO.** The Android platform decision is closed, and the design/assessment records are updated. The remaining blockers require implementation, native Android build/device access, Firebase Console owner actions, product-policy decisions, or independent review. A documentation commit cannot substitute for those controls.
+
+The project may continue internal development and synthetic testing only. Do not describe the app as encrypting local financial data at rest; do not use group balances or settlements as real-money accounting; do not release publicly until all applicable gates are closed with evidence.
