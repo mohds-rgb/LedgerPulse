@@ -77,3 +77,12 @@ The owner-approved Android-only first-release scope remains unchanged. This sequ
 - Change commit: df3f238af16cbb4745a32bf8f8116960058aa9a5.
 - The closeout assessment was updated to record this mitigation without changing the NO-GO disposition.
 - No tests were executed, per the owner's sequencing instruction. The code change is therefore implemented with verification deferred.
+
+
+## Implementation progress update — local database encryption disclosure
+
+- Updated `lib/features/backup/presentation/backup_screen.dart` with a bilingual, user-visible warning that the live on-device SQLite database is not yet encrypted at the database layer in this build.
+- The warning explicitly distinguishes encrypted backup files from encryption of the live database, and advises users to protect the device rather than assume local-at-rest encryption is available.
+- This is a transparency mitigation only; it does not implement encryption or close LP-SEC-03.
+- Change commit: `7bf7e513b904fd1155c2e36cec5e672c864d24c6`.
+- No tests, builds, emulators, or Android setup were run, per the owner's sequencing instruction. Verification remains deferred.
