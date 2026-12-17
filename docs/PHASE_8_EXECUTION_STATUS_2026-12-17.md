@@ -86,3 +86,13 @@ The owner-approved Android-only first-release scope remains unchanged. This sequ
 - This is a transparency mitigation only; it does not implement encryption or close LP-SEC-03.
 - Change commit: `7bf7e513b904fd1155c2e36cec5e672c864d24c6`.
 - No tests, builds, emulators, or Android setup were run, per the owner's sequencing instruction. Verification remains deferred.
+
+## Backup scope and restore-impact disclosure
+
+- The backup screen now explicitly describes the portable backup as a personal-ledger snapshot covering accounts, categories, transactions, transfers, budgets, currencies, exchange rates, and transaction revision history.
+- The screen now states that group records and Firebase cloud sync history are outside this backup format.
+- The restore confirmation now accurately limits its replacement warning to the local personal-ledger records covered by the selected backup; it explicitly says group records and Firebase cloud data are not included or replaced by this local restore.
+- This is a user-facing scope clarification only. It does not add group backup, cloud archive export, account deletion, or cross-device restore support.
+- No tests, emulator runs, Android builds, or device validation were performed, in accordance with the deferred verification decision.
+
+Commit: `de27e95009f149b18a3eee7ab4722c946ef0d7fa`.
