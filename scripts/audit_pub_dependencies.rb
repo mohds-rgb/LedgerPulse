@@ -84,7 +84,11 @@ report = {
   "hosted_packages_scanned" => hosted.length,
   "packages" => hosted,
   "non_hosted_packages_skipped" => packages.length - hosted.length,
-  "skipped_packages" => packages.filter_map { |name, metadata|\n    next if metadata["source"] == "hosted"\n    { "name" => name, "source" => metadata["source"],\n      "dependency" => metadata.fetch("dependency", "unknown") }\n  },
+  "skipped_packages" => packages.filter_map { |name, metadata|
+    next if metadata["source"] == "hosted"
+    { "name" => name, "source" => metadata["source"],
+      "dependency" => metadata.fetch("dependency", "unknown") }
+  },
   "findings" => findings
 }
 File.write("osv-pub-dependency-audit.json", JSON.pretty_generate(report) + "\n")
