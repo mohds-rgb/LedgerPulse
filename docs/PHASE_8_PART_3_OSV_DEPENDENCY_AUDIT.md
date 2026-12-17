@@ -17,7 +17,7 @@ Run a reproducible, read-only check of every hosted package/version in the commi
 
 ## Execution evidence
 
-<badge>Completed</badge>
+**Execution status: completed**
 
 - Workflow run #4, ID `50117199859`, completed successfully on `phase-8-advanced-verification`, commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
 - **111 hosted Pub package versions scanned.**
