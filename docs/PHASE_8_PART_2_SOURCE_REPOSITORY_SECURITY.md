@@ -35,10 +35,12 @@ Sources:
 - Secret Scanning and Dependabot alert endpoints are not exposed through the current connection. Their enablement and alert state remain unverified.
 - The connected interface does not provide a safe, complete scan of every reachable historical Git blob. Current-tree filename review is not a substitute for a full-history secret scan.
 - A lockfile is now available, but a complete vulnerability audit of every resolved package and transitive dependency remains pending.
-- GitHub Actions run #18 completed successfully using Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, analysis, and all 84 tests passed.
-- The run's `flutter pub get` reported that it changed 10 dependency resolutions relative to the committed lockfile and that 49 packages have newer versions incompatible with the current dependency constraints. This is not itself a vulnerability finding; it means the committed lockfile was not refreshed under the upgraded SDK and should be reconciled before relying on it as the exact CI dependency graph.
+- GitHub Actions run #18 and the later run #20 completed successfully using Flutter 3.50.3 / Dart 3.14.3. Run #20 passed dependency resolution, Drift generation, analysis, and all 84 tests.
+- Run #20's `flutter pub get` reported 10 dependency resolutions changed relative to the committed lockfile and 49 packages with newer versions incompatible with current constraints. This is not itself a vulnerability finding; it means the committed lockfile still does not represent the exact graph resolved under the upgraded SDK.
+- Run #20 produced the `pubspec-lockfile-flutter-3.50.3` artifact (SHA-256 `826ee787ce806b488bf460b9a1f8779bba62b0d9a823b959f0db1b1427246477`, expires 2026-12-24). The artifact contains 116 packages and SDK constraints Dart `>=3.13.0-0 <4.0.0`, Flutter `>=3.35.6`. The currently committed `pubspec.lock` remains unchanged (26583 bytes; Git blob `c47c68c37422c85fdea04206ec5f42d1b7e1e19c`), so replacing it with the reviewed artifact remains an open action.
 - The run's dependency-resolution log contained no Pub security-advisory warning. Pub documents that `dart pub get` surfaces known Dart package advisories during resolution; this is useful evidence but not a substitute for an independent full OSV/GitHub advisory scan.
-- A CI artifact step was added to retain the SDK-resolved `pubspec.lock` as `pubspec-lockfile-flutter-3.50.3` for 7 days, so the generated lockfile can be reviewed and committed without manually installing the newer SDK. Its artifact is not yet available until the next run completes.
+- The resolved graph retains key financial/storage packages at Drift and drift_dev 2.31.0, cryptography 2.9.0, sqlite3 2.9.4, and Firebase packages firebase_core 4.15.2, cloud_firestore 6.10.2, firebase_auth 6.7.1, firebase_app_check 0.4.9. The firebase_core 4.15.2 / cloud_firestore 6.10.2 release notes identify security fixes for compromised certificate roots in Firestore's Windows SDK bundle; this is a useful platform-specific fix but does not replace the Flutter/Dart TLS SDK remediation.
+- A CI artifact step retains the SDK-resolved lockfile for 7 days. The artifact is available from run #20.
 
 ## Required gates
 
@@ -51,4 +53,4 @@ Sources:
 
 ## Part 2 disposition
 
-**Partially completed.** Current-tree hygiene, branch metadata, and lockfile presence/content were reviewed. The CI SDK upgrade has been verified by successful run #18. The committed lockfile still needs reconciliation with the SDK-resolved graph, and the next run will publish that graph as a short-lived artifact. Full-history secret scanning, GitHub owner-only settings checks, and the package advisory audit remain open.
+**Partially completed.** Current-tree hygiene, branch metadata, and lockfile presence/content were reviewed. The CI SDK upgrade is verified by successful run #20. The committed lockfile still needs replacement with the reviewed SDK-resolved artifact; full-history secret scanning, GitHub owner-only settings checks, and independent package advisory review remain open. Full-history secret scanning, GitHub owner-only settings checks, and the package advisory audit remain open.
