@@ -50,3 +50,20 @@ Previously recorded CI, Firestore emulator, OSV, and Gitleaks results apply to t
 **Phase 8 is NOT COMPLETE and release is NO-GO.** The Android platform decision is closed, and the design/assessment records are updated. The remaining blockers require implementation, native Android build/device access, Firebase Console owner actions, product-policy decisions, or independent review. A documentation commit cannot substitute for those controls.
 
 The project may continue internal development and synthetic testing only. Do not describe the app as encrypting local financial data at rest; do not use group balances or settlements as real-money accounting; do not release publicly until all applicable gates are closed with evidence.
+
+
+## Owner-approved sequencing change — 2026-12-17
+
+The owner has explicitly requested that **verification execution and Android environment preparation be postponed** until the core project implementation reaches a decisive completion milestone.
+
+This changes the order of work, not the security acceptance criteria:
+
+1. Continue implementation and safe engineering work across the approved project scope.
+2. Do not ask the owner to install/configure Flutter, Android Studio, SDKs, emulators, or physical-device tooling during this implementation period.
+3. Do not initiate test suites, emulator runs, APK builds, device checks, or release validation merely to advance the current workstream.
+4. Preserve existing test code and CI workflows; do not delete, disable, or weaken them.
+5. Maintain an explicit list of unverified risks and implementation dependencies. A code change without execution evidence must remain marked **implemented / verification deferred**, not passed.
+6. Once the core implementation is complete, schedule a consolidated verification milestone covering static analysis, unit/widget/integration tests, Firestore emulator and concurrency scenarios, Android native build, physical-device behavior, backup/restore, and security checks.
+7. Release remains **NO-GO** until the deferred verification gates and all critical security blockers are closed with evidence.
+
+The owner-approved Android-only first-release scope remains unchanged. This sequencing instruction does not authorize insecure fallbacks, unreviewed financial-accounting semantics, destructive data migrations, paid services, or production Firebase changes.
