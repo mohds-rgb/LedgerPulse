@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - phase-8-advanced-verification
+    paths-ignore:
+      - 'docs/**'
   pull_request:
     branches:
       - phase-8-advanced-verification
