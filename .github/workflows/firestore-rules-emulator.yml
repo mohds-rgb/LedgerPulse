@@ -33,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: '22'
+          node-version: '24.12.0'
 
       - name: Set up Java for the Firestore emulator
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
@@ -46,6 +46,7 @@ jobs:
           node --version
           npm --version
           java -version
+          npm config set engine-strict true
 
       - name: Generate npm lockfile when first initialized
         working-directory: firebase-tests
