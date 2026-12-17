@@ -7,13 +7,13 @@
 - `pubspec.lock` refresh commit: `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`; lockfile blob SHA: `9fd431bce14ca0f47d23f855fba45001feef25d5`.
 - Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed `pubspec.lock` was already up to date; no additional lockfile commit was created.
-- Current branch head at this note: `a4f0023944d2f24af9407e956eb9b815d85f3e7c`. The most recent changes after the verification commit are documentation-only.
+- Current branch head at this note: `256e72ad7236c84e5428855a93f4fcfa628980fe`. The latest code-bearing commit is `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`; later changes are documentation-only.
 
 ## Verified automated evidence
 
 ### Flutter / Dart CI
 
-- Latest completed verification: workflow run **#48**, ID `50117844895`, on commit `5421b859a83b0e4916097aca96c10173b1215dc8`.
+- Latest completed verification: workflow run **#52**, ID `50120766584`, on commit `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`.
 - Result: **success** using Flutter 3.50.3 stable / Dart 3.14.3.
 - Dependency resolution, lockfile artifact upload, Drift generation, `flutter analyze --no-fatal-infos`, and the full test suite completed successfully.
 - **84 tests passed**; test log ended with `All tests passed!`.
@@ -29,9 +29,9 @@
 
 ### Full reachable-history secret scan
 
-- Latest completed Gitleaks run #30, ID `50118242365`, succeeded on current branch head `31371f1c455f951f014c11a5ce9bec0f23dfaa1c`.
+- Latest completed Gitleaks run #44, ID `50120766582`, succeeded on code-bearing commit `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`.
 - The built-in Gitleaks action scans only the latest commit by default; the explicit second step uses Gitleaks 8.24.3 with `--log-opts="--all"`, full checkout history, and redacted output.
-- Result: **433 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
+- Result: **448 commits scanned**, **no leaks found**.
 - Coverage is limited to reachable refs fetched at the scanned commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ### Independent dependency advisory audit
@@ -46,7 +46,7 @@
 
 | Gate | Evidence / status |
 |---|---|
-| Firebase Rules / Emulator | Rules source has a final recursive deny rule, but no Firebase Emulator authorization test suite has been executed. |
+| Firebase Rules / Emulator | Initial local Firestore Emulator authorization suite passed **25/25** tests (run #4, ID `50120766542`). Covers private sync events, cross-user isolation, group reads, member removal, invitations, proposal permissions, role promotion, and balance-write linkage. Full lifecycle, multi-client concurrency, and arithmetic invariants remain open; see `PHASE_8_PART_4_FIRESTORE_RULES_EMULATOR.md`. |
 | Group financial integrity | **Critical LP-SEC-01:** client calculates group splits/balances; Firestore Rules do not independently recompute every accounting invariant. No real-value group accounting until a trusted validator exists or this use is disabled. |
 | Local database protection | **High LP-SEC-03:** Drift opens `ledgerpulse.sqlite` through `NativeDatabase.createInBackground`; no SQLCipher/encryption key setup or app lock is present in the connection path. Treat local ledger contents as plaintext at application level. |
 | Encrypted backup/export | AES-256-GCM / Argon2id envelope implementation and its unit tests were exercised by CI. Target-device export/import, file lifecycle, and restore behavior remain unverified. Legacy JSON exports remain sensitive plaintext. |
@@ -54,16 +54,16 @@
 | Android build/device | No `android/` directory exists in the tracked tree. No APK build, install, or device lifecycle test has been performed. |
 | GitHub owner settings | GitHub branch metadata returns `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either. The protection-detail endpoint returns 403 and the rulesets endpoint states GitHub Pro or a public repository is required, so ruleset state cannot be verified. Do not make this private repository public or upgrade the plan without explicit approval. |
 | Privacy/data lifecycle | Retention, deletion, cache cleanup after member removal, user-facing privacy notice, and incident process remain to be completed. |
-| Independent penetration test | Not performed. |
+| Node test-toolchain dependencies | `npm audit --audit-level=high` passed with no high/critical findings, but reported **7 moderate** transitive advisories in test-only `glob@10.5.0` / `minimatch@9.0.9` dependencies under `archiver-utils` and `exegesis`. No risky cross-major overrides were applied; review remains open. |\n| Independent penetration test | Not performed. |
 
 ## Remaining external evidence and safety requirements
 
 1. Owner verifies Firebase Console settings and GitHub owner-level security settings; record only non-sensitive evidence.
-2. Use a disposable Firebase project on Spark and run the complete Rules Emulator matrix, then at least two disposable clients for concurrency/restore scenarios.
+2. Extend the passing 25-test emulator suite to cover remaining invitation/manual-link/member-removal lifecycle cases, then test at least two disposable clients for concurrency/restore scenarios. The current rules suite uses simulated auth claims and does not verify Firebase Auth Console policy.
 3. Approve a local-data protection design and target-platform setup before adding database encryption, app lock, or Android scaffolding. Do not migrate or destroy the only data copy without a verified rollback.
 4. Complete privacy/data lifecycle review and independent security assessment before public release.
-5. Review the non-failing Drift multiple-instance warning in the test harness without suppressing it.
+5. Review the non-failing Drift multiple-instance warning in the test harness without suppressing it.\n6. Review or safely remediate the seven moderate npm advisories in the emulator's development-only dependency tree.
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** CI (84 tests), reachable-history secret scanning (433 commits), and the independent OSV package audit (111 hosted packages, no matches) have evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (448 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
