@@ -17,6 +17,7 @@
 - Result: **success** using Flutter 3.50.3 stable / Dart 3.14.3.
 - Dependency resolution, lockfile artifact upload, Drift generation, `flutter analyze --no-fatal-infos`, and the full test suite completed successfully.
 - **84 tests passed**; test log ended with `All tests passed!`.
+- Analyzer output contained **160 info-level findings, 0 warnings, and 0 errors**. Because CI uses `--no-fatal-infos`, these informational lints did not fail the run; they remain cleanup debt, including deprecated Flutter APIs, async `BuildContext` guidance, and style suggestions.
 - The current branch differs from the tested commit only by documentation updates. The verification workflow ignores documentation-only pushes, so those updates do not invalidate the code verification.
 
 ### Non-failing Drift runtime warning observed in tests
