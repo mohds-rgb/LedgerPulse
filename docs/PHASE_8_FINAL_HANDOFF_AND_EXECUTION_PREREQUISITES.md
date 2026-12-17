@@ -109,3 +109,19 @@ Until then:
 - No claim that local SQLite data is encrypted at rest.
 - No production Firebase or billing changes.
 - No merge to `main` without a separate release decision.
+
+
+## Updated owner instruction — implementation first, verification later
+
+On 2026-12-17, the owner directed the project to continue through the remaining approved implementation scope before preparing the Android environment or executing the deferred verification campaign.
+
+Accordingly, this handoff is **not** an instruction to stop implementation and set up Android immediately. The execution order is now:
+
+1. Continue safe implementation work on the approved branch and within the approved free-only cost policy.
+2. Keep Android-specific encryption/native integration as a tracked implementation dependency; do not claim it is delivered while the Android scaffold and compatible native cipher integration are absent.
+3. Continue resolving product/security items that have sufficiently defined behavior and can be implemented without destructive changes or unapproved financial-policy decisions.
+4. Keep unresolved owner/legal/product decisions explicitly open. The blanket implementation authorization does not define retention periods, group-accounting trust semantics, recovery behavior, or permission to use paid backend services.
+5. Defer test execution, CI dispatch, Android SDK/emulator/device setup, APK builds, and release validation until the consolidated decisive verification milestone after implementation.
+6. At that milestone, provide the owner with concise Windows setup steps and execute the verification plan in one coordinated pass.
+
+Existing historical test evidence remains historical and commit-specific. No deferred test or Android build may be described as passed until it is actually executed and its output is recorded. Release remains NO-GO until critical security gates are closed.
