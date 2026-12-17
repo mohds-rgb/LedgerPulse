@@ -29,9 +29,9 @@
 
 ### Full reachable-history secret scan
 
-- Latest completed Gitleaks run #44, ID `50120766582`, succeeded on code-bearing commit `4b95211c4ef3196bd0c03614ef2b6495aeef0a17`.
+- Latest completed Gitleaks run #48, ID `50121670799`, succeeded on documentation commit `1a4a43892f74ccfd6066db40c2104116a9149909`.
 - The built-in Gitleaks action scans only the latest commit by default; the explicit second step uses Gitleaks 8.24.3 with `--log-opts="--all"`, full checkout history, and redacted output.
-- Result: **448 commits scanned**, **no leaks found**.
+- Result: **452 commits scanned**, **no leaks found**.
 - Coverage is limited to reachable refs fetched at the scanned commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ### Independent dependency advisory audit
@@ -66,4 +66,4 @@
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (448 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase Console settings, device validation, local-data protection, group-accounting integrity, privacy-policy approval, owner settings, or penetration-test gates. The privacy draft is a planning artifact only. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Flutter CI (84 tests), Firestore Rules Emulator (25 tests), reachable-history secret scanning (452 commits), and the independent OSV package audit (111 hosted Pub packages, no matches) have evidence. The emulator's test-only Node toolchain still has seven moderate advisories. They do not close Firebase Console settings, device validation, local-data protection, group-accounting integrity, privacy-policy approval, owner settings, or penetration-test gates. The privacy draft is a planning artifact only. No paid service, billing change, merge to `main`, or release is authorized.
