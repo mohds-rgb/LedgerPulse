@@ -59,4 +59,4 @@ Latest completed Gitleaks run #28 (ID `50117923950`) succeeded on commit `55474e
 
 ## Part 2 disposition
 
-**Partially completed.** Lockfile refresh, CI (84 tests on run #32), full reachable-history secret scanning (431 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Latest-head Flutter verification, owner-only GitHub settings, Firebase/device runtime verification, and independent penetration testing remain open.
+**Partially completed.** Lockfile refresh, latest-head CI (84 tests on run #48; 160 informational analyzer findings), full reachable-history secret scanning (431 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Latest-head Flutter verification, owner-only GitHub settings, Firebase/device runtime verification, and independent penetration testing remain open.
