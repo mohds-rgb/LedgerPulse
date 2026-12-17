@@ -48,8 +48,7 @@ Sources:
 
 ## GitHub access limitations
 
-- The connected integration cannot read owner-only branch-protection settings for main (HTTP 403). Main protection, required reviews/checks, and force-push restrictions remain unverified.
-- Rulesets and Dependabot alert endpoints are not exposed through the current connection; their state is unverified.
+- The protection-detail endpoint returns HTTP 403, and the rulesets endpoint returns HTTP 403 stating GitHub Pro or a public repository is required. Ruleset state and any ruleset-based required checks remain unverified. Do not make the private repository public or upgrade the plan without explicit approval.
 - Repository metadata and tree inspection do not substitute for owner-level security configuration review.
 
 ## Workflow supply-chain hardening
