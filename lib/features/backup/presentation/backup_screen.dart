@@ -47,8 +47,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   Text(
                     ledgerText(
                       context,
-                      en: 'Create a portable copy of your accounts, categories, transactions, transfer links, and transaction revision history. Keep a copy outside this device.',
-                      ar: 'أنشئ نسخة قابلة للنقل من حساباتك وفئاتك ومعاملاتك وروابط التحويل وسجل مراجعات المعاملات. احتفظ بنسخة خارج هذا الجهاز.',
+                      en: 'Create an encrypted portable copy of your personal ledger: accounts, categories, transactions, transfers, budgets, currencies, exchange rates, and transaction revision history. Group records and Firebase cloud sync history are not included. Keep a copy outside this device.',
+                      ar: 'أنشئ نسخة مشفّرة قابلة للنقل من سجلك المالي الشخصي: الحسابات والفئات والمعاملات والتحويلات والميزانيات والعملات وأسعار الصرف وسجل مراجعات المعاملات. لا تتضمن النسخة بيانات المجموعات أو سجل مزامنة Firebase السحابي. احتفظ بنسخة خارج هذا الجهاز.',
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -238,7 +238,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           '• ${backup.budgetAllocationCount} ${ledgerText(context, en: 'category budget limits', ar: 'حدود ميزانيات الفئات')}\n'
           '• ${backup.transactionCount} ${ledgerText(context, en: 'transactions', ar: 'معاملات')}\n'
           '• ${backup.revisionCount} ${ledgerText(context, en: 'revision records', ar: 'سجلات مراجعة')}\n\n'
-          '${ledgerText(context, en: 'Continuing will replace all current local LedgerPulse data. This action cannot be undone. Create a backup of the current data before continuing if you may need it later.', ar: 'سيؤدي المتابعة إلى استبدال جميع بيانات LedgerPulse المحلية الحالية. لا يمكن التراجع عن هذا الإجراء. أنشئ نسخة احتياطية من بياناتك الحالية قبل المتابعة إذا كنت قد تحتاج إليها لاحقاً.')}',
+          '${ledgerText(context, en: 'Continuing will replace the local personal-ledger records covered by this backup. Group records and Firebase cloud data are not included in this restore and are not replaced by it. This action cannot be undone. Create a backup of your current personal ledger before continuing if you may need it later.', ar: 'سيؤدي المتابعة إلى استبدال سجلات السجل المالي الشخصي المحلية التي تتضمنها هذه النسخة فقط. لا تتضمن هذه الاستعادة سجلات المجموعات أو بيانات Firebase السحابية ولا تستبدلها. لا يمكن التراجع عن هذا الإجراء. أنشئ نسخة احتياطية من سجلك المالي الشخصي الحالي قبل المتابعة إذا كنت قد تحتاج إليه لاحقاً.')}',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(ledgerText(context, en: 'Cancel', ar: 'إلغاء'))),
