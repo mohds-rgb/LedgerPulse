@@ -97,8 +97,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   Text(
                     ledgerText(
                       context,
-                      en: 'New backup files are encrypted with a password you choose. Keep the password separately: it cannot be recovered. Older JSON backups remain importable but are not encrypted and require an explicit warning confirmation. Restoring replaces current local records.',
-                      ar: 'تُشفّر ملفات النسخ الجديدة بكلمة مرور تختارها. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها. تظل ملفات JSON القديمة قابلة للاستيراد لكنها غير مشفّرة وتتطلب تأكيد تحذير صريح. تؤدي الاستعادة إلى استبدال السجلات المحلية الحالية.',
+                      en: 'New backup files are encrypted with a password you choose. Keep the password separately: it cannot be recovered. Older JSON backups remain importable but are not encrypted and require an explicit warning confirmation. Restoring replaces current local records. Important: the on-device SQLite database is not yet encrypted at the database layer in this build. An encrypted backup does not encrypt the live database; protect your device and do not treat local-at-rest encryption as available yet.',
+                      ar: 'تُشفّر ملفات النسخ الجديدة بكلمة مرور تختارها. احتفظ بكلمة المرور بشكل منفصل؛ فلا يمكن استعادتها. تظل ملفات JSON القديمة قابلة للاستيراد لكنها غير مشفّرة وتتطلب تأكيد تحذير صريح. تؤدي الاستعادة إلى استبدال السجلات المحلية الحالية. تنبيه مهم: قاعدة SQLite الموجودة على الجهاز غير مشفّرة حالياً على مستوى قاعدة البيانات في هذا الإصدار. تشفير النسخة الاحتياطية لا يعني تشفير قاعدة البيانات الحية؛ احمِ جهازك ولا تعتبر تشفير البيانات المحلية أثناء التخزين متاحاً حالياً.',
                     ),
                     style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
                   ),
