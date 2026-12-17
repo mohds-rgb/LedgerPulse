@@ -4,25 +4,25 @@
 
 - Repository: `mohds-rgb/LedgerPulse` (private).
 - Work remains isolated to `phase-8-advanced-verification`; no merge to `main`, release, or billing change was made.
-- `pubspec.lock` refresh commit: `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`; current lockfile blob at last inspection: `9fd431bce14ca0f47d23f855fba45001feef25d5`.
+- `pubspec.lock` refresh commit: `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`; lockfile blob SHA: `9fd431bce14ca0f47d23f855fba45001feef25d5`.
 - Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
-- Lockfile refresh workflow run #4 succeeded and confirmed `pubspec.lock` was already up to date; it made no new lockfile commit.
+- Lockfile refresh workflow run #4 succeeded and confirmed `pubspec.lock` was already up to date; no additional lockfile commit was created.
 
 ## Verified automated evidence
 
 ### Flutter / Dart CI
 
-- Last fully completed Flutter verification inspected: run #32, ID `50110149251`, commit `a64ccb5154e1fa1f6b50815bcb3e55904b38f548`.
-- Result: success using Flutter 3.50.3 stable / Dart 3.14.3.
-- Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and the full test suite succeeded; test log ended with **All tests passed!** (84 tests).
-- A fresh CI run #44 was triggered on commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585` to validate immutable action pins and the latest branch. At the time of this note, dependency resolution and artifact preservation had passed, but Drift generation was still running. It is not counted as a pass until the run completes. Later documentation-only commits may cancel it and start a newer run.
-- The application Dart source and lockfile have not changed since run #32; later commits were CI workflow hardening, OSV audit utility/reporting, and documentation.
+- Last fully completed Flutter verification: run #32, ID `50110149251`, commit `a64ccb5154e1fa1f6b50815bcb3e55904b38f548`.
+- Result: success using Flutter 3.50.3 stable / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed.
+- Latest-head CI attempts #44 and #45 were cancelled by subsequent branch updates before the test suite completed. Run #46 is queued on the current documentation-only head. It is not counted as a pass until it completes.
+- During run #44, pinned action checkout, Flutter setup, dependency resolution, lockfile artifact upload, Drift generation, and analysis all completed successfully before the test step was cancelled.
+- Dart application source and lockfile have not changed since run #32; later commits hardened CI actions, added the read-only OSV audit/report, and updated documentation.
 
 ### Full reachable-history secret scan
 
-- Latest completed scan: Gitleaks run #23, ID `50117199730`, commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
+- Latest completed Gitleaks run #25, ID `50117615279`, succeeded on the current branch head at the time of scanning (`482f5c4ddb6d0fe3e3c2dd07de48f1fc8bb594b6`).
 - The built-in Gitleaks action scans only the latest commit by default; the explicit second step uses Gitleaks 8.24.3 with `--log-opts="--all"`, full checkout history, and redacted output.
-- Result: **426 commits scanned**, approximately **1.40 MB inspected**, **no leaks found**.
+- Result: **428 commits scanned**, approximately **1.41 MB inspected**, **no leaks found**.
 - Coverage is limited to reachable refs fetched at the scanned commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ### Independent dependency advisory audit
@@ -49,7 +49,7 @@
 
 ## Remaining external evidence and safety requirements
 
-1. Verify the latest Flutter CI run after it completes; do not treat an in-progress or cancelled run as success.
+1. Verify the latest queued Flutter CI run; do not treat an in-progress or cancelled run as success.
 2. Owner verifies Firebase Console settings and GitHub owner-level security settings; record only non-sensitive evidence.
 3. Use a disposable Firebase project on Spark and run the complete Rules Emulator matrix, then at least two disposable clients for concurrency/restore scenarios.
 4. Approve a local-data protection design and target-platform setup before adding database encryption, app lock, or Android scaffolding. Do not migrate or destroy the only data copy without a verified rollback.
@@ -57,4 +57,4 @@
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Repository CI, reachable-history secret scanning, and the independent OSV package audit have strong new evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Repository CI (84 tests), reachable-history secret scanning (428 commits), and the independent OSV package audit (111 hosted packages, no matches) have strong evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.

@@ -11,7 +11,8 @@ This part records repository-level evidence available through GitHub Actions and
 - `pubspec.lock` is tracked and refreshed with Flutter 3.50.3 in commit `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`. Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed the lockfile was already current; no additional lockfile commit was created.
 - Flutter verification run #32 (ID `50110149251`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `a64ccb5`.
-- A later verification run #44 on commit `c8a7f23` was still in progress at the time of the status update; it is not represented as a pass.
+- Latest-head CI attempts #44 and #45 were cancelled by subsequent branch updates before the test suite completed. Run #46 is queued on the current documentation-only head; no success is claimed for that run.
+- During run #44, pinned action checkout, Flutter setup, dependency resolution, lockfile artifact upload, Drift generation, and analysis completed before the test step was cancelled.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
 - `.gitignore` excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted export extensions.
 - Phase 8 branch metadata reports `protected: false`. This applies to the Phase 8 branch only; main's protection state is not inferred.
@@ -29,16 +30,16 @@ Sources:
 
 ## Full reachable-history secret scan
 
-- Latest completed Gitleaks run #23 (ID `50117199730`) succeeded on commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
+- Latest completed Gitleaks run #25 (ID `50117615279`) succeeded on branch head `482f5c4ddb6d0fe3e3c2dd07de48f1fc8bb594b6`.
 - The built-in action's default scan covers only the latest commit; it is not used as the history result.
 - The explicit scan uses pinned Gitleaks 8.24.3, `fetch-depth: 0`, `--log-opts="--all"`, and redacted output.
-- Result: **426 commits scanned**, approximately **1.40 MB inspected**, **no leaks found**.
+- Result: **428 commits scanned**, approximately **1.41 MB inspected**, **no leaks found**.
 - Scope is reachable refs fetched at that commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ## Independent dependency advisory review
 
 - Added `scripts/audit_pub_dependencies.rb` and `.github/workflows/dependency-advisory-audit.yml`. The scanner reads exact hosted package versions from `pubspec.lock`, queries OSV.dev's Pub ecosystem, follows pagination, retrieves full advisory records, and stores a JSON artifact.
-- Latest run #4 (ID `50117199859`) succeeded on commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
+- Latest OSV run #4 (ID `50117199859`) succeeded on commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
 - **111 hosted package versions scanned; no known OSV advisories matched.** Five SDK dependencies were listed separately and skipped because they are not hosted Pub packages.
 - Artifact ID `17144299586`, SHA-256 `3573410ca3d589a2b2582f4275e4264f8002d8af4d25f5530faf5c30f986ce8f`; it includes the complete package inventory and an empty findings array.
 - OSV coverage is not proof that no vulnerability exists. Review any future advisory individually; do not bulk-upgrade or suppress findings without compatibility and reachability review.
@@ -57,4 +58,4 @@ Sources:
 
 ## Part 2 disposition
 
-**Partially completed.** Lockfile refresh, CI (84 tests on run #32), full reachable-history secret scanning (426 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Latest-head Flutter verification, owner-only GitHub settings, Firebase/device runtime verification, and independent penetration testing remain open.
+**Partially completed.** Lockfile refresh, CI (84 tests on run #32), full reachable-history secret scanning (428 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Latest-head Flutter verification, owner-only GitHub settings, Firebase/device runtime verification, and independent penetration testing remain open.
