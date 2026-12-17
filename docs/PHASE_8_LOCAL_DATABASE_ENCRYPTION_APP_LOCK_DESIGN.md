@@ -12,13 +12,13 @@ The goal is to protect the local ledger at rest, prevent casual access while the
 
 ### 2.1 Database encryption
 
-- Evaluate a maintained SQLCipher-compatible SQLite implementation that is demonstrably compatible with the project's Flutter/Dart version, Drift, target Android ABIs, and any other platform the owner confirms.
+- Use Drift's currently documented encrypted `NativeDatabase` path with SQLite3MultipleCiphers, subject to a compatibility spike against the exact locked Drift/sqlite3 versions and target ABIs. The official Drift guidance recommends this approach for new applications; do not add the legacy `sqlcipher_flutter_libs` path blindly.
 - Apply the database key before Drift executes schema reads or migrations. A plaintext SQLite fallback is prohibited for normal operation.
 - Keep the SQLCipher key separate from the database file. Never store it in source code, environment files, Firestore, ordinary preferences, logs, crash reports, or backup metadata.
 - Generate a cryptographically random per-install database key using the platform cryptographic random source.
 - Store the key in an OS-backed secure storage facility: Android Keystore-backed storage for Android; use the corresponding OS secure facility only if another platform is explicitly in scope. Verify plugin implementation and backup/restore behavior rather than assuming the abstraction is hardware-backed.
 - Do not derive the database key directly from a short app PIN or biometric secret. Biometrics/PIN should gate access to the OS-protected key, not become the encryption key.
-- Select SQLCipher parameters only after checking the selected library's supported defaults and compatibility. Record the algorithm/KDF/page-size configuration and version so upgrades remain reproducible.
+- Configure the sqlite3 build hook to bundle SQLite3MultipleCiphers (`hooks.user_defines.sqlite3.source: sqlite3mc`) only after upgrading to a Drift/sqlite3 combination that supports the documented hook. At database open, apply the key in `NativeDatabase`'s `setup` callback before Drift touches the database, and assert the `PRAGMA cipher` capability in a fail-closed check. Record the selected cipher, KDF, page-size configuration, and engine version. Do not treat an ordinary SQLite build as encrypted.
 
 ### 2.2 App lock
 
@@ -83,3 +83,10 @@ The goal is to protect the local ledger at rest, prevent casual access while the
 ## 7. Go/no-go rule
 
 Implementation may begin only after the owner confirms the target platform(s), secure key storage/recovery model, unlock fallback, timeout, and legacy-data retention approach. Migration is a release blocker until automated migration/rollback tests and real-device tests pass. Until then, the existing local database remains classified as unencrypted at the SQLite layer.
+
+
+## 8. Current upstream compatibility note
+
+The current Drift encryption guide recommends SQLite3MultipleCiphers with `NativeDatabase` for new FFI-based applications. It configures the sqlite3 build hook with `source: sqlite3mc`, applies `PRAGMA key` in the executor `setup` callback, and recommends checking `PRAGMA cipher` so a regular SQLite binary cannot silently be mistaken for an encrypted build. Drift 2.32.0+ uses sqlite3 3.x; this project was previously verified with Drift 2.31.0, so dependency and native-binary compatibility must be proven before implementation. Do not copy legacy `sqlcipher_flutter_libs` instructions into this newer stack without compatibility evidence.
+
+Reference: https://drift.simonbinder.eu/platforms/encryption/
