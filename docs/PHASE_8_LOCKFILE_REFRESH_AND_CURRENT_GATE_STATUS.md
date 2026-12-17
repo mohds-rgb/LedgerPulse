@@ -14,7 +14,7 @@
 
 - Last fully completed Flutter verification: run #32, ID `50110149251`, commit `a64ccb5154e1fa1f6b50815bcb3e55904b38f548`.
 - Result: success using Flutter 3.50.3 stable / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed.
-Latest-head CI run #48, ID `50117844895`, is running on commit `5421b859a83b0e4916097aca96c10173b1215dc8`; Flutter setup passed and dependency resolution is in progress at the last check. It is not counted as a pass until the run completes. Runs #44–#47 were cancelled by subsequent branch/workflow updates.
+Latest-head Flutter verification run #48, ID `50117844895`, completed successfully on commit `5421b859a83b0e4916097aca96c10173b1215dc8` using Flutter 3.50.3 stable / Dart 3.14.3. Dependency resolution, Drift generation, and analysis completed; the analyzer reported **160 info-level findings, 0 warnings, and 0 errors** (the workflow uses `--no-fatal-infos`). The test suite passed **84/84**. Runs #44–#47 were cancelled by subsequent branch/workflow updates; later commits are documentation-only.
 - The earlier run #44 completed setup, dependency resolution, artifact upload, Drift generation, and analysis successfully, but its test step was cancelled by a later push. It is not counted as a completed pass.
 - The Dart application source and lockfile have not changed since run #32; subsequent commits are CI workflow hardening, the read-only OSV audit/report, and documentation. The CI workflow now ignores documentation-only pushes so future report updates do not cancel code verification.
 
