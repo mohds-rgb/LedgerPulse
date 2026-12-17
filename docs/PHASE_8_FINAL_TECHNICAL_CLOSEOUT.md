@@ -112,3 +112,8 @@ The following actions cannot be truthfully completed by repository edits alone:
 Phase 8 may be marked complete only when every release-blocking item above has either (a) implementation plus repeatable automated and required device/owner evidence, or (b) a documented, owner-approved scope restriction that removes the unsafe capability from the release. Documentation-only changes do not close implementation gates.
 
 Until then: internal development/testing only; no production release; no real-value group balances or settlements; no claim that local data is encrypted at rest.
+
+
+## Owner decision update — 2026-12-17
+
+The owner explicitly approved Android only for the first release. This closes the platform-scope decision only; it does not close the local-encryption gate. The Android compatibility spike is recorded in `docs/PHASE_8_ANDROID_ENCRYPTION_COMPATIBILITY_SPIKE.md`. Its result is NOT RUN / NOT PROVEN because the branch still locks Drift 2.31.0 and sqlite3 2.9.4, has no sqlite3mc integration, and has no tracked Android project. Do not claim encrypted-at-rest protection or start a data migration on this evidence.
