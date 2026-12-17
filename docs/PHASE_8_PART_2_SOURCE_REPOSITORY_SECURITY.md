@@ -13,7 +13,7 @@ This part records repository-level evidence available through GitHub Actions and
 - Latest completed Flutter verification run #48 (ID `50117844895`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `5421b85`. The current branch differs from that tested commit only by documentation updates; docs-only pushes are excluded from the CI trigger.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
 - `.gitignore` excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted export extensions.
-- Phase 8 branch metadata reports `protected: false`. This applies to the Phase 8 branch only; main's protection state is not inferred.
+- GitHub branch metadata returns `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either.
 
 ## Non-failing Drift warning
 
