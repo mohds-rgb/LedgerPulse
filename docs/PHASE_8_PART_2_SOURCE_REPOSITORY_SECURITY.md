@@ -45,7 +45,7 @@ Sources:
 ## Required gates
 
 1. Verify the updated Flutter 3.50.3 / Dart 3.14.3 CI run and resolve any compatibility issues without weakening financial correctness or security checks.
-2. Run a full reachable-history secret scan on a local full clone using an approved scanner. Keep output redacted; never paste secret values into issues, chat, or CI logs. Revoke/rotate any discovered credential before considering history cleanup.
+2. A dedicated Gitleaks workflow has now been added on this branch. It checks out the complete Git history (`fetch-depth: 0`), uses pinned action commit SHAs, disables PR comments and report artifact upload, and keeps the scanner summary enabled. Its first completed scan is still required; any finding must be handled as a potential credential exposure: revoke/rotate first, then assess history cleanup. Never paste secret values into issues, chat, or CI logs.
 3. Review GitHub Settings for `main` protection, required pull requests/status checks, force-push and deletion restrictions, signed-commit expectations, Secret Scanning, and Dependabot availability on the current free plan.
 4. Complete a lockfile-based dependency advisory review and document any accepted residual risk.
 5. Keep this branch separate. Do not merge into `main` without explicit project-owner approval.
