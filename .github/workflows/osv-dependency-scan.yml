@@ -1,0 +1,31 @@
+name: LedgerPulse dependency vulnerability scan
+
+on:
+  push:
+    branches:
+      - phase-8-advanced-verification
+    paths:
+      - 'pubspec.lock'
+      - '.github/workflows/osv-dependency-scan.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+concurrency:
+  group: ledgerpulse-osv-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-scan:
+    name: OSV scan of Dart and Flutter dependencies
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e
+    with:
+      scan-args: |-
+        --lockfile=./pubspec.lock
+      upload-sarif: false
+      fail-on-vuln: true
