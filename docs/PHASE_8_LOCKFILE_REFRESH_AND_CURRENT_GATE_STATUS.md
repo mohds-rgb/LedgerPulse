@@ -77,3 +77,12 @@
 - Implementation remains blocked pending owner decisions on supported platform(s), key-storage/recovery behavior, unlock fallback, lock timeout, and retention of the original plaintext database.
 - Existing release blockers remain open, especially trusted group-accounting integrity (LP-SEC-01), local encryption/device testing (LP-SEC-03), account/data deletion, Firebase Console verification, GitHub owner controls, and independent penetration testing.
 
+
+
+## Encryption design compatibility correction
+
+- Updated `docs/PHASE_8_LOCAL_DATABASE_ENCRYPTION_APP_LOCK_DESIGN.md` in commit `a0a1dbd8ce8e01ae6c92de57d21d04c0d9b62823` to align with the current official Drift encryption guidance.
+- Current Drift guidance recommends SQLite3MultipleCiphers with the FFI `NativeDatabase` path, a sqlite3 build hook (`source: sqlite3mc`), key setup before Drift accesses the database, and a runtime cipher-capability check. Drift 2.32.0+ uses sqlite3 3.x; the project's previously verified lockfile was Drift 2.31.0, so a compatibility upgrade and native build test are still required.
+- This correction prevents implementing the older `sqlcipher_flutter_libs` setup blindly. No dependency, database, or platform code has been changed by this documentation correction.
+- Reference: https://drift.simonbinder.eu/platforms/encryption/
+
