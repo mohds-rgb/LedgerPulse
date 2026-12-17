@@ -7,22 +7,30 @@
 - `pubspec.lock` refresh commit: `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`; lockfile blob SHA: `9fd431bce14ca0f47d23f855fba45001feef25d5`.
 - Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed `pubspec.lock` was already up to date; no additional lockfile commit was created.
+- Current branch head at this note: `a4f0023944d2f24af9407e956eb9b815d85f3e7c`. The most recent changes after the verification commit are documentation-only.
 
 ## Verified automated evidence
 
 ### Flutter / Dart CI
 
-- Last fully completed Flutter verification: run #32, ID `50110149251`, commit `a64ccb5154e1fa1f6b50815bcb3e55904b38f548`.
-- Result: success using Flutter 3.50.3 stable / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed.
-Latest-head Flutter verification run #48, ID `50117844895`, completed successfully on commit `5421b859a83b0e4916097aca96c10173b1215dc8` using Flutter 3.50.3 stable / Dart 3.14.3. Dependency resolution, Drift generation, and analysis completed; the analyzer reported **160 info-level findings, 0 warnings, and 0 errors** (the workflow uses `--no-fatal-infos`). The test suite passed **84/84**. Runs #44–#47 were cancelled by subsequent branch/workflow updates; later commits are documentation-only.
-- The earlier run #44 completed setup, dependency resolution, artifact upload, Drift generation, and analysis successfully, but its test step was cancelled by a later push. It is not counted as a completed pass.
-- The Dart application source and lockfile have not changed since run #32; subsequent commits are CI workflow hardening, the read-only OSV audit/report, and documentation. The CI workflow now ignores documentation-only pushes so future report updates do not cancel code verification.
+- Latest completed verification: workflow run **#48**, ID `50117844895`, on commit `5421b859a83b0e4916097aca96c10173b1215dc8`.
+- Result: **success** using Flutter 3.50.3 stable / Dart 3.14.3.
+- Dependency resolution, lockfile artifact upload, Drift generation, `flutter analyze --no-fatal-infos`, and the full test suite completed successfully.
+- **84 tests passed**; test log ended with `All tests passed!`.
+- The current branch differs from the tested commit only by documentation updates. The verification workflow ignores documentation-only pushes, so those updates do not invalidate the code verification.
+
+### Non-failing Drift runtime warning observed in tests
+
+- The successful test log emitted Drift's warning that multiple `AppDatabase` instances using the same `QueryExecutor` can race and corrupt data.
+- Direct inspection found the app's Riverpod `databaseProvider` creates one `AppDatabase` per provider container and closes it on disposal. The two test files that construct databases directly use `NativeDatabase.memory()`; one restore test creates a second in-memory database for the restored copy.
+- The inspected call sites do not conclusively establish that the same executor instance is shared. The warning is not a test failure, but its root cause has not been conclusively isolated.
+- Do not silence it with `dontWarnAboutMultipleDatabases`. Keep it as a low-level follow-up: verify executor identity/lifecycle in the test harness and confirm production uses one managed database instance per app lifecycle.
 
 ### Full reachable-history secret scan
 
-Latest completed Gitleaks run #28, ID `50117923950`, succeeded on commit `55474e6b2f89ceb4a2d638114d13b1c0fdb0d431`.
+- Latest completed Gitleaks run #30, ID `50118242365`, succeeded on current branch head `31371f1c455f951f014c11a5ce9bec0f23dfaa1c`.
 - The built-in Gitleaks action scans only the latest commit by default; the explicit second step uses Gitleaks 8.24.3 with `--log-opts="--all"`, full checkout history, and redacted output.
-- Result: **431 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
+- Result: **433 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
 - Coverage is limited to reachable refs fetched at the scanned commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ### Independent dependency advisory audit
@@ -43,18 +51,18 @@ Latest completed Gitleaks run #28, ID `50117923950`, succeeded on commit `55474e
 | Encrypted backup/export | AES-256-GCM / Argon2id envelope implementation and its unit tests were exercised by CI. Target-device export/import, file lifecycle, and restore behavior remain unverified. Legacy JSON exports remain sensitive plaintext. |
 | Firebase operational settings | Auth policy, MFA posture, App Check registration/enforcement, session revocation, and Console settings need owner-side verification. |
 | Android build/device | No `android/` directory exists in the tracked tree. No APK build, install, or device lifecycle test has been performed. |
-| GitHub owner settings | Branch metadata reports `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either. Protection-detail endpoint returns 403 and the rulesets endpoint states GitHub Pro or a public repository is required. Ruleset state is unverified. Do not make this private repository public or upgrade the plan without explicit approval. |
+| GitHub owner settings | Phase 8 branch metadata reports unprotected. The integration cannot read owner-only protection/ruleset settings; main's protection state remains unverified. |
 | Privacy/data lifecycle | Retention, deletion, cache cleanup after member removal, user-facing privacy notice, and incident process remain to be completed. |
 | Independent penetration test | Not performed. |
 
 ## Remaining external evidence and safety requirements
 
-1. Verify the latest queued Flutter CI run; do not treat an in-progress or cancelled run as success.
-2. Owner verifies Firebase Console settings and GitHub owner-level security settings; record only non-sensitive evidence.
-3. Use a disposable Firebase project on Spark and run the complete Rules Emulator matrix, then at least two disposable clients for concurrency/restore scenarios.
-4. Approve a local-data protection design and target-platform setup before adding database encryption, app lock, or Android scaffolding. Do not migrate or destroy the only data copy without a verified rollback.
-5. Complete privacy/data lifecycle review and independent security assessment before public release.
+1. Owner verifies Firebase Console settings and GitHub owner-level security settings; record only non-sensitive evidence.
+2. Use a disposable Firebase project on Spark and run the complete Rules Emulator matrix, then at least two disposable clients for concurrency/restore scenarios.
+3. Approve a local-data protection design and target-platform setup before adding database encryption, app lock, or Android scaffolding. Do not migrate or destroy the only data copy without a verified rollback.
+4. Complete privacy/data lifecycle review and independent security assessment before public release.
+5. Review the non-failing Drift multiple-instance warning in the test harness without suppressing it.
 
 ## Safety disposition
 
-**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** Repository CI (84 tests on run #48; 160 informational analyzer findings), reachable-history secret scanning (431 commits), and the independent OSV package audit (111 hosted packages, no matches) have strong evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.
+**Phase 8 remains in progress. LedgerPulse is not approved for public production or real-value group finance.** CI (84 tests), reachable-history secret scanning (433 commits), and the independent OSV package audit (111 hosted packages, no matches) have evidence. They do not close Firebase, device, local-data, group-accounting, privacy, owner-settings, or penetration-test gates. No paid service, billing change, merge to `main`, or release is authorized.

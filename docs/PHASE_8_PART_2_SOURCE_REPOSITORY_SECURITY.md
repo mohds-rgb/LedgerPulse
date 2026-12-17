@@ -10,13 +10,14 @@ This part records repository-level evidence available through GitHub Actions and
 - Work remains isolated to `phase-8-advanced-verification`; no merge or release was performed.
 - `pubspec.lock` is tracked and refreshed with Flutter 3.50.3 in commit `7f71dd281c3c6e21c4eafd4e112b82a7a9f806e3`. Locked SDK constraints: Dart `>=3.13.0-0 <4.0.0`; Flutter `>=3.35.6`.
 - Lockfile refresh workflow run #4 succeeded and confirmed the lockfile was already current; no additional lockfile commit was created.
-- Flutter verification run #32 (ID `50110149251`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `a64ccb5`.
-Latest-head Flutter verification run #48 (ID `50117844895`) completed successfully on commit `5421b859a83b0e4916097aca96c10173b1215dc8` using Flutter 3.50.3 stable / Dart 3.14.3. Drift generation and analysis completed; analysis reported **160 info-level findings, 0 warnings, 0 errors** under `--no-fatal-infos`; **84/84 tests passed**. Subsequent commits only updated documentation.
-- Run #44 completed dependency resolution, artifact upload, Drift generation, and analysis, but its test step was cancelled by a later push.
-- Dart application source and lockfile have not changed since run #32. The verification workflow now ignores documentation-only pushes to avoid cancelling code checks when security reports are updated.
+- Latest completed Flutter verification run #48 (ID `50117844895`) succeeded on Flutter 3.50.3 / Dart 3.14.3. Dependency resolution, Drift generation, `flutter analyze --no-fatal-infos`, and all **84 tests** passed on commit `5421b85`. The current branch differs from that tested commit only by documentation updates; docs-only pushes are excluded from the CI trigger.
 - No tracked `android/` directory exists. APK/device verification is unavailable until platform scaffolding is deliberately reviewed and approved.
 - `.gitignore` excludes local Firebase configuration, signing material, common private-key/service-account patterns, local databases, backups, and encrypted export extensions.
-GitHub branch metadata reports `protected: false` for both `main` and `phase-8-advanced-verification`; classic branch protection is not active on either.
+- Phase 8 branch metadata reports `protected: false`. This applies to the Phase 8 branch only; main's protection state is not inferred.
+
+## Non-failing Drift warning
+
+The successful CI test log emitted Drift's multiple-`AppDatabase` warning. The app's Riverpod `databaseProvider` creates and disposes one database instance per provider container. Direct test constructors use `NativeDatabase.memory()`; one restore test opens a second in-memory database to validate restoration. The inspected call sites do not prove that the same executor instance is shared. Do not suppress the warning; verify executor identity/lifecycle in the test harness and keep production database ownership centralized.
 
 ## SDK security advisory and remediation
 
@@ -31,10 +32,10 @@ Sources:
 
 ## Full reachable-history secret scan
 
-Latest completed Gitleaks run #28 (ID `50117923950`) succeeded on commit `55474e6b2f89ceb4a2d638114d13b1c0fdb0d431`.
+- Latest completed Gitleaks run #30 (ID `50118242365`) succeeded on current branch head `31371f1c455f951f014c11a5ce9bec0f23dfaa1c`.
 - The built-in action's default scan covers only the latest commit; it is not used as the history result.
 - The explicit scan uses pinned Gitleaks 8.24.3, `fetch-depth: 0`, `--log-opts="--all"`, and redacted output.
-- Result: **431 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
+- Result: **433 commits scanned**, approximately **1.42 MB inspected**, **no leaks found**.
 - Scope is reachable refs fetched at that commit; unreachable Git objects, external forks, clones, and copies are not covered.
 
 ## Independent dependency advisory review
@@ -47,16 +48,16 @@ Latest completed Gitleaks run #28 (ID `50117923950`) succeeded on commit `55474e
 
 ## GitHub access limitations
 
-- Branch metadata reports `protected: false` for both `main` and `phase-8-advanced-verification`, so classic branch protection is not active. The protection-detail endpoint returns HTTP 403; the rulesets endpoint returns HTTP 403 stating GitHub Pro or a public repository is required. Ruleset state cannot be verified. Do not make the private repository public or upgrade the plan without explicit approval.
-- The latest commit metadata reports an unsigned commit; signed-commit enforcement is not configured or verified.
+- The connected integration cannot read owner-only branch-protection settings for main (HTTP 403). Main protection, required reviews/checks, and force-push restrictions remain unverified.
+- Rulesets and Dependabot alert endpoints are not exposed through the current connection; their state is unverified.
 - Repository metadata and tree inspection do not substitute for owner-level security configuration review.
 
 ## Workflow supply-chain hardening
 
 - Phase 8 Flutter verification, lockfile refresh, and OSV audit workflows pin GitHub Actions dependencies to immutable commit SHAs.
 - Gitleaks workflow already pins checkout and Gitleaks action SHAs.
-- The latest OSV workflow run confirms its immutable checkout and artifact-upload references executed successfully.
+- The Flutter verification workflow ignores documentation-only pushes, avoiding unnecessary test cancellations when reports are updated.
 
 ## Part 2 disposition
 
-**Partially completed.** Lockfile refresh, latest-head CI (84 tests on run #48; 160 informational analyzer findings), full reachable-history secret scanning (431 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Latest-head Flutter verification, owner-only GitHub settings, Firebase/device runtime verification, and independent penetration testing remain open.
+**Partially completed.** Lockfile refresh, CI (84 tests), full reachable-history secret scanning (433 commits), and the independent OSV audit (111 hosted packages, no matches) have evidence. Firebase/device runtime verification, owner-only GitHub settings, and independent penetration testing remain open.
