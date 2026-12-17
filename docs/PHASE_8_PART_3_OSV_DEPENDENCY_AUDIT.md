@@ -2,33 +2,38 @@
 
 ## Objective
 
-Provide a reproducible, read-only check of every hosted package/version in the committed `pubspec.lock` against the OSV.dev vulnerability database. This supplements (and does not replace) the Dart Pub client's advisory warnings during dependency resolution.
+Run a reproducible, read-only check of every hosted package/version in the committed `pubspec.lock` against OSV.dev. This supplements, but does not replace, Dart Pub's advisory warnings during dependency resolution.
 
-## Implementation added to the isolated Phase 8 branch
+## Implementation
 
 - Script: `scripts/audit_pub_dependencies.rb`.
 - Workflow: `.github/workflows/dependency-advisory-audit.yml`.
 - Uses Ruby standard-library YAML/JSON/HTTPS only; it adds no project dependency and does not modify `pubspec.yaml` or `pubspec.lock`.
 - Reads exact locked versions and queries OSV ecosystem `Pub` in batches of up to 100 hosted packages.
-- Preserves response ordering, follows OSV batch pagination tokens, retrieves full advisory records for each matched ID, and writes `osv-pub-dependency-audit.json`.
+- Preserves response ordering, follows OSV batch pagination, retrieves full advisory records, and writes `osv-pub-dependency-audit.json`.
+- The report records every hosted package name, exact version and dependency classification, as well as each non-hosted SDK package skipped.
 - The workflow retains the JSON report as a 14-day artifact, including when the audit finds an advisory.
-- Any matched advisory causes a non-zero job result. Findings must be reviewed individually; no package is automatically upgraded or suppressed.
-- SDK/path/git dependencies are not hosted Pub packages and are counted separately as skipped. The Flutter/Dart SDK itself is reviewed separately through its own security advisories.
-- GitHub Actions references in the Phase 8 verification, lockfile refresh, and OSV audit workflows are pinned to immutable commit SHAs. The Gitleaks workflow was already pinned.
+- Any matched advisory causes a non-zero job result. No package is automatically upgraded or suppressed.
 
-## Execution status
+## Execution evidence
 
-**Not yet executed.** The GitHub integration can create/update repository files but does not expose the workflow-dispatch operation. The workflow therefore needs one manual `workflow_dispatch` run from GitHub Actions on `phase-8-advanced-verification`.
+<badge>Completed</badge>
 
-Do not describe the dependency audit as clean until that run completes successfully and its artifact has been reviewed. A failed audit may indicate a real advisory, an API/network problem, or a parser/runtime issue; inspect the logs and report before deciding.
+- Workflow run #4, ID `50117199859`, completed successfully on `phase-8-advanced-verification`, commit `c8a7f2324a2c2ee954b31785eb69816d4dea2585`.
+- **111 hosted Pub package versions scanned.**
+- **5 SDK-sourced packages** (`flutter`, `flutter_localizations`, `flutter_test`, `flutter_web_plugins`, `sky_engine`) were listed separately and not queried as hosted packages.
+- **No known OSV advisories matched** the locked hosted package versions.
+- The downloaded JSON artifact was inspected: it contains 111 package inventory entries, 5 skipped SDK entries, and an empty `findings` array.
+- Artifact: `osv-pub-dependency-audit`, ID `17144299586`, SHA-256 `3573410ca3d589a2b2582f4275e4264f8002d8af4d25f5530faf5c30f986ce8f`, expires 2026-12-31.
 
 ## Interpretation and limitations
 
-- OSV results reflect the database's current coverage and update time; absence of a match is not proof that a package is vulnerability-free.
-- A matched advisory must be checked for affected version range, platform, reachable code path, and available fixed version.
-- No blanket dependency upgrades are authorized. Review compatibility and financial-data correctness before changing versions.
-- The audit is read-only and sends package names and exact public package versions to OSV.dev; it does not send LedgerPulse financial data, credentials, or source files.
+- OSV results reflect current database coverage and update time; no match is not proof that a package is vulnerability-free.
+- SDK dependencies are outside the hosted Pub package scan and require separate SDK advisory review.
+- Any future match must be checked for affected version range, platform, reachable code path, and fixed version.
+- No blanket dependency upgrades are authorized. Compatibility and financial-data correctness must be reviewed before changing versions.
+- The audit sends public package names and exact versions to OSV.dev; it does not send LedgerPulse financial data, credentials, or source files.
 
 ## Disposition
 
-Implementation committed; execution evidence pending. This part remains open until the workflow completes and its generated JSON artifact is reviewed.
+**Part 3 completed for the current lockfile.** Re-run the audit whenever `pubspec.lock` changes and review the generated artifact before accepting dependency changes.
